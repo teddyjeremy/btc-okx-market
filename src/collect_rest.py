@@ -205,6 +205,8 @@ def quarantine_previously_uploaded_partial_oi(api: HfApi | None, work: Path, dry
     paths = [
         "raw/okx/rest/open_interest_history_1H/2026/10/october_2026.jsonl.gz",
         "normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
+        "raw/okx/rest/open_interest_history_1D/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/open_interest_history_1D/2026/10/october_2026.parquet",
     ]
     for remote in paths:
         if api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):
