@@ -16,8 +16,13 @@ on:
         required: true
         default: "1,2,3,4"
         type: string
+      audit_only:
+        description: "Only query OKX archive availability; do not download files"
+        required: true
+        default: true
+        type: boolean
       dry_run:
-        description: "Download and validate without uploading"
+        description: "Download and validate without uploading to Hugging Face"
         required: true
         default: false
         type: boolean
@@ -52,6 +57,9 @@ jobs:
           HF_DATASET_REPO: ndeda/btc-okx-market-data
         run: |
           ARGS=(--start "${{ inputs.start_date }}" --end "${{ inputs.end_date }}" --modules "${{ inputs.modules }}")
+          if [ "${{ inputs.audit_only }}" = "true" ]; then
+            ARGS+=(--audit-only)
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS+=(--dry-run)
           fi
