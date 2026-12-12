@@ -2,6 +2,12 @@ name: October 2026 historical data preflight
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/october-2026-preflight.yml'
 
 permissions:
   contents: read
