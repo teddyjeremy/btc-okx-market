@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 import unittest
 
-from src.collect import MODULES as COLLECT_MODULES, period_chunks, boundaries
+from src.collect import MODULES as COLLECT_MODULES, period_chunks, boundaries, safe_name
 from src.preflight import (
     MODULES as PREFLIGHT_MODULES,
     chunks,
@@ -51,6 +51,11 @@ class OctoberWindowTests(unittest.TestCase):
         for module in (4, 5, 6):
             self.assertEqual(COLLECT_MODULES[module][1], "daily")
 
+    def test_module_6_names_are_unique_per_day(self):
+        first = safe_name({'filename': 'BTC-USDT-SWAP.OK.csv.gz', 'dateTs': '1791590400000'}, 6, 1)
+        second = safe_name({'filename': 'BTC-USDT-SWAP.OK.csv.gz', 'dateTs': '1791504000000'}, 6, 2)
+        self.assertNotEqual(first, second)
+        self.assertTrue(first.endswith('.csv.gz'))
     def test_module_11_uses_spot_btc_pair_not_swap_family(self):
         params = archive_params(11, START, END)
         self.assertEqual(params["instType"], "SPOT")
