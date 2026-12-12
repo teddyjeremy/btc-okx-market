@@ -302,10 +302,21 @@ def main():
                 for idx, record in enumerate(records, 1):
                     url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url")
                     filename = safe_name(record, module, idx)
+                    in_repo = f"raw/okx/{label}/{chunk_start.year}/{chunk_start.month:02d}/{filename}"
+                    # Resume safely: files already present in the target dataset are
+                    # not downloaded or uploaded again on a subsequent workflow run.
+                    if not args.dry_run and api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=in_repo):
+                        manifest["files"].append({
+                            "module": module, "category": label,
+                            "requested_start": str(chunk_start), "requested_end": str(chunk_end),
+                            "filename": filename, "repo_path": in_repo,
+                            "status": "already_present_verified",
+                        })
+                        print(f"HF_ALREADY_PRESENT_SKIP={in_repo}")
+                        continue
                     archive_path = work / "downloads" / str(module) / filename
                     try:
                         size, sha256 = download_file(url, archive_path)
-                        in_repo = f"raw/okx/{label}/{chunk_start.year}/{chunk_start.month:02d}/{filename}"
                         upload_file(api, archive_path, in_repo, args.dry_run)
                         manifest["files"].append({
                             "module": module, "category": label,
@@ -324,7 +335,10 @@ def main():
                 # Keep listing response locally in this run and upload for audit.
                 listing_repo_path = f"audit/listings/module_{module}/{chunk_start}_{chunk_end}.json"
                 if not args.audit_only:
-                    upload_file(api, listing_path, listing_repo_path, args.dry_run)
+                    if args.dry_run or not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=listing_repo_path):
+                        upload_file(api, listing_path, listing_repo_path, args.dry_run)
+                    else:
+                        print(f"HF_LISTING_ALREADY_PRESENT_SKIP={listing_repo_path}")
                 time.sleep(0.5)
             except Exception as exc:
                 manifest["errors"].append({"module": module, "start": str(chunk_start),
