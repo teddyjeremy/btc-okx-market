@@ -132,7 +132,13 @@ def find_file_records(value: Any) -> list[dict[str, Any]]:
 def safe_name(record: dict[str, Any], module: int, index: int) -> str:
     name = record.get("fileName") or record.get("filename") or record.get("name")
     if name:
-        return Path(str(name).split("?")[0]).name
+        name = Path(str(name).split("?")[0]).name
+        if module == 6 and name.endswith(".csv.gz"):
+            timestamp = record.get("dateTs") or record.get("dataTs") or record.get("timestamp")
+            if timestamp:
+                file_date = datetime.fromtimestamp(int(timestamp) / 1000, timezone.utc).strftime("%Y-%m-%d")
+                name = name[:-7] + f"-{file_date}.csv.gz"
+        return name
     url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or ""
     tail = Path(url.split("?")[0]).name
     return tail or f"archive_{module}_{index:04d}.zip"
