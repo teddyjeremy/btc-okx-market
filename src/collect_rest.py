@@ -150,6 +150,21 @@ def fetch_candles(name: str, path: str, base_params: dict[str, str], day: date) 
 
 
 def normalize_rows(name: str, rows: list[Any]) -> list[dict[str, Any]]:
+    dataset = name
+    for suffix in ("_1Dutc", "_1H", "_1D", "_1m"):
+        if dataset.endswith(suffix):
+            dataset = dataset[:-len(suffix)]
+            break
+    rubik_fields = {
+        "open_interest_history": ["ts", "oi_contracts", "oi_ccy", "oi_usd"],
+        "contracts_open_interest_volume": ["ts", "oi_usd", "volume_usd"],
+        "taker_volume_contracts": ["ts", "sell_volume", "buy_volume"],
+        "taker_volume_contract_specific": ["ts", "sell_volume", "buy_volume"],
+        "long_short_currency": ["ts", "long_short_ratio"],
+        "long_short_contract_accounts": ["ts", "long_short_account_ratio"],
+        "top_trader_account_ratio": ["ts", "top_trader_long_short_account_ratio"],
+        "top_trader_position_ratio": ["ts", "top_trader_long_short_position_ratio"],
+    }
     if name.endswith("_1m") and rows and isinstance(rows[0], list):
         fields = ["ts", "open", "high", "low", "close", "confirm"]
         return [{fields[i]: value for i, value in enumerate(row[:len(fields)])} for row in rows]
@@ -158,10 +173,14 @@ def normalize_rows(name: str, rows: list[Any]) -> list[dict[str, Any]]:
         if isinstance(row, dict):
             normalized.append(row)
         elif isinstance(row, list):
-            item = {"ts": row[0] if row else None}
-            for index, value in enumerate(row[1:], start=1):
-                item[f"value_{index}"] = value
-            normalized.append(item)
+            fields = rubik_fields.get(dataset, [])
+            if fields:
+                normalized.append({fields[i]: value for i, value in enumerate(row[:len(fields)])})
+            else:
+                item = {"ts": row[0] if row else None}
+                for index, value in enumerate(row[1:], start=1):
+                    item[f"value_{index}"] = value
+                normalized.append(item)
         else:
             normalized.append({"raw_value": row})
     return normalized
