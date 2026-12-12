@@ -187,6 +187,26 @@ def download_file(url: str, destination: Path) -> tuple[int, str]:
     return size, h.hexdigest()
 
 
+def sanitize_public_metadata(value: Any) -> Any:
+    """Remove signed archive URLs and credentials from persisted audit metadata."""
+    if isinstance(value, dict):
+        cleaned = {}
+        for key, child in value.items():
+            key_lower = str(key).lower()
+            if key_lower in {"filehref", "fileurl", "downloadurl", "download_url", "file_url", "href", "url"}:
+                cleaned[key] = "[REDACTED_SIGNED_DOWNLOAD_URL]"
+            elif "token" in key_lower or "authorization" in key_lower or "signature" in key_lower:
+                cleaned[key] = "[REDACTED]"
+            else:
+                cleaned[key] = sanitize_public_metadata(child)
+        return cleaned
+    if isinstance(value, list):
+        return [sanitize_public_metadata(item) for item in value]
+    if isinstance(value, str) and value.startswith(("http://", "https://")):
+        return "[REDACTED_URL]"
+    return value
+
+
 def upload_file(api: HfApi, path: Path, path_in_repo: str, dry_run: bool):
     if dry_run:
         print(f"DRY RUN upload: {path} -> {REPO_ID}/{path_in_repo}")
@@ -247,13 +267,13 @@ def main():
                 result = request_listing(module, chunk_start, chunk_end)
                 payload = result["payload"]
                 listing_path = work / f"listing_module_{module}_{chunk_start}_{chunk_end}.json"
-                listing_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+                listing_path.write_text(json.dumps(sanitize_public_metadata(result), indent=2), encoding="utf-8")
                 records = find_file_records(payload)
                 if args.audit_only:
                     manifest["files"].extend([{
                         "module": module, "category": label,
                         "requested_start": str(chunk_start), "requested_end": str(chunk_end),
-                        "record_metadata": record, "status": "listed_not_downloaded"
+                        "record_metadata": sanitize_public_metadata(record), "status": "listed_not_downloaded"
                     } for record in records])
                     print(f"Audit-only: found {len(records)} archive link record(s).")
                     continue
@@ -277,13 +297,13 @@ def main():
                             "module": module, "category": label,
                             "requested_start": str(chunk_start), "requested_end": str(chunk_end),
                             "filename": filename, "repo_path": in_repo, "bytes": size,
-                            "sha256": sha256, "url": url,
-                            "record_metadata": {k: v for k, v in record.items() if k not in ("fileHref", "fileUrl", "downloadUrl")},
+                            "sha256": sha256, "source_url": "[REDACTED_SIGNED_DOWNLOAD_URL]",
+                            "record_metadata": sanitize_public_metadata({k: v for k, v in record.items() if k not in ("fileHref", "fileUrl", "downloadUrl", "download_url", "file_url", "href", "url")}),
                             "status": "downloaded_and_uploaded" if not args.dry_run else "dry_run_downloaded",
                         })
                         print(f"Downloaded {filename} ({size:,} bytes); destination={in_repo}")
                     except Exception as exc:
-                        manifest["errors"].append({"module": module, "filename": filename, "url": url, "error": str(exc)})
+                        manifest["errors"].append({"module": module, "filename": filename, "error": str(exc)})
                         print(f"ERROR {filename}: {exc}", file=sys.stderr)
                     finally:
                         archive_path.unlink(missing_ok=True)
