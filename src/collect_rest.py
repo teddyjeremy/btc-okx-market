@@ -303,7 +303,12 @@ def main() -> None:
         "errors": len(manifest["errors"]),
         "manifest": str(manifest_path),
     }, indent=2))
-    if manifest["errors"] or any(not item["rows"] for item in manifest["datasets"]):
+    incomplete = [
+        item["name"] for item in manifest["datasets"]
+        if not item["rows"] or not item["coverage"]["coverage_is_complete"]
+    ]
+    if manifest["errors"] or incomplete:
+        print("INCOMPLETE_DATASETS=" + ",".join(incomplete), file=sys.stderr)
         sys.exit(1)
 
 
