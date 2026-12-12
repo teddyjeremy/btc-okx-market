@@ -167,6 +167,7 @@ def main():
     parser.add_argument("--end", required=True, help="Inclusive YYYY-MM-DD")
     parser.add_argument("--modules", default="1,2,3,4,5,11")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--audit-only", action="store_true", help="Query and save archive listings without downloading archives or requiring HF_TOKEN")
     args = parser.parse_args()
 
     start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
@@ -178,9 +179,9 @@ def main():
         parser.error(f"Unsupported module(s): {unknown}; supported: {sorted(MODULES)}")
 
     token = os.getenv("HF_TOKEN")
-    if not args.dry_run and not token:
-        parser.error("HF_TOKEN is required for upload. Set it as a GitHub Actions secret.")
-    api = HfApi(token=token) if token else HfApi()
+    if not args.dry_run and not args.audit_only and not token:
+        parser.error("HF_TOKEN is required for download-and-upload mode. Set it as a GitHub Actions secret.")
+    api = HfApi(token=token) if token else None
 
     run_id = os.getenv("GITHUB_RUN_ID", datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     work = Path("work") / run_id
@@ -209,6 +210,14 @@ def main():
                 listing_path = work / f"listing_module_{module}_{chunk_start}_{chunk_end}.json"
                 listing_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
                 records = find_file_records(payload)
+                if args.audit_only:
+                    manifest["files"].extend([{
+                        "module": module, "category": label,
+                        "requested_start": str(chunk_start), "requested_end": str(chunk_end),
+                        "record_metadata": record, "status": "listed_not_downloaded"
+                    } for record in records])
+                    print(f"Audit-only: found {len(records)} archive link record(s).")
+                    continue
                 if not records:
                     entry = {"module": module, "category": label, "start": str(chunk_start),
                              "end": str(chunk_end), "status": "no_archive_links",
@@ -241,7 +250,8 @@ def main():
                         archive_path.unlink(missing_ok=True)
                 # Keep listing response locally in this run and upload for audit.
                 listing_repo_path = f"audit/listings/module_{module}/{chunk_start}_{chunk_end}.json"
-                upload_file(api, listing_path, listing_repo_path, args.dry_run)
+                if not args.audit_only:
+                    upload_file(api, listing_path, listing_repo_path, args.dry_run)
                 time.sleep(0.5)
             except Exception as exc:
                 manifest["errors"].append({"module": module, "start": str(chunk_start),
@@ -262,8 +272,9 @@ def main():
         "See collection_manifest.json for per-file metadata, checksums, coverage and errors.\n",
         encoding="utf-8",
     )
-    upload_file(api, manifest_path, f"audit/runs/{run_id}/collection_manifest.json", args.dry_run)
-    upload_file(api, report_path, f"audit/runs/{run_id}/collection_summary.md", args.dry_run)
+    if not args.audit_only:
+        upload_file(api, manifest_path, f"audit/runs/{run_id}/collection_manifest.json", args.dry_run)
+        upload_file(api, report_path, f"audit/runs/{run_id}/collection_summary.md", args.dry_run)
 
     print(json.dumps({
         "run_id": run_id, "files_uploaded": len(manifest["files"]),
