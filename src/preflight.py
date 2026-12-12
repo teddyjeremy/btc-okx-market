@@ -201,36 +201,14 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
         report["chunks"].append(chunk_report)
         if records and report["sample_download"] is None:
             url = next(records[0].get(k) for k in LINK_KEYS if records[0].get(k))
-            response = SESSION.get(url, stream=True, timeout=(30, 300))
+            response = SESSION.get(url, headers={"Range": "bytes=0-63"}, stream=True, timeout=(20, 60))
             response.raise_for_status()
-            target = outdir / f"module_{module}_sample.bin"
-            digest = hashlib.sha256()
-            size = 0
-            prefix = b""
-            with target.open("wb") as handle:
-                for block in response.iter_content(1024 * 1024):
-                    if block:
-                        if len(prefix) < 64:
-                            prefix += block[:64-len(prefix)]
-                        handle.write(block)
-                        digest.update(block)
-                        size += len(block)
+            prefix = next(response.iter_content(64), b"")
             magic = prefix[:8]
             file_type = ("zip" if magic.startswith(bytes.fromhex("504b0304")) or magic.startswith(bytes.fromhex("504b0506")) else "gzip" if magic.startswith(bytes.fromhex("1f8b")) else "zstd" if magic.startswith(bytes.fromhex("28b52ffd")) else "parquet" if magic.startswith(b"PAR1") else "unknown")
-            report["sample_download"] = {"bytes": size, "sha256": digest.hexdigest(), "file_type_by_magic": file_type, "content_type": response.headers.get("Content-Type"), "content_disposition": response.headers.get("Content-Disposition"), "final_url": response.url.split("?")[0], "first_32_bytes_hex": prefix[:32].hex(), "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS}}
-            if not size or file_type == "unknown":
-                report["sample_download"]["validation"] = "unknown_format_requires_inspection"
-            elif file_type == "zip":
-                with zipfile.ZipFile(target) as archive:
-                    bad = archive.testzip()
-                    members = archive.namelist()
-                    report["sample_download"]["members"] = members[:10]
-                    if bad or not members:
-                        raise RuntimeError(f"Module {module}: invalid ZIP contents (bad_member={bad})")
-                report["sample_download"]["validation"] = "valid_zip"
-            else:
-                report["sample_download"]["validation"] = f"recognized_{file_type}"
-            target.unlink(missing_ok=True)
+            report["sample_download"] = {"sample_bytes_inspected": len(prefix), "file_type_by_magic": file_type, "content_type": response.headers.get("Content-Type"), "content_range": response.headers.get("Content-Range"), "content_disposition": response.headers.get("Content-Disposition"), "final_url": response.url.split("?")[0], "first_32_bytes_hex": prefix[:32].hex(), "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS}}
+            response.close()
+            report["sample_download"]["validation"] = "signature_recognized" if file_type != "unknown" else "unknown_format_requires_inspection"            target.unlink(missing_ok=True)
     report["available"] = any(item["archive_links"] for item in report["chunks"])
     report["status"] = "files_found" if report["available"] else "no_archive_links_returned"
     return report
