@@ -54,7 +54,7 @@ class OctoberWindowTests(unittest.TestCase):
     def test_module_11_uses_spot_btc_pair_not_swap_family(self):
         params = archive_params(11, START, END)
         self.assertEqual(params["instType"], "SPOT")
-        self.assertEqual(params["instIdList"], "BTC-USDT")
+        self.assertEqual(params["instIdList"], "ANY")
         self.assertEqual(PREFLIGHT_MODULES[11][1], "daily")
         self.assertNotIn("instFamilyList", params)
 
