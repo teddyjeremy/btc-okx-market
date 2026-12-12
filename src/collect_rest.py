@@ -143,7 +143,18 @@ def normalize_rows(name: str, rows: list[Any]) -> list[dict[str, Any]]:
     if name.endswith("_1m") and rows and isinstance(rows[0], list):
         fields = ["ts", "open", "high", "low", "close", "confirm"]
         return [{fields[i]: value for i, value in enumerate(row[:len(fields)])} for row in rows]
-    return [row if isinstance(row, dict) else {"raw_values": row} for row in rows]
+    normalized = []
+    for row in rows:
+        if isinstance(row, dict):
+            normalized.append(row)
+        elif isinstance(row, list):
+            item = {"ts": row[0] if row else None}
+            for index, value in enumerate(row[1:], start=1):
+                item[f"value_{index}"] = value
+            normalized.append(item)
+        else:
+            normalized.append({"raw_value": row})
+    return normalized
 
 
 def upload(api: HfApi, local: Path, remote: str, dry_run: bool) -> dict[str, Any]:
