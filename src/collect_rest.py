@@ -226,6 +226,16 @@ def quarantine_previously_uploaded_partial_oi(api: HfApi | None, work: Path, dry
         "normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
         "raw/okx/rest/open_interest_history_1D/2026/10/october_2026.jsonl.gz",
         "normalized/okx/rest/open_interest_history_1D/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/open_interest_history_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/open_interest_history_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/taker_volume_contract_specific_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/taker_volume_contract_specific_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/long_short_contract_accounts_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/long_short_contract_accounts_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/top_trader_account_ratio_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/top_trader_account_ratio_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/top_trader_position_ratio_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/top_trader_position_ratio_1Dutc/2026/10/october_2026.parquet",
     ]
     for remote in paths:
         if api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):
