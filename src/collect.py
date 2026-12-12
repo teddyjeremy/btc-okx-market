@@ -28,7 +28,7 @@ MODULES = {
     4: ("orderbook_400", "daily", "UTC"),
     5: ("orderbook_5000", "daily", "UTC"),
     6: ("orderbook_50", "daily", "UTC"),
-    11: ("borrowing_rate", "monthly", "Asia/Shanghai"),
+    11: ("borrowing_rate", "daily", "Asia/Shanghai"),
 }
 
 SESSION = requests.Session()
