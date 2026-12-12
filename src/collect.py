@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
 import sys
+import tarfile
 import time
 import zipfile
 from datetime import date, datetime, time as dtime, timedelta, timezone
@@ -75,7 +77,7 @@ def request_listing(module: int, start: date, end: date) -> dict[str, Any]:
     }
     if module == 11:
         # Borrowing-rate archive module is a spot-margin currency dataset.
-        params["instIdList"] = "BTC-USDT"
+        params["instIdList"] = "ANY"
     else:
         params["instFamilyList"] = INSTRUMENT_FAMILY
     if module == 3 and aggregation == "daily":
@@ -153,16 +155,29 @@ def download_file(url: str, destination: Path) -> tuple[int, str]:
         temp.unlink(missing_ok=True)
         raise RuntimeError(f"Downloaded empty archive: {url}")
     temp.replace(destination)
-    if not zipfile.is_zipfile(destination):
-        destination.unlink(missing_ok=True)
-        raise RuntimeError(f"Downloaded object is not a ZIP archive: {destination}")
-    if zipfile.is_zipfile(destination):
+    with destination.open("rb") as source:
+        magic = source.read(4)
+    if magic.startswith(b"PK"):
         with zipfile.ZipFile(destination) as zf:
             bad = zf.testzip()
             if bad:
                 raise RuntimeError(f"Corrupt ZIP member {bad} in {destination}")
             if not zf.namelist():
                 raise RuntimeError(f"ZIP has no members: {destination}")
+    elif magic.startswith(bytes.fromhex("1f8b")):
+        if destination.name.lower().endswith(".tar.gz"):
+            with tarfile.open(destination, mode="r:gz") as archive:
+                if not archive.getmembers():
+                    raise RuntimeError(f"TAR.GZ has no members: {destination}")
+        else:
+            # Validate the gzip stream header and first decompressed bytes;
+            # preserve the original compressed CSV archive unchanged.
+            with gzip.open(destination, "rb") as compressed:
+                if not compressed.read(1):
+                    raise RuntimeError(f"GZIP archive has no decompressed content: {destination}")
+    else:
+        destination.unlink(missing_ok=True)
+        raise RuntimeError(f"Unsupported archive format (magic={magic.hex()}): {destination}")
     return size, h.hexdigest()
 
 
@@ -228,6 +243,15 @@ def main():
                 listing_path = work / f"listing_module_{module}_{chunk_start}_{chunk_end}.json"
                 listing_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
                 records = find_file_records(payload)
+                if module == 11:
+                    # The borrowing-rate module only supports the documented
+                    # ANY daily query. Keep only the requested BTC-USDT file.
+                    records = [
+                        record for record in records
+                        if "BTC-USDT-borrow-rate" in str(
+                            record.get("filename") or record.get("fileName") or record.get("name") or ""
+                        )
+                    ]
                 if args.audit_only:
                     manifest["files"].extend([{
                         "module": module, "category": label,
