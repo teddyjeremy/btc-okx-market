@@ -24,7 +24,7 @@ START_FIXED = date(2026, 10, 1)
 END_FIXED = date(2026, 10, 31)
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "btc-okx-rest-history-collector/1.0"})
-REQUEST_PAUSE = 0.22
+REQUEST_PAUSE = 0.55  # Stay below OKX's 5 requests / 2 seconds per IP limit.
 
 class InvalidTimeRange(Exception):
     """OKX rejected a historical interval; retrying the same interval cannot help."""
@@ -82,7 +82,7 @@ def request_json(path: str, params: dict[str, str]) -> dict[str, Any]:
         except Exception as exc:
             last_error = exc
             if attempt < 6:
-                delay = min(2 ** attempt, 60)
+                delay = min((3 if "50011" in str(exc) or "429" in str(exc) else 1) * (2 ** attempt), 60)
                 print(f"Request retry {attempt + 1}/6 in {delay}s: {type(exc).__name__}: {exc}", flush=True)
                 time.sleep(delay)
     raise RuntimeError(f"OKX request failed after retries: {last_error}")
@@ -106,7 +106,7 @@ def record_ts(row: Any) -> int | None:
 
 def fetch_rubik(name: str, path: str, base_params: dict[str, str], period: str, day: date) -> list[Any]:
     begin, end = to_ms(day), to_ms(day, True)
-    params = dict(base_params, period=period, begin=str(begin), end=str(end), limit="100")
+    params = dict(base_params, period=period, begin=str(end), end=str(begin), limit="100")
     payload = request_json(path, params)
     rows = payload.get("data", [])
     # One UTC day contains at most 24 hourly or one daily observation. If OKX
@@ -226,6 +226,16 @@ def quarantine_previously_uploaded_partial_oi(api: HfApi | None, work: Path, dry
         "normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
         "raw/okx/rest/open_interest_history_1D/2026/10/october_2026.jsonl.gz",
         "normalized/okx/rest/open_interest_history_1D/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/open_interest_history_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/open_interest_history_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/taker_volume_contract_specific_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/taker_volume_contract_specific_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/long_short_contract_accounts_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/long_short_contract_accounts_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/top_trader_account_ratio_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/top_trader_account_ratio_1Dutc/2026/10/october_2026.parquet",
+        "raw/okx/rest/partial/top_trader_position_ratio_1Dutc/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/partial/top_trader_position_ratio_1Dutc/2026/10/october_2026.parquet",
     ]
     for remote in paths:
         if api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):

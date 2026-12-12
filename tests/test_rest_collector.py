@@ -14,6 +14,22 @@ class RestCollectorTests(unittest.TestCase):
                 collect_rest.request_json("/api/v5/rubik/stat/example", {})
         get.assert_called_once()
 
+
+    def test_rubik_daily_fetch_uses_supported_period_parameter(self):
+        day = collect_rest.date(2026, 10, 1)
+        with patch.object(collect_rest, "request_json", return_value={"data": [["1790812800000", "1"]]} ) as request:
+            collect_rest.fetch_rubik(
+                "open_interest_history_1Dutc",
+                "/api/v5/rubik/stat/contracts/open-interest-history",
+                {"instId": collect_rest.INSTRUMENT},
+                "1Dutc",
+                day,
+            )
+        params = request.call_args.args[1]
+        self.assertEqual(params["period"], "1Dutc")
+        self.assertEqual(params["begin"], str(collect_rest.to_ms(day, True)))
+        self.assertEqual(params["end"], str(collect_rest.to_ms(day)))
+
     def test_open_interest_rows_have_named_columns(self):
         rows = [["1790812800000", "10", "0.1", "1000"]]
         result = collect_rest.normalize_rows("open_interest_history_1Dutc", rows)
@@ -24,7 +40,7 @@ class RestCollectorTests(unittest.TestCase):
 
     def test_taker_volume_rows_preserve_buy_sell_direction(self):
         rows = [["1790812800000", "12", "15"]]
-        result = collect_rest.normalize_rows("taker_volume_contracts_1D", rows)
+        result = collect_rest.normalize_rows("taker_volume_contracts_1Dutc", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "sell_volume": "12", "buy_volume": "15"},
