@@ -25,6 +25,7 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q src tests
       - name: Run collection regression tests
+        run: python -m unittest discover -s tests -v
       - name: Test October 2026 archive availability and sample downloads
         run: python -m src.preflight
       - name: Preserve preflight report
