@@ -39,7 +39,7 @@ OKX's endpoint supports module IDs 1 (trades), 2 (1-minute candles), 3 (funding)
 1. Open repository Settings → Secrets and variables → Actions.
 2. Add repository secret **`HF_TOKEN`** with a Hugging Face write token that can write to `ndeda/btc-okx-market-data`.
 3. Open Actions → **Collect OKX historical data** → Run workflow.
-4. Supply a date range and modules. Start with a short date window and modules `1,2,3,4` to verify the archive response and storage before expanding.
+4. Supply a date range and modules. Start with a short date window and modules `1,2,3,4,5,6,11` to verify the archive response and storage before expanding.
 5. The workflow uploads archives directly to Hugging Face. The GitHub runner is temporary; the dataset persists on Hugging Face.
 
 No OKX API key is required for these public market-data archives.
