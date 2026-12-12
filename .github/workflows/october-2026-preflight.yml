@@ -22,7 +22,10 @@ jobs:
           cache: "pip"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Compile Python modules\n        run: python -m compileall -q src tests\n      - name: Run collection regression tests\n        run: python -m unittest discover -s tests -v\n      - name: Test October 2026 archive availability and sample downloads
+      - name: Compile Python modules
+        run: python -m compileall -q src tests
+      - name: Run collection regression tests
+        run: python -m unittest discover -s tests -v
         run: python -m src.preflight
       - name: Preserve preflight report
         if: always()
