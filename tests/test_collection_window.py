@@ -2,7 +2,16 @@ from datetime import date, timedelta
 import unittest
 
 from src.collect import MODULES as COLLECT_MODULES, period_chunks, boundaries
-from src.preflight import MODULES as PREFLIGHT_MODULES, chunks, START, END, stamp
+from src.preflight import (
+    MODULES as PREFLIGHT_MODULES,
+    chunks,
+    START,
+    END,
+    stamp,
+    archive_params,
+    archive_records,
+    endpoint_specs,
+)
 
 
 class OctoberWindowTests(unittest.TestCase):
@@ -24,8 +33,7 @@ class OctoberWindowTests(unittest.TestCase):
                 self.assertEqual(first, actual[i - 1][1] + timedelta(days=1))
 
     def test_monthly_chunks_cover_entire_window(self):
-        actual = list(chunks(START, END, "monthly"))
-        self.assertEqual(actual, [(START, END)])
+        self.assertEqual(list(chunks(START, END, "monthly")), [(START, END)])
 
     def test_collector_and_preflight_chunking_agree(self):
         for aggregation in ("daily", "monthly"):
@@ -42,6 +50,55 @@ class OctoberWindowTests(unittest.TestCase):
     def test_orderbook_modules_use_daily_windows(self):
         for module in (4, 5, 6):
             self.assertEqual(COLLECT_MODULES[module][1], "daily")
+
+    def test_module_11_uses_spot_btc_pair_not_swap_family(self):
+        params = archive_params(11, START, END)
+        self.assertEqual(params["instType"], "SPOT")
+        self.assertEqual(params["instIdList"], "BTC-USDT")
+        self.assertNotIn("instFamilyList", params)
+
+    def test_module_6_daily_and_monthly_not_used(self):
+        self.assertEqual(PREFLIGHT_MODULES[6][1], "daily")
+
+    def test_archive_parser_handles_nested_json_details(self):
+        payload = {
+            "data": [{
+                "details": '[{"fileName":"trades.zip","fileHref":"https://example.test/trades.zip"}]'
+            }]
+        }
+        records = archive_records(payload)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["fileName"], "trades.zip")
+
+    def test_probe_matrix_covers_required_market_data(self):
+        specs = endpoint_specs("1790812800000", "1793491199999")
+        names = {name for name, _, _ in specs}
+        expected = {
+            "trade_candles_1m", "trade_candles_5m", "trade_candles_15m", "trade_candles_1H",
+            "mark_price_candles_1m", "mark_price_candles_1H",
+            "index_price_candles_1m", "index_price_candles_1H",
+            "open_interest_history_1H", "open_interest_history_1D",
+            "taker_volume_contracts_1H", "taker_volume_contracts_1D",
+            "taker_volume_contract_specific_1H",
+            "long_short_currency_1H", "long_short_contract_accounts_1H",
+            "top_trader_account_ratio_1H", "top_trader_position_ratio_1H",
+            "contracts_open_interest_volume_1H", "liquidation_orders_recent_only",
+        }
+        self.assertTrue(expected.issubset(names))
+
+    def test_rubik_requests_use_correct_identifiers_and_paths(self):
+        specs = {name: (path, params) for name, path, params in endpoint_specs("1", "2")}
+        path, params = specs["taker_volume_contracts_1H"]
+        self.assertEqual(path, "/api/v5/rubik/stat/taker-volume")
+        self.assertEqual(params["instType"], "CONTRACTS")
+        self.assertEqual(params["ccy"], "BTC")
+        path, params = specs["long_short_contract_accounts_1H"]
+        self.assertTrue(path.endswith("long-short-account-ratio-contract"))
+        self.assertEqual(params["instId"], "BTC-USDT-SWAP")
+        self.assertTrue(specs["top_trader_account_ratio_1H"][0].endswith(
+            "long-short-account-ratio-contract-top-trader"))
+        self.assertTrue(specs["top_trader_position_ratio_1H"][0].endswith(
+            "long-short-position-ratio-contract-top-trader"))
 
 
 if __name__ == "__main__":
