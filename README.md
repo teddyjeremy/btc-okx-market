@@ -83,13 +83,13 @@ This repository implements the **archive discovery + raw archive download + Hugg
 
 The separate **Collect OKX October 2026 REST statistics** workflow collects the remaining public historical series for the same fixed UTC window. It writes original returned rows as compressed JSONL and normalized timestamped Parquet to `ndeda/btc-okx-market-data`.
 
-Collected series:
+Collected series (hourly instrument-level series may be explicitly partial because OKX retains only the latest 1,440 points):
 - Open interest history and contracts open-interest volume (1H and 1D).
 - BTC contracts taker buy/sell volume and BTC-USDT-SWAP contract-specific taker volume (1H and 1D).
 - BTC currency long/short account ratio and BTC-USDT-SWAP contract account ratio (1H and 1D).
 - Top-trader account ratio and top-trader position ratio (1H and 1D).
 - Mark-price and index-price 1-minute historical candles.
 
-The collector requests Rubik statistics one UTC day at a time and paginates 1-minute price candles. Each dataset manifest records returned rows, first/last timestamps, expected interval count, empty/error days, and whether the expected timestamp count was met. Empty or unavailable historical periods are not fabricated. The workflow exits unsuccessfully if any dataset is empty, any expected timestamp is missing, or any request/upload fails. Inspect the manifest for the per-day and per-series coverage report.
+The collector requests Rubik statistics one UTC day at a time and paginates 1-minute price candles. Instrument-level Rubik endpoints expose only the latest 1,440 records, so October 1H series can be partial when the month is older than that rolling window; those files are stored under explicit `partial/` paths and never under canonical complete-data paths. Currency-level OI/volume and taker-volume endpoints allow 1H only within 30 days and 1D within 180 days, so this October collection uses 1D for those series. Instrument-level daily bars use `1Dutc` where supported to align the requested UTC calendar days. The manifest records returned rows, first/last timestamps, expected interval count, empty/out-of-range/error days, and completeness status. The workflow exits unsuccessfully for genuine request/upload failures or empty datasets; known historical retention gaps are reported as partial/unavailable rather than repeatedly retried or fabricated.
 
 Run it from **Actions → Collect OKX October 2026 REST statistics → Run workflow**, keeping the default dates and `dry_run=false`. It uses the existing `HF_TOKEN` secret. Existing Hugging Face paths are skipped rather than overwritten, allowing a retry without re-uploading successful files.
