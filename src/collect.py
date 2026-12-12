@@ -133,7 +133,7 @@ def safe_name(record: dict[str, Any], module: int, index: int) -> str:
     name = record.get("fileName") or record.get("filename") or record.get("name")
     if name:
         return Path(str(name).split("?")[0]).name
-    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or ""
+    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or ""
     tail = Path(url.split("?")[0]).name
     return tail or f"archive_{module}_{index:04d}.zip"
 
