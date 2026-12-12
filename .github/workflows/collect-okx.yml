@@ -4,12 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       start_date:
-        description: "Inclusive start date (YYYY-MM-DD)"
+        description: "Fixed project window: 2026-10-01"
         required: true
+        default: "2026-10-01"
         type: string
       end_date:
-        description: "Inclusive end date (YYYY-MM-DD)"
+        description: "Fixed project window: 2026-10-31"
         required: true
+        default: "2026-10-31"
         type: string
       modules:
         description: "OKX modules: 1 trades, 2 candles, 3 funding, 4 400-book, 5 5000-book, 6 50-book, 11 borrowing"
