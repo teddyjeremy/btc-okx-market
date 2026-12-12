@@ -19,18 +19,20 @@ class RestCollectorTests(unittest.TestCase):
         day = collect_rest.date(2026, 10, 1)
         with patch.object(collect_rest, "request_json", return_value={"data": [["1790812800000", "1"]]} ) as request:
             collect_rest.fetch_rubik(
-                "open_interest_history_1D",
+                "open_interest_history_1Dutc",
                 "/api/v5/rubik/stat/contracts/open-interest-history",
                 {"instId": collect_rest.INSTRUMENT},
-                "1D",
+                "1Dutc",
                 day,
             )
-        self.assertEqual(request.call_args.args[1]["period"], "1D")
-        self.assertNotIn("1Dutc", request.call_args.args[1].values())
+        params = request.call_args.args[1]
+        self.assertEqual(params["period"], "1Dutc")
+        self.assertEqual(params["begin"], str(collect_rest.to_ms(day, True)))
+        self.assertEqual(params["end"], str(collect_rest.to_ms(day)))
 
     def test_open_interest_rows_have_named_columns(self):
         rows = [["1790812800000", "10", "0.1", "1000"]]
-        result = collect_rest.normalize_rows("open_interest_history_1D", rows)
+        result = collect_rest.normalize_rows("open_interest_history_1Dutc", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "oi_contracts": "10", "oi_ccy": "0.1", "oi_usd": "1000"},
@@ -38,7 +40,7 @@ class RestCollectorTests(unittest.TestCase):
 
     def test_taker_volume_rows_preserve_buy_sell_direction(self):
         rows = [["1790812800000", "12", "15"]]
-        result = collect_rest.normalize_rows("taker_volume_contracts_1D", rows)
+        result = collect_rest.normalize_rows("taker_volume_contracts_1Dutc", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "sell_volume": "12", "buy_volume": "15"},
@@ -46,7 +48,7 @@ class RestCollectorTests(unittest.TestCase):
 
     def test_top_trader_rows_have_named_ratio(self):
         rows = [["1790812800000", "1.23"]]
-        result = collect_rest.normalize_rows("top_trader_account_ratio_1D", rows)
+        result = collect_rest.normalize_rows("top_trader_account_ratio_1Dutc", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "top_trader_long_short_account_ratio": "1.23"},
