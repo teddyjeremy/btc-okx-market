@@ -230,7 +230,7 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
                 report["sample_download"]["validation"] = "valid_zip"
             else:
                 report["sample_download"]["validation"] = f"recognized_{file_type}"
-            target.unlink(missing_ok=True)            target.unlink(missing_ok=True)
+            target.unlink(missing_ok=True)
     report["available"] = any(item["archive_links"] for item in report["chunks"])
     report["status"] = "files_found" if report["available"] else "no_archive_links_returned"
     return report
