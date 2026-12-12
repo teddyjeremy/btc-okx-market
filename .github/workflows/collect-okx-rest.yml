@@ -43,6 +43,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Validate Python syntax
+        run: python -m compileall -q src
+
       - name: Collect historical REST datasets
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
