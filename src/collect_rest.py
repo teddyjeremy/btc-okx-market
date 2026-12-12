@@ -26,6 +26,10 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "btc-okx-rest-history-collector/1.0"})
 REQUEST_PAUSE = 0.22
 
+class InvalidTimeRange(Exception):
+    """OKX rejected a historical interval; retrying the same interval cannot help."""
+
+
 # Every series is collected independently at the requested UTC interval.
 RUBIK = {
     "open_interest_history": ("/api/v5/rubik/stat/contracts/open-interest-history", {"instId": INSTRUMENT}),
@@ -66,9 +70,15 @@ def request_json(path: str, params: dict[str, str]) -> dict[str, Any]:
             response.raise_for_status()
             payload = response.json()
             if payload.get("code") != "0":
-                raise RuntimeError(f"OKX code={payload.get('code')} msg={payload.get('msg')}")
+                code = str(payload.get("code"))
+                message = str(payload.get("msg"))
+                if code == "50030":
+                    raise InvalidTimeRange(f"OKX code={code} msg={message}")
+                raise RuntimeError(f"OKX code={code} msg={message}")
             time.sleep(REQUEST_PAUSE)
             return payload
+        except InvalidTimeRange:
+            raise
         except Exception as exc:
             last_error = exc
             if attempt < 6:
@@ -210,8 +220,15 @@ def main() -> None:
     }
 
     tasks: list[tuple[str, str, dict[str, str], str, str]] = []
+    # Hourly Rubik history is capped at 1,440 observations for instrument-level
+    # endpoints. At the time of this October run, only the later part of October
+    # can remain inside that rolling window. Currency-level endpoints such as
+    # contracts OI/volume and taker volume reject October 1H with 50030; collect
+    # those at 1D only. Daily October history remains within their longer window.
+    daily_only = {"contracts_open_interest_volume", "taker_volume_contracts", "long_short_currency"}
     for name, (path, params) in RUBIK.items():
-        for period in ("1H", "1D"):
+        periods = ("1D",) if name in daily_only else ("1H", "1D")
+        for period in periods:
             tasks.append((f"{name}_{period}", path, params, period, "rubik"))
     for name, (path, params, kind) in PRICE.items():
         tasks.append((name, path, params, "1m", kind))
@@ -225,6 +242,9 @@ def main() -> None:
                 rows = fetch_candles(name, path, params, day) if kind == "candle" else fetch_rubik(name, path, params, period, day)
                 all_rows.extend(rows)
                 day_reports.append({"date": str(day), "rows": len(rows), "status": "ok" if rows else "empty"})
+            except InvalidTimeRange as exc:
+                day_reports.append({"date": str(day), "rows": 0, "status": "out_of_range", "error": str(exc)})
+                print(f"DATASET_RANGE_UNAVAILABLE {name} {day}: {exc}", flush=True)
             except Exception as exc:
                 manifest["errors"].append({"dataset": name, "date": str(day), "error": str(exc)})
                 day_reports.append({"date": str(day), "rows": 0, "status": "error", "error": str(exc)})
@@ -270,17 +290,23 @@ def main() -> None:
             "missing_vs_expected_count": max(0, expected - len(timestamps)),
             "coverage_is_complete": len(timestamps) == expected,
         }
-        remote_base = f"raw/okx/rest/{name}/2026/10"
+        complete = len(timestamps) == expected and not any(x["status"] in ("error", "out_of_range") for x in day_reports)
+        # Partial hourly history is retained but clearly segregated; it must not
+        # masquerade as a complete October series in the canonical dataset path.
+        partial = not complete
+        remote_base = f"raw/okx/rest/{'partial/' if partial else ''}{name}/2026/10"
+        normalized_base = f"normalized/okx/rest/{'partial/' if partial else ''}{name}/2026/10"
         files = []
         try:
             files.append(upload(api, raw_path, f"{remote_base}/october_2026.jsonl.gz", args.dry_run))
-            files.append(upload(api, parquet_path, f"normalized/okx/rest/{name}/2026/10/october_2026.parquet", args.dry_run))
+            files.append(upload(api, parquet_path, f"{normalized_base}/october_2026.parquet", args.dry_run))
         except Exception as exc:
             manifest["errors"].append({"dataset": name, "upload_error": str(exc)})
             print(f"DATASET_UPLOAD_ERROR {name}: {exc}", file=sys.stderr, flush=True)
         report = {
             "name": name, "endpoint": path, "params": params, "period": period,
-            "rows": len(ordered), "coverage": coverage, "days": day_reports, "files": files,
+            "rows": len(ordered), "status": "complete" if complete else ("partial_or_unavailable" if ordered else "unavailable"),
+            "coverage": coverage, "days": day_reports, "files": files,
         }
         manifest["datasets"].append(report)
         print(f"COLLECT_DONE {name} rows={len(ordered)} coverage_complete={coverage['coverage_is_complete']}", flush=True)
@@ -303,12 +329,11 @@ def main() -> None:
         "errors": len(manifest["errors"]),
         "manifest": str(manifest_path),
     }, indent=2))
-    incomplete = [
-        item["name"] for item in manifest["datasets"]
-        if not item["rows"] or not item["coverage"]["coverage_is_complete"]
-    ]
-    if manifest["errors"] or incomplete:
-        print("INCOMPLETE_DATASETS=" + ",".join(incomplete), file=sys.stderr)
+    failed = [item["name"] for item in manifest["datasets"] if not item["rows"]]
+    partial = [item["name"] for item in manifest["datasets"] if item.get("status") != "complete"]
+    print("PARTIAL_OR_UNAVAILABLE_DATASETS=" + ",".join(partial))
+    if manifest["errors"] or failed:
+        print("EMPTY_DATASETS=" + ",".join(failed), file=sys.stderr)
         sys.exit(1)
 
 
