@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 import unittest
 
-from src.collect import MODULES as COLLECT_MODULES, period_chunks, boundaries, safe_name
+from src.collect import MODULES as COLLECT_MODULES, period_chunks, boundaries, safe_name, find_file_records
 from src.preflight import (
     MODULES as PREFLIGHT_MODULES,
     chunks,
@@ -56,7 +56,7 @@ class OctoberWindowTests(unittest.TestCase):
         second = safe_name({'filename': 'BTC-USDT-SWAP.OK.csv.gz', 'dateTs': '1791504000000'}, 6, 2)
         self.assertNotEqual(first, second)
         self.assertTrue(first.endswith('.csv.gz'))
-    def test_module_11_uses_spot_btc_pair_not_swap_family(self):
+    def test_module_11_uses_spot_all_margin_daily_archive(self):
         params = archive_params(11, START, END)
         self.assertEqual(params["instType"], "SPOT")
         self.assertEqual(params["instIdList"], "ANY")
@@ -66,6 +66,14 @@ class OctoberWindowTests(unittest.TestCase):
     def test_module_6_daily_and_monthly_not_used(self):
         self.assertEqual(PREFLIGHT_MODULES[6][1], "daily")
 
+    def test_collector_parser_reads_okx_url_records(self):
+        payload = {'data': [{'details': [{'groupDetails': [{
+            'filename': 'BTC-USDT-SWAP-L2orderbook-400lv-2026-10-10.tar.gz',
+            'url': 'https://example.test/orderbook.tar.gz',
+        }]}]}]}
+        records = find_file_records(payload)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]['url'], 'https://example.test/orderbook.tar.gz')
     def test_archive_parser_handles_nested_json_details(self):
         payload = {
             "data": [{
