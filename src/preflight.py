@@ -148,8 +148,9 @@ def endpoint_specs(start_ms: str, end_ms: str) -> list[tuple[str, str, dict[str,
     ]
     recent_day = datetime.now(timezone.utc).date() - timedelta(days=1)
     historical_day = date(2026, 10, 31)
-    recent_hour_begin = str(stamp(recent_day, False, "UTC") + 22 * 60 * 60 * 1000)
-    recent_hour_end = str(stamp(recent_day, False, "UTC") + 23 * 60 * 60 * 1000)
+    # Use a complete recent UTC day so 1H series have a sufficiently broad query window.
+    recent_hour_begin = str(stamp(recent_day, False, "UTC"))
+    recent_hour_end = str(stamp(recent_day, True, "UTC"))
     historical_day_begin = str(stamp(historical_day, False, "UTC"))
     historical_day_end = str(stamp(historical_day, True, "UTC"))
     for name, path, base_params in rubik:
