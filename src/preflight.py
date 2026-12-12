@@ -216,7 +216,7 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
                         digest.update(block)
                         size += len(block)
             magic = prefix[:8]
-            file_type = ("zip" if magic.startswith(b"PK\\x03\\x04") or magic.startswith(b"PK\\x05\\x06") else "gzip" if magic.startswith(b"\\x1f\\x8b") else "zstd" if magic.startswith(b"\\x28\\xb5\\x2f\\xfd") else "parquet" if magic.startswith(b"PAR1") else "unknown")
+            file_type = ("zip" if magic.startswith(bytes.fromhex("504b0304")) or magic.startswith(bytes.fromhex("504b0506")) else "gzip" if magic.startswith(bytes.fromhex("1f8b")) else "zstd" if magic.startswith(bytes.fromhex("28b52ffd")) else "parquet" if magic.startswith(b"PAR1") else "unknown")
             report["sample_download"] = {"bytes": size, "sha256": digest.hexdigest(), "file_type_by_magic": file_type, "content_type": response.headers.get("Content-Type"), "content_disposition": response.headers.get("Content-Disposition"), "final_url": response.url.split("?")[0], "first_32_bytes_hex": prefix[:32].hex(), "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS}}
             if not size or file_type == "unknown":
                 report["sample_download"]["validation"] = "unknown_format_requires_inspection"
