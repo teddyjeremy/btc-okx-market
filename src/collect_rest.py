@@ -35,7 +35,7 @@ RUBIK = {
     "open_interest_history": ("/api/v5/rubik/stat/contracts/open-interest-history", {"instId": INSTRUMENT}),
     "contracts_open_interest_volume": ("/api/v5/rubik/stat/contracts/open-interest-volume", {"ccy": "BTC"}),
     "taker_volume_contracts": ("/api/v5/rubik/stat/taker-volume", {"ccy": "BTC", "instType": "CONTRACTS"}),
-    "taker_volume_contract_specific": ("/api/v5/rubik/stat/taker-volume-contract", {"instId": INSTRUMENT}),
+    "taker_volume_contract_specific": ("/api/v5/rubik/stat/taker-volume-contract", {"instId": INSTRUMENT, "unit": "1"}),
     "long_short_currency": ("/api/v5/rubik/stat/contracts/long-short-account-ratio", {"ccy": "BTC"}),
     "long_short_contract_accounts": ("/api/v5/rubik/stat/contracts/long-short-account-ratio-contract", {"instId": INSTRUMENT}),
     "top_trader_account_ratio": ("/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader", {"instId": INSTRUMENT}),
