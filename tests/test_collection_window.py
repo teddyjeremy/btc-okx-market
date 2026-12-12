@@ -80,13 +80,24 @@ class OctoberWindowTests(unittest.TestCase):
             "index_price_candles_1m", "index_price_candles_1H",
             "open_interest_history_1H", "open_interest_history_1D",
             "taker_volume_contracts_1H", "taker_volume_contracts_1D",
-            "taker_volume_contract_specific_1H",
-            "long_short_currency_1H", "long_short_contract_accounts_1H",
-            "top_trader_account_ratio_1H", "top_trader_position_ratio_1H",
-            "contracts_open_interest_volume_1H", "liquidation_orders_recent_only",
+            "taker_volume_contract_specific_1H", "taker_volume_contract_specific_1D",
+            "long_short_currency_1H", "long_short_currency_1D", "long_short_contract_accounts_1H", "long_short_contract_accounts_1D",
+            "top_trader_account_ratio_1H", "top_trader_account_ratio_1D", "top_trader_position_ratio_1H", "top_trader_position_ratio_1D",
+            "contracts_open_interest_volume_1H", "contracts_open_interest_volume_1D", "liquidation_orders_recent_only",
         }
         self.assertTrue(expected.issubset(names))
 
+    def test_archive_parser_handles_okx_l2_url_field(self):
+        payload = {
+            'data': [{'details': [{'groupDetails': [{
+                'filename': 'BTC-USDT-SWAP-L2orderbook-400lv-2026-10-10.tar.gz',
+                'url': 'https://example.test/orderbook.tar.gz',
+            }]}]}]
+        }
+        records = archive_records(payload)
+        self.assertEqual(len(records), 1)
+        self.assertTrue(records[0]['filename'].endswith('.tar.gz'))
+        self.assertEqual(records[0]['url'], 'https://example.test/orderbook.tar.gz')
     def test_rubik_requests_use_correct_identifiers_and_paths(self):
         specs = {name: (path, params) for name, path, params in endpoint_specs("1", "2")}
         path, params = specs["taker_volume_contracts_1H"]
