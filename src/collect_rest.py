@@ -14,7 +14,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, hf_hub_download
 
 BASE = "https://www.okx.com"
 REPO_ID = os.getenv("HF_DATASET_REPO", "ndeda/btc-okx-market-data")
@@ -194,6 +194,38 @@ def upload(api: HfApi, local: Path, remote: str, dry_run: bool) -> dict[str, Any
     raise RuntimeError(f"Upload failed for {remote}: {last_error}")
 
 
+def quarantine_previously_uploaded_partial_oi(api: HfApi | None, work: Path, dry_run: bool) -> None:
+    """Move partial hourly OI files from the cancelled run out of canonical paths."""
+    if dry_run or api is None:
+        return
+    pairs = [
+        ("raw/okx/rest/open_interest_history_1H/2026/10/october_2026.jsonl.gz",
+         "raw/okx/rest/partial/open_interest_history_1H/2026/10/october_2026.jsonl.gz"),
+        ("normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
+         "normalized/okx/rest/partial/open_interest_history_1H/2026/10/october_2026.parquet"),
+    ]
+    for old_path, partial_path in pairs:
+        if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=old_path):
+            continue
+        if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=partial_path):
+            downloaded = hf_hub_download(
+                repo_id=REPO_ID, repo_type="dataset", filename=old_path,
+                token=os.getenv("HF_TOKEN"), local_dir=str(work / "quarantine_download"),
+            )
+            api.upload_file(
+                path_or_fileobj=downloaded, path_in_repo=partial_path,
+                repo_id=REPO_ID, repo_type="dataset",
+                commit_message="Quarantine incomplete October hourly OI coverage",
+            )
+            if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=partial_path):
+                raise RuntimeError(f"Could not verify quarantined partial file: {partial_path}")
+        api.delete_file(
+            path_in_repo=old_path, repo_id=REPO_ID, repo_type="dataset",
+            commit_message="Remove incomplete hourly OI file from complete-data path",
+        )
+        print(f"HF_PARTIAL_QUARANTINED {old_path} -> {partial_path}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Collect October 2026 OKX historical REST statistics.")
     parser.add_argument("--start", default="2026-10-01")
@@ -211,6 +243,7 @@ def main() -> None:
     run_id = os.getenv("GITHUB_RUN_ID", datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     work = Path("work") / f"rest-{run_id}"
     work.mkdir(parents=True, exist_ok=True)
+    quarantine_previously_uploaded_partial_oi(api, work, args.dry_run)
     manifest: dict[str, Any] = {
         "run_id": run_id, "instrument": INSTRUMENT,
         "period_utc": {"start": "2026-10-01T00:00:00Z", "end": "2026-10-31T23:59:59.999Z"},
