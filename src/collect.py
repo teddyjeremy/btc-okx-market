@@ -68,12 +68,16 @@ def request_listing(module: int, start: date, end: date) -> dict[str, Any]:
     begin, finish = boundaries(start, end, tz_name)
     params = {
         "module": str(module),
-        "instType": INSTRUMENT_TYPE,
+        "instType": "SPOT" if module == 11 else INSTRUMENT_TYPE,
         "dateAggrType": aggregation,
         "begin": begin,
         "end": finish,
-        "instFamilyList": INSTRUMENT_FAMILY,
     }
+    if module == 11:
+        # Borrowing-rate archive module is a spot-margin currency dataset.
+        params["instIdList"] = "BTC-USDT"
+    else:
+        params["instFamilyList"] = INSTRUMENT_FAMILY
     if module == 3 and aggregation == "daily":
         raise ValueError("Funding module requires monthly aggregation for a specific SWAP family.")
     last_error = None
@@ -92,23 +96,34 @@ def request_listing(module: int, start: date, end: date) -> dict[str, Any]:
 
 
 def find_file_records(value: Any) -> list[dict[str, Any]]:
-    """Find archive metadata objects without assuming one response nesting layout."""
+    """Find archive links in nested objects and JSON-encoded details fields."""
+    link_keys = ("fileHref", "fileUrl", "downloadUrl", "download_url", "file_url", "href", "url")
     found: list[dict[str, Any]] = []
-    if isinstance(value, dict):
-        keys = set(value)
-        if any(k in keys for k in ("fileHref", "fileUrl", "downloadUrl")):
-            found.append(value)
-        for child in value.values():
-            found.extend(find_file_records(child))
-    elif isinstance(value, list):
-        for child in value:
-            found.extend(find_file_records(child))
-    # Deduplicate by URL.
+
+    def walk(node: Any) -> None:
+        if isinstance(node, str):
+            stripped = node.strip()
+            if stripped.startswith(("{", "[")):
+                try:
+                    walk(json.loads(stripped))
+                except (ValueError, TypeError):
+                    pass
+            return
+        if isinstance(node, dict):
+            if any(node.get(key) for key in link_keys):
+                found.append(node)
+            for child in node.values():
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+
+    walk(value)
     unique = {}
     for item in found:
-        url = item.get("fileHref") or item.get("fileUrl") or item.get("downloadUrl")
+        url = next((item.get(key) for key in link_keys if item.get(key)), None)
         if url:
-            unique[url] = item
+            unique[str(url)] = item
     return list(unique.values())
 
 
@@ -116,7 +131,7 @@ def safe_name(record: dict[str, Any], module: int, index: int) -> str:
     name = record.get("fileName") or record.get("filename") or record.get("name")
     if name:
         return Path(str(name).split("?")[0]).name
-    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or ""
+    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url") or ""
     tail = Path(url.split("?")[0]).name
     return tail or f"archive_{module}_{index:04d}.zip"
 
