@@ -1,0 +1,67 @@
+name: Collect OKX historical data
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Inclusive start date (YYYY-MM-DD)"
+        required: true
+        type: string
+      end_date:
+        description: "Inclusive end date (YYYY-MM-DD)"
+        required: true
+        type: string
+      modules:
+        description: "OKX modules: 1 trades, 2 candles, 3 funding, 4 400-book, 5 5000-book, 6 50-book, 11 borrowing"
+        required: true
+        default: "1,2,3,4"
+        type: string
+      dry_run:
+        description: "Download and validate without uploading"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: okx-collection-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect and upload original OKX archives
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ndeda/btc-okx-market-data
+        run: |
+          ARGS=(--start "${{ inputs.start_date }}" --end "${{ inputs.end_date }}" --modules "${{ inputs.modules }}")
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python -m src.collect "${ARGS[@]}"
+
+      - name: Upload run logs as GitHub artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: okx-collection-run-${{ github.run_id }}
+          path: work/
+          if-no-files-found: ignore
+          retention-days: 14
