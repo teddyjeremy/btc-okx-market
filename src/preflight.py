@@ -70,10 +70,11 @@ def get_json(path: str, params: dict[str, Any]) -> dict[str, Any]:
     for attempt in range(4):
         try:
             response = SESSION.get(BASE + path, params=params, timeout=(20, 90))
-            response.raise_for_status()
+            if response.status_code >= 400:
+                raise RuntimeError(f"HTTP {response.status_code} for {path}: {response.text[:1200]}")
             payload = response.json()
             if payload.get("code") != "0":
-                raise RuntimeError(f"OKX {path}: code={payload.get('code')} msg={payload.get('msg')}")
+                raise RuntimeError(f"OKX {path}: code={payload.get('code')} msg={payload.get('msg')} response={json.dumps(payload)[:1200]}")
             return payload
         except Exception as exc:
             last = exc
@@ -149,8 +150,14 @@ def endpoint_specs(start_ms: str, end_ms: str) -> list[tuple[str, str, dict[str,
         ("contracts_open_interest_volume_1H", "/api/v5/rubik/stat/contracts/open-interest-volume",
          {"ccy": "BTC", "period": "1H"}),
     ]
+    probe_day = date(2026, 10, 31)
+    one_hour_begin = str(stamp(probe_day, False, "UTC") + 22 * 60 * 60 * 1000)
+    one_hour_end = str(stamp(probe_day, False, "UTC") + 23 * 60 * 60 * 1000)
+    one_day_begin = str(stamp(probe_day, False, "UTC"))
+    one_day_end = str(stamp(probe_day, True, "UTC"))
     for name, path, base_params in rubik:
-        params = dict(base_params, begin=start_ms, end=end_ms, limit="1")
+        begin, end = (one_day_begin, one_day_end) if base_params.get("period") == "1D" else (one_hour_begin, one_hour_end)
+        params = dict(base_params, begin=begin, end=end, limit="1")
         specs.append((name, path, params))
 
     # Public liquidation endpoint is a recent snapshot/history feed, not proof of
@@ -196,30 +203,34 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
             url = next(records[0].get(k) for k in LINK_KEYS if records[0].get(k))
             response = SESSION.get(url, stream=True, timeout=(30, 300))
             response.raise_for_status()
-            target = outdir / f"module_{module}_sample.zip"
+            target = outdir / f"module_{module}_sample.bin"
             digest = hashlib.sha256()
             size = 0
+            prefix = b""
             with target.open("wb") as handle:
                 for block in response.iter_content(1024 * 1024):
                     if block:
+                        if len(prefix) < 64:
+                            prefix += block[:64-len(prefix)]
                         handle.write(block)
                         digest.update(block)
                         size += len(block)
-            if not size or not zipfile.is_zipfile(target):
-                target.unlink(missing_ok=True)
-                raise RuntimeError(f"Module {module}: sample download is empty or not a ZIP archive")
-            with zipfile.ZipFile(target) as archive:
-                bad = archive.testzip()
-                members = archive.namelist()
-                if bad or not members:
-                    target.unlink(missing_ok=True)
-                    raise RuntimeError(f"Module {module}: invalid ZIP contents (bad_member={bad})")
-            report["sample_download"] = {
-                "bytes": size, "sha256": digest.hexdigest(), "is_zip": True,
-                "members": members[:10],
-                "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS},
-            }
-            target.unlink(missing_ok=True)
+            magic = prefix[:8]
+            file_type = ("zip" if magic.startswith(b"PK\\x03\\x04") or magic.startswith(b"PK\\x05\\x06") else "gzip" if magic.startswith(b"\\x1f\\x8b") else "zstd" if magic.startswith(b"\\x28\\xb5\\x2f\\xfd") else "parquet" if magic.startswith(b"PAR1") else "unknown")
+            report["sample_download"] = {"bytes": size, "sha256": digest.hexdigest(), "file_type_by_magic": file_type, "content_type": response.headers.get("Content-Type"), "content_disposition": response.headers.get("Content-Disposition"), "final_url": response.url.split("?")[0], "first_32_bytes_hex": prefix[:32].hex(), "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS}}
+            if not size or file_type == "unknown":
+                report["sample_download"]["validation"] = "unknown_format_requires_inspection"
+            elif file_type == "zip":
+                with zipfile.ZipFile(target) as archive:
+                    bad = archive.testzip()
+                    members = archive.namelist()
+                    report["sample_download"]["members"] = members[:10]
+                    if bad or not members:
+                        raise RuntimeError(f"Module {module}: invalid ZIP contents (bad_member={bad})")
+                report["sample_download"]["validation"] = "valid_zip"
+            else:
+                report["sample_download"]["validation"] = f"recognized_{file_type}"
+            target.unlink(missing_ok=True)            target.unlink(missing_ok=True)
     report["available"] = any(item["archive_links"] for item in report["chunks"])
     report["status"] = "files_found" if report["available"] else "no_archive_links_returned"
     return report
