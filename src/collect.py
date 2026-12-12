@@ -266,7 +266,7 @@ def main():
                     continue
 
                 for idx, record in enumerate(records, 1):
-                    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl")
+                    url = record.get("fileHref") or record.get("fileUrl") or record.get("downloadUrl") or record.get("download_url") or record.get("file_url") or record.get("href") or record.get("url")
                     filename = safe_name(record, module, idx)
                     archive_path = work / "downloads" / str(module) / filename
                     try:
