@@ -266,7 +266,7 @@ def main():
         "# Collection run summary\n\n"
         f"- Run: {run_id}\n- Instrument: BTC-USDT-SWAP\n"
         f"- Requested dates: {args.start} through {args.end}\n"
-        f"- Modules: {modules}\n- Files uploaded: {len(manifest['files'])}\n"
+        f"- Modules: {modules}\n- Files processed: {len(manifest['files'])}\n"
         f"- Missing/empty listings: {len(manifest['missing_or_empty'])}\n"
         f"- Errors: {len(manifest['errors'])}\n\n"
         "See collection_manifest.json for per-file metadata, checksums, coverage and errors.\n",
