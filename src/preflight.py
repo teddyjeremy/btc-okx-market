@@ -173,8 +173,11 @@ def main():
         ("/api/v5/rubik/stat/contracts/top-trader-position-ratio", {"instId": INSTRUMENT, "period": "1H"}, "top_trader_position_ratio"),
     ]
     for path, params, name in rubik:
-        params = dict(params, begin=start_ms, end=end_ms, limit="1")
-        report["historical_api_probes"].append(probe(path, params, name))
+        for period in ("1H", "1D"):
+            query = dict(params, period=period, begin=start_ms, end=end_ms, limit="1")
+            report["historical_api_probes"].append(
+                probe(path, query, f"{name}_{period}")
+            )
 
     report_path = outdir / "preflight_report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
