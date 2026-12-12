@@ -78,3 +78,18 @@ High-resolution order-book archives can be very large. Run date ranges in bounde
 ## Current project phase
 
 This repository implements the **archive discovery + raw archive download + Hugging Face upload** stage. It does not claim that any data has been collected until a workflow run succeeds and the Hugging Face files are verified. Normalization to Parquet and deeper quality checks follow after the raw archives have been collected.
+
+## October 2026 REST statistics collection
+
+The separate **Collect OKX October 2026 REST statistics** workflow collects the remaining public historical series for the same fixed UTC window. It writes original returned rows as compressed JSONL and normalized timestamped Parquet to `ndeda/btc-okx-market-data`.
+
+Collected series:
+- Open interest history and contracts open-interest volume (1H and 1D).
+- BTC contracts taker buy/sell volume and BTC-USDT-SWAP contract-specific taker volume (1H and 1D).
+- BTC currency long/short account ratio and BTC-USDT-SWAP contract account ratio (1H and 1D).
+- Top-trader account ratio and top-trader position ratio (1H and 1D).
+- Mark-price and index-price 1-minute historical candles.
+
+The collector requests Rubik statistics one UTC day at a time and paginates 1-minute price candles. Each dataset manifest records returned rows, first/last timestamps, expected interval count, empty/error days, and whether the expected timestamp count was met. Empty or unavailable historical periods are not fabricated. The workflow exits unsuccessfully if any dataset is empty or any request/upload fails; inspect the manifest for partial coverage even if the workflow succeeds.
+
+Run it from **Actions → Collect OKX October 2026 REST statistics → Run workflow**, keeping the default dates and `dry_run=false`. It uses the existing `HF_TOKEN` secret. Existing Hugging Face paths are skipped rather than overwritten, allowing a retry without re-uploading successful files.
