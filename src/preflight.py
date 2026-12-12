@@ -126,37 +126,35 @@ def endpoint_specs(start_ms: str, end_ms: str) -> list[tuple[str, str, dict[str,
         specs.append((f"index_price_candles_{bar}", "/api/v5/market/history-index-candles",
                       {"instId": FAMILY, "bar": bar, "after": end_ms, "before": start_ms, "limit": "1"}))
 
-    # Rubik endpoints use different identifiers: currency-wide series use ccy;
-    # contract-specific series use instId. The top-trader paths are distinct.
+    # 1H Rubik series have a shorter retention window; probe them recently.
+    # Use 1D probes at the October boundary for the historical research month.
     rubik = [
-        ("open_interest_history_1H", "/api/v5/rubik/stat/contracts/open-interest-history",
-         {"instId": INSTRUMENT, "period": "1H"}),
-        ("open_interest_history_1D", "/api/v5/rubik/stat/contracts/open-interest-history",
-         {"instId": INSTRUMENT, "period": "1D"}),
-        ("taker_volume_contracts_1H", "/api/v5/rubik/stat/taker-volume",
-         {"ccy": "BTC", "instType": "CONTRACTS", "period": "1H"}),
-        ("taker_volume_contracts_1D", "/api/v5/rubik/stat/taker-volume",
-         {"ccy": "BTC", "instType": "CONTRACTS", "period": "1D"}),
-        ("taker_volume_contract_specific_1H", "/api/v5/rubik/stat/taker-volume-contract",
-         {"instId": INSTRUMENT, "period": "1H"}),
-        ("long_short_currency_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio",
-         {"ccy": "BTC", "period": "1H"}),
-        ("long_short_contract_accounts_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
-         {"instId": INSTRUMENT, "period": "1H"}),
-        ("top_trader_account_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader",
-         {"instId": INSTRUMENT, "period": "1H"}),
-        ("top_trader_position_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader",
-         {"instId": INSTRUMENT, "period": "1H"}),
-        ("contracts_open_interest_volume_1H", "/api/v5/rubik/stat/contracts/open-interest-volume",
-         {"ccy": "BTC", "period": "1H"}),
+        ("open_interest_history_1H", "/api/v5/rubik/stat/contracts/open-interest-history", {"instId": INSTRUMENT, "period": "1H"}),
+        ("open_interest_history_1D", "/api/v5/rubik/stat/contracts/open-interest-history", {"instId": INSTRUMENT, "period": "1D"}),
+        ("taker_volume_contracts_1H", "/api/v5/rubik/stat/taker-volume", {"ccy": "BTC", "instType": "CONTRACTS", "period": "1H"}),
+        ("taker_volume_contracts_1D", "/api/v5/rubik/stat/taker-volume", {"ccy": "BTC", "instType": "CONTRACTS", "period": "1D"}),
+        ("taker_volume_contract_specific_1H", "/api/v5/rubik/stat/taker-volume-contract", {"instId": INSTRUMENT, "period": "1H"}),
+        ("taker_volume_contract_specific_1D", "/api/v5/rubik/stat/taker-volume-contract", {"instId": INSTRUMENT, "period": "1D"}),
+        ("long_short_currency_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio", {"ccy": "BTC", "period": "1H"}),
+        ("long_short_currency_1D", "/api/v5/rubik/stat/contracts/long-short-account-ratio", {"ccy": "BTC", "period": "1D"}),
+        ("long_short_contract_accounts_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract", {"instId": INSTRUMENT, "period": "1H"}),
+        ("long_short_contract_accounts_1D", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract", {"instId": INSTRUMENT, "period": "1D"}),
+        ("top_trader_account_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader", {"instId": INSTRUMENT, "period": "1H"}),
+        ("top_trader_account_ratio_1D", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader", {"instId": INSTRUMENT, "period": "1D"}),
+        ("top_trader_position_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader", {"instId": INSTRUMENT, "period": "1H"}),
+        ("top_trader_position_ratio_1D", "/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader", {"instId": INSTRUMENT, "period": "1D"}),
+        ("contracts_open_interest_volume_1H", "/api/v5/rubik/stat/contracts/open-interest-volume", {"ccy": "BTC", "period": "1H"}),
+        ("contracts_open_interest_volume_1D", "/api/v5/rubik/stat/contracts/open-interest-volume", {"ccy": "BTC", "period": "1D"}),
     ]
-    probe_day = date(2026, 10, 31)
-    one_hour_begin = str(stamp(probe_day, False, "UTC") + 22 * 60 * 60 * 1000)
-    one_hour_end = str(stamp(probe_day, False, "UTC") + 23 * 60 * 60 * 1000)
-    one_day_begin = str(stamp(probe_day, False, "UTC"))
-    one_day_end = str(stamp(probe_day, True, "UTC"))
+    recent_day = date(2026, 12, 11)
+    historical_day = date(2026, 10, 31)
+    recent_hour_begin = str(stamp(recent_day, False, "UTC") + 22 * 60 * 60 * 1000)
+    recent_hour_end = str(stamp(recent_day, False, "UTC") + 23 * 60 * 60 * 1000)
+    historical_day_begin = str(stamp(historical_day, False, "UTC"))
+    historical_day_end = str(stamp(historical_day, True, "UTC"))
     for name, path, base_params in rubik:
-        begin, end = (one_day_begin, one_day_end) if base_params.get("period") == "1D" else (one_hour_begin, one_hour_end)
+        is_hourly = base_params.get("period") == "1H"
+        begin, end = (recent_hour_begin, recent_hour_end) if is_hourly else (historical_day_begin, historical_day_end)
         params = dict(base_params, begin=begin, end=end, limit="1")
         specs.append((name, path, params))
 
@@ -192,13 +190,6 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
         params = archive_params(module, first, last)
         payload = get_json("/api/v5/public/market-data-history", params)
         records = archive_records(payload)
-        if module == 11:
-            records = [
-                record for record in records
-                if "BTC-USDT-borrow-rate" in str(
-                    record.get("filename") or record.get("fileName") or record.get("name") or ""
-                )
-            ]
         data = payload.get("data", [])
         chunk_report = {
             "start": str(first), "end": str(last), "data_items": len(data),
