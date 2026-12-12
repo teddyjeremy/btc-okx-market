@@ -106,7 +106,7 @@ def record_ts(row: Any) -> int | None:
 
 def fetch_rubik(name: str, path: str, base_params: dict[str, str], period: str, day: date) -> list[Any]:
     begin, end = to_ms(day), to_ms(day, True)
-    params = dict(base_params, period=period, begin=str(end), end=str(begin), limit="100")
+    params = dict(base_params, period=period, begin=str(begin), end=str(end), limit="100")
     payload = request_json(path, params)
     rows = payload.get("data", [])
     # One UTC day contains at most 24 hourly or one daily observation. If OKX

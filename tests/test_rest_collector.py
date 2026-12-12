@@ -27,8 +27,8 @@ class RestCollectorTests(unittest.TestCase):
             )
         params = request.call_args.args[1]
         self.assertEqual(params["period"], "1Dutc")
-        self.assertEqual(params["begin"], str(collect_rest.to_ms(day, True)))
-        self.assertEqual(params["end"], str(collect_rest.to_ms(day)))
+        self.assertEqual(params["begin"], str(collect_rest.to_ms(day)))
+        self.assertEqual(params["end"], str(collect_rest.to_ms(day, True)))
 
     def test_open_interest_rows_have_named_columns(self):
         rows = [["1790812800000", "10", "0.1", "1000"]]
