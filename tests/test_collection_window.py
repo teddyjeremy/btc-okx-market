@@ -55,6 +55,7 @@ class OctoberWindowTests(unittest.TestCase):
         params = archive_params(11, START, END)
         self.assertEqual(params["instType"], "SPOT")
         self.assertEqual(params["instIdList"], "BTC-USDT")
+        self.assertEqual(PREFLIGHT_MODULES[11][1], "daily")
         self.assertNotIn("instFamilyList", params)
 
     def test_module_6_daily_and_monthly_not_used(self):
