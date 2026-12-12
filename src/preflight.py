@@ -4,7 +4,7 @@ import hashlib
 import json
 import time
 import zipfile
-from datetime import date, datetime, time as dt_time, timezone
+from datetime import date, datetime, time as dt_time, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -146,7 +146,7 @@ def endpoint_specs(start_ms: str, end_ms: str) -> list[tuple[str, str, dict[str,
         ("contracts_open_interest_volume_1H", "/api/v5/rubik/stat/contracts/open-interest-volume", {"ccy": "BTC", "period": "1H"}),
         ("contracts_open_interest_volume_1D", "/api/v5/rubik/stat/contracts/open-interest-volume", {"ccy": "BTC", "period": "1D"}),
     ]
-    recent_day = date(2026, 12, 11)
+    recent_day = datetime.now(timezone.utc).date() - timedelta(days=1)
     historical_day = date(2026, 10, 31)
     recent_hour_begin = str(stamp(recent_day, False, "UTC") + 22 * 60 * 60 * 1000)
     recent_hour_end = str(stamp(recent_day, False, "UTC") + 23 * 60 * 60 * 1000)
