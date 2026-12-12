@@ -34,7 +34,7 @@ OKX's endpoint supports module IDs 1 (trades), 2 (1-minute candles), 3 (funding)
 
 **Historical liquidations, historical OI, mark/index history and long/short statistics are not included in these six archive modules.** They require separate endpoint coverage checks or forward live collection. They will not be falsely represented as archived historical data.
 
-## GitHub Actions setup
+## Fixed research collection window\n\nThe active collection target is **2026-10-01 through 2026-10-31** for `BTC-USDT-SWAP`. Do not substitute another month. Run **October 2026 historical data preflight** first; it checks each supported archive module (1, 2, 3, 4, 5, 6, 11), downloads and validates one representative archive where available, and probes historical candle, mark/index, open-interest, taker-volume and positioning endpoints. Its report is retained as a GitHub Actions artifact. The REST probes record the actual response and coverage; they do not claim that a one-row probe is a complete historical download.\n\nThe project candle outputs are 1m, 5m, 15m and 1h. Archive module 2 is 1m only; higher intervals must be derived from complete 1m source bars (or separately retrieved from the corresponding historical candle endpoint) and must retain source/provenance metadata.\n\n## GitHub Actions setup
 
 1. Open repository Settings → Secrets and variables → Actions.
 2. Add repository secret **`HF_TOKEN`** with a Hugging Face write token that can write to `ndeda/btc-okx-market-data`.
