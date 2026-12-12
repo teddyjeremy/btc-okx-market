@@ -14,7 +14,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi
 
 BASE = "https://www.okx.com"
 REPO_ID = os.getenv("HF_DATASET_REPO", "ndeda/btc-okx-market-data")
@@ -195,35 +195,25 @@ def upload(api: HfApi, local: Path, remote: str, dry_run: bool) -> dict[str, Any
 
 
 def quarantine_previously_uploaded_partial_oi(api: HfApi | None, work: Path, dry_run: bool) -> None:
-    """Move partial hourly OI files from the cancelled run out of canonical paths."""
+    """Remove known incomplete hourly OI files from canonical complete-data paths.
+
+    The next run re-fetches these rows and stores them under the explicit partial/
+    namespace. The old files must not imply complete October coverage.
+    """
     if dry_run or api is None:
         return
-    pairs = [
-        ("raw/okx/rest/open_interest_history_1H/2026/10/october_2026.jsonl.gz",
-         "raw/okx/rest/partial/open_interest_history_1H/2026/10/october_2026.jsonl.gz"),
-        ("normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
-         "normalized/okx/rest/partial/open_interest_history_1H/2026/10/october_2026.parquet"),
+    paths = [
+        "raw/okx/rest/open_interest_history_1H/2026/10/october_2026.jsonl.gz",
+        "normalized/okx/rest/open_interest_history_1H/2026/10/october_2026.parquet",
     ]
-    for old_path, partial_path in pairs:
-        if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=old_path):
-            continue
-        if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=partial_path):
-            downloaded = hf_hub_download(
-                repo_id=REPO_ID, repo_type="dataset", filename=old_path,
-                token=os.getenv("HF_TOKEN"), local_dir=str(work / "quarantine_download"),
+    for remote in paths:
+        if api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):
+            api.delete_file(
+                path_in_repo=remote, repo_id=REPO_ID, repo_type="dataset",
+                commit_message="Remove incomplete hourly OI file from complete-data path",
             )
-            api.upload_file(
-                path_or_fileobj=downloaded, path_in_repo=partial_path,
-                repo_id=REPO_ID, repo_type="dataset",
-                commit_message="Quarantine incomplete October hourly OI coverage",
-            )
-            if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=partial_path):
-                raise RuntimeError(f"Could not verify quarantined partial file: {partial_path}")
-        api.delete_file(
-            path_in_repo=old_path, repo_id=REPO_ID, repo_type="dataset",
-            commit_message="Remove incomplete hourly OI file from complete-data path",
-        )
-        print(f"HF_PARTIAL_QUARANTINED {old_path} -> {partial_path}", flush=True)
+            print(f"HF_INCOMPLETE_CANONICAL_FILE_REMOVED={remote}", flush=True)
+
 
 
 def main() -> None:
@@ -260,7 +250,8 @@ def main() -> None:
     # those at 1D only. Daily October history remains within their longer window.
     daily_only = {"contracts_open_interest_volume", "taker_volume_contracts", "long_short_currency"}
     for name, (path, params) in RUBIK.items():
-        periods = ("1D",) if name in daily_only else ("1H", "1D")
+        daily_period = "1D" if name in daily_only else "1Dutc"
+        periods = (daily_period,) if name in daily_only else ("1H", daily_period)
         for period in periods:
             tasks.append((f"{name}_{period}", path, params, period, "rubik"))
     for name, (path, params, kind) in PRICE.items():
