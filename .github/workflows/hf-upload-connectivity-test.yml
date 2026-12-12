@@ -1,0 +1,68 @@
+name: Test Hugging Face upload connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-upload-connectivity-test
+  cancel-in-progress: false
+
+jobs:
+  test-upload-and-clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Hugging Face client
+        run: pip install "huggingface_hub>=0.27.0"
+      - name: Upload, verify, and delete one tiny test file
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ndeda/btc-okx-market-data
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          token = os.environ.get("HF_TOKEN")
+          repo = os.environ.get("HF_DATASET_REPO", "ndeda/btc-okx-market-data")
+          if not token:
+              raise SystemExit("HF_TOKEN secret is missing or empty")
+
+          api = HfApi(token=token)
+          path = "audit/connectivity-test/github-actions-upload-test.txt"
+          payload = b"Temporary connectivity test only. Not market data.\n"
+
+          try:
+              api.upload_file(
+                  path_or_fileobj=payload,
+                  path_in_repo=path,
+                  repo_id=repo,
+                  repo_type="dataset",
+                  commit_message="Temporary upload connectivity test",
+              )
+              if not api.file_exists(repo_id=repo, repo_type="dataset", filename=path):
+                  raise RuntimeError("Upload call returned, but file verification failed")
+              info = api.get_paths_info(repo_id=repo, repo_type="dataset", paths=[path])
+              if not info or getattr(info[0], "path", None) != path:
+                  raise RuntimeError("Uploaded test file could not be verified in dataset")
+              print("UPLOAD_VERIFIED=1")
+              print("TEST_FILE_BYTES=" + str(len(payload)))
+          finally:
+              if api.file_exists(repo_id=repo, repo_type="dataset", filename=path):
+                  api.delete_file(
+                      path_in_repo=path,
+                      repo_id=repo,
+                      repo_type="dataset",
+                      commit_message="Delete temporary upload connectivity test",
+                  )
+              if api.file_exists(repo_id=repo, repo_type="dataset", filename=path):
+                  raise RuntimeError("Temporary test file still exists after cleanup")
+              print("TEST_FILE_DELETED=1")
+          PY
