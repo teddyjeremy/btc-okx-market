@@ -24,7 +24,7 @@ START_FIXED = date(2026, 10, 1)
 END_FIXED = date(2026, 10, 31)
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "btc-okx-rest-history-collector/1.0"})
-REQUEST_PAUSE = 0.22
+REQUEST_PAUSE = 0.55  # Stay below OKX's 5 requests / 2 seconds per IP limit.
 
 class InvalidTimeRange(Exception):
     """OKX rejected a historical interval; retrying the same interval cannot help."""
@@ -82,7 +82,7 @@ def request_json(path: str, params: dict[str, str]) -> dict[str, Any]:
         except Exception as exc:
             last_error = exc
             if attempt < 6:
-                delay = min(2 ** attempt, 60)
+                delay = min((3 if "50011" in str(exc) or "429" in str(exc) else 1) * (2 ** attempt), 60)
                 print(f"Request retry {attempt + 1}/6 in {delay}s: {type(exc).__name__}: {exc}", flush=True)
                 time.sleep(delay)
     raise RuntimeError(f"OKX request failed after retries: {last_error}")
@@ -151,7 +151,7 @@ def fetch_candles(name: str, path: str, base_params: dict[str, str], day: date) 
 
 def normalize_rows(name: str, rows: list[Any]) -> list[dict[str, Any]]:
     dataset = name
-    for suffix in ("_1Dutc", "_1H", "_1D", "_1m"):
+    for suffix in ("_1H", "_1D", "_1m"):
         if dataset.endswith(suffix):
             dataset = dataset[:-len(suffix)]
             break
@@ -271,7 +271,7 @@ def main() -> None:
     # those at 1D only. Daily October history remains within their longer window.
     daily_only = {"contracts_open_interest_volume", "taker_volume_contracts", "long_short_currency"}
     for name, (path, params) in RUBIK.items():
-        daily_period = "1D" if name in daily_only else "1Dutc"
+        daily_period = "1D"  # Rubik statistics endpoints use 1D; 1Dutc is not supported here.
         periods = (daily_period,) if name in daily_only else ("1H", daily_period)
         for period in periods:
             tasks.append((f"{name}_{period}", path, params, period, "rubik"))
