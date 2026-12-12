@@ -90,6 +90,6 @@ Collected series:
 - Top-trader account ratio and top-trader position ratio (1H and 1D).
 - Mark-price and index-price 1-minute historical candles.
 
-The collector requests Rubik statistics one UTC day at a time and paginates 1-minute price candles. Each dataset manifest records returned rows, first/last timestamps, expected interval count, empty/error days, and whether the expected timestamp count was met. Empty or unavailable historical periods are not fabricated. The workflow exits unsuccessfully if any dataset is empty or any request/upload fails; inspect the manifest for partial coverage even if the workflow succeeds.
+The collector requests Rubik statistics one UTC day at a time and paginates 1-minute price candles. Each dataset manifest records returned rows, first/last timestamps, expected interval count, empty/error days, and whether the expected timestamp count was met. Empty or unavailable historical periods are not fabricated. The workflow exits unsuccessfully if any dataset is empty, any expected timestamp is missing, or any request/upload fails. Inspect the manifest for the per-day and per-series coverage report.
 
 Run it from **Actions → Collect OKX October 2026 REST statistics → Run workflow**, keeping the default dates and `dry_run=false`. It uses the existing `HF_TOKEN` secret. Existing Hugging Face paths are skipped rather than overwritten, allowing a retry without re-uploading successful files.
