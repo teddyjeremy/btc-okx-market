@@ -14,7 +14,7 @@ on:
       modules:
         description: "OKX modules: 1 trades, 2 candles, 3 funding, 4 400-book, 5 5000-book, 6 50-book, 11 borrowing"
         required: true
-        default: "1,2,3,4,5,11"
+        default: "1,2,3,4,5,6,11"
         type: string
       audit_only:
         description: "Only query OKX archive availability; do not download files"
