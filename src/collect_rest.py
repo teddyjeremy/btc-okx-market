@@ -106,7 +106,7 @@ def record_ts(row: Any) -> int | None:
 
 def fetch_rubik(name: str, path: str, base_params: dict[str, str], period: str, day: date) -> list[Any]:
     begin, end = to_ms(day), to_ms(day, True)
-    params = dict(base_params, period=period, begin=str(begin), end=str(end), limit="100")
+    params = dict(base_params, period=period, begin=str(end), end=str(begin), limit="100")
     payload = request_json(path, params)
     rows = payload.get("data", [])
     # One UTC day contains at most 24 hourly or one daily observation. If OKX
@@ -151,7 +151,7 @@ def fetch_candles(name: str, path: str, base_params: dict[str, str], day: date) 
 
 def normalize_rows(name: str, rows: list[Any]) -> list[dict[str, Any]]:
     dataset = name
-    for suffix in ("_1H", "_1D", "_1m"):
+    for suffix in ("_1Dutc", "_1H", "_1D", "_1m"):
         if dataset.endswith(suffix):
             dataset = dataset[:-len(suffix)]
             break
@@ -281,7 +281,7 @@ def main() -> None:
     # those at 1D only. Daily October history remains within their longer window.
     daily_only = {"contracts_open_interest_volume", "taker_volume_contracts", "long_short_currency"}
     for name, (path, params) in RUBIK.items():
-        daily_period = "1D"  # Rubik statistics endpoints use 1D; 1Dutc is not supported here.
+        daily_period = "1D" if name in daily_only else "1Dutc"
         periods = (daily_period,) if name in daily_only else ("1H", daily_period)
         for period in periods:
             tasks.append((f"{name}_{period}", path, params, period, "rubik"))
