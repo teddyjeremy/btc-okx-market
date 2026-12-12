@@ -138,6 +138,9 @@ def download_file(url: str, destination: Path) -> tuple[int, str]:
         temp.unlink(missing_ok=True)
         raise RuntimeError(f"Downloaded empty archive: {url}")
     temp.replace(destination)
+    if not zipfile.is_zipfile(destination):
+        destination.unlink(missing_ok=True)
+        raise RuntimeError(f"Downloaded object is not a ZIP archive: {destination}")
     if zipfile.is_zipfile(destination):
         with zipfile.ZipFile(destination) as zf:
             bad = zf.testzip()
