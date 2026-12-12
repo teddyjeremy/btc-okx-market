@@ -27,8 +27,41 @@ class RestCollectorTests(unittest.TestCase):
             )
         params = request.call_args.args[1]
         self.assertEqual(params["period"], "1Dutc")
-        self.assertEqual(params["begin"], str(collect_rest.to_ms(day)))
-        self.assertEqual(params["end"], str(collect_rest.to_ms(day, True)))
+        self.assertEqual(params["begin"], str(collect_rest.to_ms(day) - 1))
+        self.assertEqual(params["end"], str(collect_rest.to_ms(day, True) + 1))
+
+
+    def test_rubik_fetch_includes_midnight_daily_row_and_filters_adjacent_day(self):
+        day = collect_rest.date(2026, 10, 1)
+        midnight = collect_rest.to_ms(day)
+        rows = [
+            [str(midnight - 1), "outside-before"],
+            [str(midnight), "inside"],
+            [str(collect_rest.to_ms(day, True) + 1), "outside-after"],
+        ]
+        with patch.object(collect_rest, "request_json", return_value={"data": rows}):
+            result = collect_rest.fetch_rubik(
+                "open_interest_history_1Dutc",
+                "/api/v5/rubik/stat/contracts/open-interest-history",
+                {"instId": collect_rest.INSTRUMENT},
+                "1Dutc",
+                day,
+            )
+        self.assertEqual(result, [[str(midnight), "inside"]])
+
+    def test_upload_replaces_existing_remote_file(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        api = Mock()
+        api.file_exists.return_value = True
+        with TemporaryDirectory() as directory:
+            local = Path(directory) / "sample.jsonl.gz"
+            local.write_bytes(b"new-data")
+            with patch.object(collect_rest, "REPO_ID", "test/dataset"):
+                result = collect_rest.upload(api, local, "raw/sample.jsonl.gz", False)
+        api.upload_file.assert_called_once()
+        self.assertEqual(result["status"], "replaced_verified")
 
     def test_open_interest_rows_have_named_columns(self):
         rows = [["1790812800000", "10", "0.1", "1000"]]

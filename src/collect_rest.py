@@ -106,9 +106,17 @@ def record_ts(row: Any) -> int | None:
 
 def fetch_rubik(name: str, path: str, base_params: dict[str, str], period: str, day: date) -> list[Any]:
     begin, end = to_ms(day), to_ms(day, True)
-    params = dict(base_params, period=period, begin=str(begin), end=str(end), limit="100")
+    # OKX treats Rubik begin/end as exclusive boundaries. Move the query
+    # boundaries just outside the UTC day so observations timestamped exactly
+    # at 00:00:00 (notably 1Dutc) and the first hourly bucket are not excluded.
+    # Filter the response back to the requested UTC day to prevent overlap.
+    params = dict(base_params, period=period, begin=str(begin - 1), end=str(end + 1), limit="100")
     payload = request_json(path, params)
     rows = payload.get("data", [])
+    rows = [
+        row for row in rows
+        if (record_ts(row) is not None and begin <= record_ts(row) <= end)
+    ]
     # One UTC day contains at most 24 hourly or one daily observation. If OKX
     # unexpectedly returns a full page, fail rather than silently truncate it.
     if len(rows) >= 100:
@@ -192,9 +200,10 @@ def upload(api: HfApi, local: Path, remote: str, dry_run: bool) -> dict[str, Any
     if dry_run:
         print(f"DRY_RUN_UPLOAD {remote} bytes={size} sha256={digest}")
         return {"path": remote, "bytes": size, "sha256": digest, "status": "dry_run"}
-    if api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):
-        print(f"HF_EXISTS_SKIP {remote}")
-        return {"path": remote, "bytes": size, "sha256": digest, "status": "already_present_not_overwritten"}
+    # Always refresh an existing path. Previous runs may have uploaded empty
+    # or incomplete partial files; skipping by path alone silently preserves
+    # stale data and makes later manifests appear to describe fresh collection.
+    existed = api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote)
     last_error = None
     for attempt in range(6):
         try:
@@ -202,8 +211,8 @@ def upload(api: HfApi, local: Path, remote: str, dry_run: bool) -> dict[str, Any
                             repo_type="dataset", commit_message=f"Add OKX October REST data {local.name}")
             if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=remote):
                 raise RuntimeError(f"Remote verification failed for {remote}")
-            print(f"HF_UPLOAD_VERIFIED {remote}")
-            return {"path": remote, "bytes": size, "sha256": digest, "status": "uploaded_verified"}
+            print(f"HF_UPLOAD_VERIFIED {remote}" if not existed else f"HF_REPLACE_VERIFIED {remote}")
+            return {"path": remote, "bytes": size, "sha256": digest, "status": "uploaded_verified" if not existed else "replaced_verified"}
         except Exception as exc:
             last_error = exc
             if attempt < 5:
