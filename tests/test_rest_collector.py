@@ -14,9 +14,23 @@ class RestCollectorTests(unittest.TestCase):
                 collect_rest.request_json("/api/v5/rubik/stat/example", {})
         get.assert_called_once()
 
+
+    def test_rubik_daily_fetch_uses_supported_period_parameter(self):
+        day = collect_rest.date(2026, 10, 1)
+        with patch.object(collect_rest, "request_json", return_value={"data": [["1790812800000", "1"]]} ) as request:
+            collect_rest.fetch_rubik(
+                "open_interest_history_1D",
+                "/api/v5/rubik/stat/contracts/open-interest-history",
+                {"instId": collect_rest.INSTRUMENT},
+                "1D",
+                day,
+            )
+        self.assertEqual(request.call_args.args[1]["period"], "1D")
+        self.assertNotIn("1Dutc", request.call_args.args[1].values())
+
     def test_open_interest_rows_have_named_columns(self):
         rows = [["1790812800000", "10", "0.1", "1000"]]
-        result = collect_rest.normalize_rows("open_interest_history_1Dutc", rows)
+        result = collect_rest.normalize_rows("open_interest_history_1D", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "oi_contracts": "10", "oi_ccy": "0.1", "oi_usd": "1000"},
@@ -32,7 +46,7 @@ class RestCollectorTests(unittest.TestCase):
 
     def test_top_trader_rows_have_named_ratio(self):
         rows = [["1790812800000", "1.23"]]
-        result = collect_rest.normalize_rows("top_trader_account_ratio_1Dutc", rows)
+        result = collect_rest.normalize_rows("top_trader_account_ratio_1D", rows)
         self.assertEqual(
             result[0],
             {"ts": "1790812800000", "top_trader_long_short_account_ratio": "1.23"},
