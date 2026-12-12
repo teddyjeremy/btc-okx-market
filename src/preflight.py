@@ -27,7 +27,7 @@ MODULES = {
     4: ("orderbook_400", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
     5: ("orderbook_5000", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
     6: ("orderbook_50", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
-    11: ("borrowing_rate", "monthly", "Asia/Shanghai", "SPOT", {"instIdList": "BTC-USDT"}),
+    11: ("borrowing_rate", "daily", "Asia/Shanghai", "SPOT", {"instIdList": "BTC-USDT"}),
 }
 
 LINK_KEYS = ("fileHref", "fileUrl", "downloadUrl", "download_url", "file_url", "href", "url")
