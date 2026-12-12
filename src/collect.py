@@ -243,15 +243,6 @@ def main():
                 listing_path = work / f"listing_module_{module}_{chunk_start}_{chunk_end}.json"
                 listing_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
                 records = find_file_records(payload)
-                if module == 11:
-                    # The borrowing-rate module only supports the documented
-                    # ANY daily query. Keep only the requested BTC-USDT file.
-                    records = [
-                        record for record in records
-                        if "BTC-USDT-borrow-rate" in str(
-                            record.get("filename") or record.get("fileName") or record.get("name") or ""
-                        )
-                    ]
                 if args.audit_only:
                     manifest["files"].extend([{
                         "module": module, "category": label,
