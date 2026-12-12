@@ -7,6 +7,7 @@ import zipfile
 from datetime import date, datetime, time as dt_time, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -16,23 +17,27 @@ END = date(2026, 10, 31)
 INSTRUMENT = "BTC-USDT-SWAP"
 FAMILY = "BTC-USDT"
 SESSION = requests.Session()
-SESSION.headers["User-Agent"] = "btc-okx-october-preflight/1.0"
+SESSION.headers["User-Agent"] = "btc-okx-october-preflight/2.0"
 
+# Archive module 11 is spot-margin borrowing-rate data, not a SWAP family archive.
 MODULES = {
-    1: ("trades", "monthly", "Asia/Shanghai"),
-    2: ("candles_1m", "monthly", "Asia/Shanghai"),
-    3: ("funding", "monthly", "Asia/Shanghai"),
-    4: ("orderbook_400", "daily", "UTC"),
-    5: ("orderbook_5000", "daily", "UTC"),
-    6: ("orderbook_50", "daily", "UTC"),
-    11: ("borrowing_rate", "monthly", "Asia/Shanghai"),
+    1: ("trades", "monthly", "Asia/Shanghai", "SWAP", {"instFamilyList": FAMILY}),
+    2: ("candles_1m", "monthly", "Asia/Shanghai", "SWAP", {"instFamilyList": FAMILY}),
+    3: ("funding", "monthly", "Asia/Shanghai", "SWAP", {"instFamilyList": FAMILY}),
+    4: ("orderbook_400", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
+    5: ("orderbook_5000", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
+    6: ("orderbook_50", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
+    11: ("borrowing_rate", "monthly", "Asia/Shanghai", "SPOT", {"instIdList": "BTC-USDT"}),
 }
 
+LINK_KEYS = ("fileHref", "fileUrl", "downloadUrl", "download_url", "file_url", "href", "url")
+
+
 def stamp(d: date, end: bool, zone: str) -> int:
-    from zoneinfo import ZoneInfo
     tz = timezone.utc if zone == "UTC" else ZoneInfo(zone)
     value = datetime.combine(d, dt_time.max if end else dt_time.min, tzinfo=tz)
     return int(value.timestamp() * 1000)
+
 
 def chunks(start: date, end: date, aggregation: str):
     cur = start
@@ -46,146 +51,217 @@ def chunks(start: date, end: date, aggregation: str):
         yield cur, stop
         cur = date.fromordinal(stop.toordinal() + 1)
 
+
+def archive_params(module: int, first: date, last: date) -> dict[str, str]:
+    label, aggregation, zone, inst_type, instrument_filter = MODULES[module]
+    params = {
+        "module": str(module),
+        "instType": inst_type,
+        "dateAggrType": aggregation,
+        "begin": str(stamp(first, False, zone)),
+        "end": str(stamp(last, True, zone)),
+    }
+    params.update(instrument_filter)
+    return params
+
+
 def get_json(path: str, params: dict[str, Any]) -> dict[str, Any]:
     last = None
     for attempt in range(4):
         try:
-            r = SESSION.get(BASE + path, params=params, timeout=(20, 90))
-            r.raise_for_status()
-            payload = r.json()
+            response = SESSION.get(BASE + path, params=params, timeout=(20, 90))
+            response.raise_for_status()
+            payload = response.json()
             if payload.get("code") != "0":
                 raise RuntimeError(f"OKX {path}: code={payload.get('code')} msg={payload.get('msg')}")
             return payload
         except Exception as exc:
             last = exc
-            time.sleep(2 ** attempt)
+            if attempt < 3:
+                time.sleep(2 ** attempt)
     raise RuntimeError(str(last))
 
-def archive_records(value: Any) -> list[dict[str, Any]]:
-    found = []
-    if isinstance(value, dict):
-        if any(k in value for k in ("fileHref", "fileUrl", "downloadUrl")):
-            found.append(value)
-        for v in value.values():
-            found.extend(archive_records(v))
-    elif isinstance(value, list):
-        for v in value:
-            found.extend(archive_records(v))
-    out = {}
-    for item in found:
-        url = item.get("fileHref") or item.get("fileUrl") or item.get("downloadUrl")
-        if url:
-            out[url] = item
-    return list(out.values())
 
-def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
-    label, agg, zone = MODULES[module]
-    report = {"module": module, "category": label, "aggregation": agg, "chunks": [], "sample_download": None}
-    for first, last in chunks(START, END, agg):
-        params = {
-            "module": str(module), "instType": "SWAP", "dateAggrType": agg,
-            "begin": str(stamp(first, False, zone)), "end": str(stamp(last, True, zone)),
-            "instFamilyList": FAMILY,
-        }
-        payload = get_json("/api/v5/public/market-data-history", params)
-        records = archive_records(payload.get("data", payload))
-        report["chunks"].append({"start": str(first), "end": str(last), "data_items": len(payload.get("data", [])), "archive_links": len(records)})
-        if records and report["sample_download"] is None:
-            url = records[0].get("fileHref") or records[0].get("fileUrl") or records[0].get("downloadUrl")
-            response = SESSION.get(url, stream=True, timeout=(30, 300))
-            response.raise_for_status()
-            target = outdir / f"module_{module}_sample.zip"
-            digest = hashlib.sha256()
-            size = 0
-            with target.open("wb") as f:
-                for block in response.iter_content(1024 * 1024):
-                    if block:
-                        f.write(block); digest.update(block); size += len(block)
-            if size == 0:
-                raise RuntimeError(f"Module {module}: empty archive download")
-            zip_ok = zipfile.is_zipfile(target)
-            if not zip_ok:
-                raise RuntimeError(f"Module {module}: downloaded object is not a ZIP archive")
-            members = []
-            if zip_ok:
-                with zipfile.ZipFile(target) as z:
-                    bad = z.testzip()
-                    if bad:
-                        raise RuntimeError(f"Module {module}: corrupt ZIP member {bad}")
-                    members = z.namelist()
-                    if not members:
-                        raise RuntimeError(f"Module {module}: ZIP contains no members")
-            report["sample_download"] = {"bytes": size, "sha256": digest.hexdigest(), "is_zip": zip_ok, "members": members[:10], "url_metadata": {k:v for k,v in records[0].items() if k not in ("fileHref","fileUrl","downloadUrl")}}
-            target.unlink(missing_ok=True)
-    report["available"] = any(x["archive_links"] for x in report["chunks"])
-    return report
+def _walk_records(value: Any, found: list[dict[str, Any]]) -> None:
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                _walk_records(json.loads(stripped), found)
+            except (ValueError, TypeError):
+                pass
+        return
+    if isinstance(value, dict):
+        if any(value.get(key) for key in LINK_KEYS):
+            found.append(value)
+        for child in value.values():
+            _walk_records(child, found)
+    elif isinstance(value, list):
+        for child in value:
+            _walk_records(child, found)
+
+
+def archive_records(value: Any) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    _walk_records(value, found)
+    unique: dict[str, dict[str, Any]] = {}
+    for item in found:
+        url = next((item.get(key) for key in LINK_KEYS if item.get(key)), None)
+        if url:
+            unique[str(url)] = item
+    return list(unique.values())
+
+
+def endpoint_specs(start_ms: str, end_ms: str) -> list[tuple[str, str, dict[str, str]]]:
+    # OKX pagination uses after=older-than and before=newer-than; the bounds are
+    # deliberately reversed in the query to cover the requested October interval.
+    specs: list[tuple[str, str, dict[str, str]]] = []
+    for bar in ("1m", "5m", "15m", "1H"):
+        specs.append((f"trade_candles_{bar}", "/api/v5/market/history-candles",
+                      {"instId": INSTRUMENT, "bar": bar, "after": end_ms, "before": start_ms, "limit": "1"}))
+    for bar in ("1m", "1H"):
+        specs.append((f"mark_price_candles_{bar}", "/api/v5/market/history-mark-price-candles",
+                      {"instId": INSTRUMENT, "bar": bar, "after": end_ms, "before": start_ms, "limit": "1"}))
+        specs.append((f"index_price_candles_{bar}", "/api/v5/market/history-index-candles",
+                      {"instId": FAMILY, "bar": bar, "after": end_ms, "before": start_ms, "limit": "1"}))
+
+    # Rubik endpoints use different identifiers: currency-wide series use ccy;
+    # contract-specific series use instId. The top-trader paths are distinct.
+    rubik = [
+        ("open_interest_history_1H", "/api/v5/rubik/stat/contracts/open-interest-history",
+         {"instId": INSTRUMENT, "period": "1H"}),
+        ("open_interest_history_1D", "/api/v5/rubik/stat/contracts/open-interest-history",
+         {"instId": INSTRUMENT, "period": "1D"}),
+        ("taker_volume_contracts_1H", "/api/v5/rubik/stat/taker-volume",
+         {"ccy": "BTC", "instType": "CONTRACTS", "period": "1H"}),
+        ("taker_volume_contracts_1D", "/api/v5/rubik/stat/taker-volume",
+         {"ccy": "BTC", "instType": "CONTRACTS", "period": "1D"}),
+        ("taker_volume_contract_specific_1H", "/api/v5/rubik/stat/taker-volume-contract",
+         {"instId": INSTRUMENT, "period": "1H"}),
+        ("long_short_currency_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio",
+         {"ccy": "BTC", "period": "1H"}),
+        ("long_short_contract_accounts_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
+         {"instId": INSTRUMENT, "period": "1H"}),
+        ("top_trader_account_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader",
+         {"instId": INSTRUMENT, "period": "1H"}),
+        ("top_trader_position_ratio_1H", "/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader",
+         {"instId": INSTRUMENT, "period": "1H"}),
+        ("contracts_open_interest_volume_1H", "/api/v5/rubik/stat/contracts/open-interest-volume",
+         {"ccy": "BTC", "period": "1H"}),
+    ]
+    for name, path, base_params in rubik:
+        params = dict(base_params, begin=start_ms, end=end_ms, limit="1")
+        specs.append((name, path, params))
+
+    # Public liquidation endpoint is a recent snapshot/history feed, not proof of
+    # full-month historical coverage. The report labels it accordingly.
+    specs.append(("liquidation_orders_recent_only", "/api/v5/public/liquidation-orders",
+                  {"instType": "SWAP", "uly": FAMILY, "state": "filled", "limit": "1"}))
+    return specs
+
 
 def probe(path: str, params: dict[str, Any], name: str) -> dict[str, Any]:
     try:
         payload = get_json(path, params)
         data = payload.get("data", [])
-        first = data[0] if data else None
-        return {"name": name, "status": "responded", "rows": len(data), "sample": first}
+        return {
+            "name": name,
+            "status": "responded" if data else "responded_empty",
+            "rows": len(data),
+            "sample": data[0] if data else None,
+            "request": {"path": path, "params": params},
+            "coverage_note": "Recent-only endpoint; does not establish October historical coverage."
+            if name == "liquidation_orders_recent_only" else "One-row endpoint validation only; full-month pagination/coverage is a separate collection step.",
+        }
     except Exception as exc:
-        return {"name": name, "status": "unavailable_or_rejected", "error": str(exc)}
+        return {"name": name, "status": "request_error", "error": str(exc),
+                "request": {"path": path, "params": params}}
 
-def main():
+
+def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
+    label = MODULES[module][0]
+    report: dict[str, Any] = {"module": module, "category": label, "chunks": [], "sample_download": None}
+    for first, last in chunks(START, END, MODULES[module][1]):
+        params = archive_params(module, first, last)
+        payload = get_json("/api/v5/public/market-data-history", params)
+        records = archive_records(payload)
+        data = payload.get("data", [])
+        chunk_report = {
+            "start": str(first), "end": str(last), "data_items": len(data),
+            "archive_links": len(records),
+            "response_data_sample": data[0] if data else None,
+        }
+        report["chunks"].append(chunk_report)
+        if records and report["sample_download"] is None:
+            url = next(records[0].get(k) for k in LINK_KEYS if records[0].get(k))
+            response = SESSION.get(url, stream=True, timeout=(30, 300))
+            response.raise_for_status()
+            target = outdir / f"module_{module}_sample.zip"
+            digest = hashlib.sha256()
+            size = 0
+            with target.open("wb") as handle:
+                for block in response.iter_content(1024 * 1024):
+                    if block:
+                        handle.write(block)
+                        digest.update(block)
+                        size += len(block)
+            if not size or not zipfile.is_zipfile(target):
+                target.unlink(missing_ok=True)
+                raise RuntimeError(f"Module {module}: sample download is empty or not a ZIP archive")
+            with zipfile.ZipFile(target) as archive:
+                bad = archive.testzip()
+                members = archive.namelist()
+                if bad or not members:
+                    target.unlink(missing_ok=True)
+                    raise RuntimeError(f"Module {module}: invalid ZIP contents (bad_member={bad})")
+            report["sample_download"] = {
+                "bytes": size, "sha256": digest.hexdigest(), "is_zip": True,
+                "members": members[:10],
+                "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS},
+            }
+            target.unlink(missing_ok=True)
+    report["available"] = any(item["archive_links"] for item in report["chunks"])
+    report["status"] = "files_found" if report["available"] else "no_archive_links_returned"
+    return report
+
+
+def main() -> None:
     outdir = Path("work/october-2026-preflight")
     outdir.mkdir(parents=True, exist_ok=True)
     start_ms = str(stamp(START, False, "UTC"))
     end_ms = str(stamp(END, True, "UTC"))
-    report = {
+    report: dict[str, Any] = {
         "instrument": INSTRUMENT,
         "period_utc": {"start": "2026-10-01T00:00:00Z", "end": "2026-10-31T23:59:59.999Z"},
         "archive_modules": [],
         "historical_api_probes": [],
+        "coverage_policy": {
+            "one_row_probes_validate_endpoint_and_parameters_only": True,
+            "full_month_data_requires_pagination_and_continuity_audit": True,
+            "liquidation_orders_endpoint_is_not_treated_as_full_month_history": True,
+        },
     }
     for module in MODULES:
         try:
             item = test_archive_module(module, outdir)
         except Exception as exc:
-            item = {"module": module, "category": MODULES[module][0], "status": "failed", "error": str(exc)}
+            item = {"module": module, "category": MODULES[module][0], "status": "request_error", "error": str(exc)}
         report["archive_modules"].append(item)
 
-    # Historical REST probes are deliberately separated by source. A response with no
-    # rows is recorded as such; no missing interval is filled or inferred.
-    for bar in ("1m", "5m", "15m", "1H"):
-        report["historical_api_probes"].append(probe(
-            "/api/v5/market/history-candles",
-            {"instId": INSTRUMENT, "bar": bar, "after": end_ms, "before": start_ms, "limit": "1"},
-            f"trade_candles_{bar}",
-        ))
-    report["historical_api_probes"].append(probe(
-        "/api/v5/market/history-mark-price-candles",
-        {"instId": INSTRUMENT, "bar": "1H", "after": end_ms, "before": start_ms, "limit": "1"},
-        "mark_price_candles",
-    ))
-    report["historical_api_probes"].append(probe(
-        "/api/v5/market/history-index-candles",
-        {"instId": FAMILY, "bar": "1H", "after": end_ms, "before": start_ms, "limit": "1"},
-        "index_price_candles",
-    ))
-    rubik = [
-        ("/api/v5/rubik/stat/contracts/open-interest-history", {"instId": INSTRUMENT, "period": "1H"}, "open_interest_history"),
-        ("/api/v5/rubik/stat/taker-volume", {"ccy": "BTC", "instType": "SWAP", "period": "1H"}, "taker_volume"),
-        ("/api/v5/rubik/stat/contracts/long-short-account-ratio", {"instId": INSTRUMENT, "period": "1H"}, "long_short_account_ratio"),
-        ("/api/v5/rubik/stat/contracts/top-trader-account-ratio", {"instId": INSTRUMENT, "period": "1H"}, "top_trader_account_ratio"),
-        ("/api/v5/rubik/stat/contracts/top-trader-position-ratio", {"instId": INSTRUMENT, "period": "1H"}, "top_trader_position_ratio"),
-    ]
-    for path, params, name in rubik:
-        for period in ("1H", "1D"):
-            query = dict(params, period=period, begin=start_ms, end=end_ms, limit="1")
-            report["historical_api_probes"].append(
-                probe(path, query, f"{name}_{period}")
-            )
+    for name, path, params in endpoint_specs(start_ms, end_ms):
+        report["historical_api_probes"].append(probe(path, params, name))
 
     report_path = outdir / "preflight_report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
-    # Archive module errors are blocking; REST coverage is explicitly audited and
-    # recorded without fabricating availability or blocking raw archive validation.
-    if any(x.get("status") == "failed" for x in report["archive_modules"]):
+
+    # A broken request or invalid endpoint is a test failure. A valid endpoint
+    # returning no rows/files is recorded distinctly as a coverage gap, not hidden.
+    archive_errors = [x for x in report["archive_modules"] if x.get("status") == "request_error"]
+    endpoint_errors = [x for x in report["historical_api_probes"] if x.get("status") == "request_error"]
+    if archive_errors or endpoint_errors:
         raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()
