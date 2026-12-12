@@ -208,7 +208,7 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
             file_type = ("zip" if magic.startswith(bytes.fromhex("504b0304")) or magic.startswith(bytes.fromhex("504b0506")) else "gzip" if magic.startswith(bytes.fromhex("1f8b")) else "zstd" if magic.startswith(bytes.fromhex("28b52ffd")) else "parquet" if magic.startswith(b"PAR1") else "unknown")
             report["sample_download"] = {"sample_bytes_inspected": len(prefix), "file_type_by_magic": file_type, "content_type": response.headers.get("Content-Type"), "content_range": response.headers.get("Content-Range"), "content_disposition": response.headers.get("Content-Disposition"), "final_url": response.url.split("?")[0], "first_32_bytes_hex": prefix[:32].hex(), "url_metadata": {k: v for k, v in records[0].items() if k not in LINK_KEYS}}
             response.close()
-            report["sample_download"]["validation"] = "signature_recognized" if file_type != "unknown" else "unknown_format_requires_inspection"            target.unlink(missing_ok=True)
+            report["sample_download"]["validation"] = "signature_recognized" if file_type != "unknown" else "unknown_format_requires_inspection"
     report["available"] = any(item["archive_links"] for item in report["chunks"])
     report["status"] = "files_found" if report["available"] else "no_archive_links_returned"
     return report
