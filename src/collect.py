@@ -211,13 +211,27 @@ def upload_file(api: HfApi, path: Path, path_in_repo: str, dry_run: bool):
     if dry_run:
         print(f"DRY RUN upload: {path} -> {REPO_ID}/{path_in_repo}")
         return
-    api.upload_file(
-        path_or_fileobj=str(path),
-        path_in_repo=path_in_repo,
-        repo_id=REPO_ID,
-        repo_type="dataset",
-        commit_message=f"Add OKX raw archive {path.name}",
-    )
+    last_error = None
+    for attempt in range(5):
+        try:
+            api.upload_file(
+                path_or_fileobj=str(path),
+                path_in_repo=path_in_repo,
+                repo_id=REPO_ID,
+                repo_type="dataset",
+                commit_message=f"Add OKX raw archive {path.name}",
+            )
+            if not api.file_exists(repo_id=REPO_ID, repo_type="dataset", filename=path_in_repo):
+                raise RuntimeError(f"Hugging Face upload returned without remote file verification: {path_in_repo}")
+            print(f"HF_UPLOAD_VERIFIED={path_in_repo}")
+            return
+        except Exception as exc:
+            last_error = exc
+            if attempt < 4:
+                delay = min(5 * (2 ** attempt), 60)
+                print(f"Hugging Face upload/verification attempt {attempt + 1} failed; retrying in {delay}s: {type(exc).__name__}")
+                time.sleep(delay)
+    raise RuntimeError(f"Hugging Face upload failed after retries for {path_in_repo}: {last_error}")
 
 
 def main():
