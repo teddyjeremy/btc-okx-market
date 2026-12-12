@@ -42,7 +42,7 @@ def ms(dt: datetime) -> str:
 def period_chunks(start: date, end: date, aggregation: str):
     """Yield inclusive date chunks within OKX's current query window."""
     cursor = start
-    max_days = 10 if aggregation == "daily" else 10  # OKX currently caps both at 10.
+    max_days = 10  # OKX archive API caps daily windows at 10 days.
     while cursor <= end:
         if aggregation == "daily":
             stop = min(end, cursor + timedelta(days=max_days - 1))
@@ -165,7 +165,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", required=True, help="Inclusive YYYY-MM-DD")
     parser.add_argument("--end", required=True, help="Inclusive YYYY-MM-DD")
-    parser.add_argument("--modules", default="1,2,3,4,5,11")
+    parser.add_argument("--modules", default="1,2,3,4,5,6,11")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--audit-only", action="store_true", help="Query and save archive listings without downloading archives or requiring HF_TOKEN")
     args = parser.parse_args()
@@ -242,7 +242,7 @@ def main():
                             "record_metadata": {k: v for k, v in record.items() if k not in ("fileHref", "fileUrl", "downloadUrl")},
                             "status": "downloaded_and_uploaded" if not args.dry_run else "dry_run_downloaded",
                         })
-                        print(f"Downloaded {filename} ({size:,} bytes); uploaded to {in_repo}")
+                        print(f"Downloaded {filename} ({size:,} bytes); destination={in_repo}")
                     except Exception as exc:
                         manifest["errors"].append({"module": module, "filename": filename, "url": url, "error": str(exc)})
                         print(f"ERROR {filename}: {exc}", file=sys.stderr)
@@ -277,7 +277,7 @@ def main():
         upload_file(api, report_path, f"audit/runs/{run_id}/collection_summary.md", args.dry_run)
 
     print(json.dumps({
-        "run_id": run_id, "files_uploaded": len(manifest["files"]),
+        "run_id": run_id, "files_processed": len(manifest["files"]),
         "missing_or_empty": len(manifest["missing_or_empty"]),
         "errors": len(manifest["errors"]),
         "manifest": f"audit/runs/{run_id}/collection_manifest.json",
