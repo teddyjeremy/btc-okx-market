@@ -104,6 +104,8 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
             if size == 0:
                 raise RuntimeError(f"Module {module}: empty archive download")
             zip_ok = zipfile.is_zipfile(target)
+            if not zip_ok:
+                raise RuntimeError(f"Module {module}: downloaded object is not a ZIP archive")
             members = []
             if zip_ok:
                 with zipfile.ZipFile(target) as z:
@@ -155,12 +157,12 @@ def main():
         ))
     report["historical_api_probes"].append(probe(
         "/api/v5/market/history-mark-price-candles",
-        {"instId": INSTRUMENT, "after": end_ms, "before": start_ms, "limit": "1"},
+        {"instId": INSTRUMENT, "bar": "1H", "after": end_ms, "before": start_ms, "limit": "1"},
         "mark_price_candles",
     ))
     report["historical_api_probes"].append(probe(
         "/api/v5/market/history-index-candles",
-        {"instId": FAMILY, "after": end_ms, "before": start_ms, "limit": "1"},
+        {"instId": FAMILY, "bar": "1H", "after": end_ms, "before": start_ms, "limit": "1"},
         "index_price_candles",
     ))
     rubik = [
@@ -171,7 +173,7 @@ def main():
         ("/api/v5/rubik/stat/contracts/top-trader-position-ratio", {"instId": INSTRUMENT, "period": "1H"}, "top_trader_position_ratio"),
     ]
     for path, params, name in rubik:
-        params = dict(params, after=end_ms, before=start_ms)
+        params = dict(params, begin=start_ms, end=end_ms, limit="1")
         report["historical_api_probes"].append(probe(path, params, name))
 
     report_path = outdir / "preflight_report.json"
