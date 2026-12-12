@@ -27,7 +27,7 @@ MODULES = {
     4: ("orderbook_400", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
     5: ("orderbook_5000", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
     6: ("orderbook_50", "daily", "UTC", "SWAP", {"instFamilyList": FAMILY}),
-    11: ("borrowing_rate", "daily", "Asia/Shanghai", "SPOT", {"instIdList": "BTC-USDT"}),
+    11: ("borrowing_rate", "daily", "Asia/Shanghai", "SPOT", {"instIdList": "ANY"}),
 }
 
 LINK_KEYS = ("fileHref", "fileUrl", "downloadUrl", "download_url", "file_url", "href", "url")
@@ -192,6 +192,13 @@ def test_archive_module(module: int, outdir: Path) -> dict[str, Any]:
         params = archive_params(module, first, last)
         payload = get_json("/api/v5/public/market-data-history", params)
         records = archive_records(payload)
+        if module == 11:
+            records = [
+                record for record in records
+                if "BTC-USDT-borrow-rate" in str(
+                    record.get("filename") or record.get("fileName") or record.get("name") or ""
+                )
+            ]
         data = payload.get("data", [])
         chunk_report = {
             "start": str(first), "end": str(last), "data_items": len(data),
