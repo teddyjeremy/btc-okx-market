@@ -251,6 +251,63 @@ def build_join_and_stats() -> dict:
       FROM x GROUP BY opposing_depth_quintile ORDER BY opposing_depth_quintile
     """).fetchdf()
     liquidity.to_csv(ROOT / "liquidity_conditioned_impact.csv", index=False)
+    # Compare depth only within similar aggressive-flow-size buckets. This is a
+    # transparent stratified control, not a causal estimate.
+    depth_by_flow = DB.execute(f"""
+      WITH base AS (
+        SELECT *,
+          CASE WHEN signed_contracts>0 THEN ask_depth_5 ELSE bid_depth_5 END AS opposing_depth,
+          NTILE(5) OVER (ORDER BY ABS(signed_contracts)) AS flow_size_quintile
+        FROM read_parquet('{str(joined)}')
+        WHERE valid_fwd_5s=1 AND signed_contracts<>0
+      ), stratified AS (
+        SELECT *, NTILE(5) OVER (
+          PARTITION BY flow_size_quintile ORDER BY opposing_depth
+        ) AS depth_quintile_within_flow
+        FROM base
+      )
+      SELECT flow_size_quintile, depth_quintile_within_flow,
+        COUNT(*) sample_seconds,
+        AVG(ABS(signed_contracts)) mean_abs_flow_contracts,
+        AVG(opposing_depth) mean_opposing_depth_contracts,
+        AVG(ABS(fwd_5s_bps)) mean_abs_5s_move_bps,
+        AVG(SIGN(signed_contracts)*fwd_5s_bps) mean_signed_5s_response_bps
+      FROM stratified
+      GROUP BY flow_size_quintile, depth_quintile_within_flow
+      ORDER BY flow_size_quintile, depth_quintile_within_flow
+    """).fetchdf()
+    depth_by_flow.to_csv(ROOT / "depth_conditioned_within_flow_size.csv", index=False)
+    # Day-level dependence check. Bootstrap UTC-day correlations rather than
+    # treating millions of serially dependent seconds as IID observations.
+    daily = DB.execute(f"""
+      SELECT CAST(TO_TIMESTAMP(sec) AS DATE) AS utc_date,
+        COUNT(*) sample_seconds,
+        CORR(flow_imbalance,fwd_1s_bps) corr_flow_fwd1,
+        AVG(SIGN(signed_contracts)*fwd_1s_bps) mean_signed_response_1s_bps,
+        AVG(ABS(fwd_1s_bps)) mean_abs_move_1s_bps
+      FROM read_parquet('{str(joined)}')
+      WHERE valid_fwd_1s=1
+      GROUP BY utc_date ORDER BY utc_date
+    """).fetchdf()
+    daily.to_csv(ROOT / "daily_flow_stability.csv", index=False)
+    day_corr = daily["corr_flow_fwd1"].dropna().to_numpy()
+    if len(day_corr) > 1:
+      rng = np.random.default_rng(20261031)
+      boot = np.array([rng.choice(day_corr, size=len(day_corr), replace=True).mean()
+                       for _ in range(10000)])
+      interval = {
+        "estimand": "mean UTC-day correlation between flow imbalance and next-1s midpoint return",
+        "days": int(len(day_corr)),
+        "mean_daily_correlation": float(day_corr.mean()),
+        "bootstrap_95pct_percentile_interval": [
+          float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))
+        ],
+        "resamples": 10000,
+        "method": "Resample UTC-day correlation estimates with replacement. This is a day-level stability interval, not an event-level IID confidence interval."
+      }
+      (ROOT / "daily_flow_stability_interval.json").write_text(
+        json.dumps(interval, indent=2), encoding="utf-8"
+      )
     # Quote/depth and trade activity distributions, plus strict forward coverage.
     fwd = DB.execute(f"""
       SELECT
@@ -311,6 +368,25 @@ def main() -> None:
       plt.tight_layout()
       plt.savefig(ROOT / filename,dpi=180)
       plt.close()
+    # Liquidity impact plot and within-flow-size depth stratification.
+    liq = pd.read_csv(ROOT / "liquidity_conditioned_impact.csv")
+    plt.figure(figsize=(9,5))
+    plt.plot(liq["opposing_depth_quintile"],liq["mean_abs_5s_response_bps"],marker="o")
+    plt.xlabel("Opposing displayed top-five depth quintile (1=thinnest)")
+    plt.ylabel("Mean absolute forward 5-second midpoint move (bps)")
+    plt.grid(True,alpha=.25); plt.tight_layout()
+    plt.savefig(ROOT / "opposing_depth_vs_abs_move.png",dpi=180); plt.close()
+    depth_control = pd.read_csv(ROOT / "depth_conditioned_within_flow_size.csv")
+    pivot = depth_control.pivot(index="depth_quintile_within_flow",
+                                columns="flow_size_quintile",
+                                values="mean_abs_5s_move_bps")
+    plt.figure(figsize=(9,5))
+    for col in pivot.columns:
+      plt.plot(pivot.index,pivot[col],marker="o",label=f"Flow-size Q{col}")
+    plt.xlabel("Opposing-depth quintile within flow-size quintile (1=thinnest)")
+    plt.ylabel("Mean absolute forward 5-second midpoint move (bps)")
+    plt.legend(title="Absolute flow bucket"); plt.grid(True,alpha=.25)
+    plt.tight_layout(); plt.savefig(ROOT / "depth_effect_within_flow_size.png",dpi=180); plt.close()
     print(f"ANALYSIS_COMPLETE output={ROOT}",flush=True)
 
 if __name__ == "__main__":
