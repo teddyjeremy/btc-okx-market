@@ -37,10 +37,38 @@ def sample_csv(stream):
     return header, rows
 
 
+def sample_ndjson(stream):
+    records = []
+    for raw_line in stream:
+        if not raw_line.strip():
+            continue
+        obj = json.loads(raw_line)
+        records.append({
+            "keys": sorted(obj.keys()),
+            "instId": obj.get("instId"),
+            "action": obj.get("action"),
+            "ts": obj.get("ts"),
+            "asks_count": len(obj.get("asks", [])),
+            "bids_count": len(obj.get("bids", [])),
+            "asks_first_2": obj.get("asks", [])[:2],
+            "bids_first_2": obj.get("bids", [])[:2],
+        })
+        if len(records) >= 3:
+            break
+    return records
+
+
 def inspect_member(raw, name):
-    source = gzip.GzipFile(fileobj=raw) if name.lower().endswith(".gz") else raw
+    if name.lower().endswith(".data") or name.lower().endswith(".jsonl") or name.lower().endswith(".ndjson"):
+        text = io.TextIOWrapper(raw, encoding="utf-8", errors="replace")
+        return {"format": "ndjson", "sample_records": sample_ndjson(text)}
+    if name.lower().endswith(".gz"):
+        source = gzip.GzipFile(fileobj=raw)
+    else:
+        source = raw
     text = io.TextIOWrapper(source, encoding="utf-8-sig", errors="replace", newline="")
-    return sample_csv(text)
+    header, rows = sample_csv(text)
+    return {"format": "csv", "header": header, "sample_rows": rows}
 
 
 def inspect_zip(path: Path):
@@ -54,8 +82,7 @@ def inspect_zip(path: Path):
             if not info.is_dir():
                 try:
                     with archive.open(info) as raw:
-                        header, rows = inspect_member(raw, info.filename)
-                    item.update({"header": header, "sample_rows": rows})
+                        item.update(inspect_member(raw, info.filename))
                 except Exception as exc:
                     item["sample_error"] = f"{type(exc).__name__}: {exc}"
             result["members"].append(item)
@@ -66,16 +93,14 @@ def inspect_tar_gz(path: Path):
     result = {"container": "tar.gz", "members": []}
     with tarfile.open(path, mode="r:gz") as archive:
         for info in archive:
-            item = {"name": info.name, "uncompressed_bytes": info.size,
-                    "type": str(info.type)}
+            item = {"name": info.name, "uncompressed_bytes": info.size, "type": str(info.type)}
             if info.isfile():
                 try:
                     raw = archive.extractfile(info)
                     if raw is None:
                         raise RuntimeError("tar member could not be opened")
                     with raw:
-                        header, rows = inspect_member(raw, info.name)
-                    item.update({"header": header, "sample_rows": rows})
+                        item.update(inspect_member(raw, info.name))
                 except Exception as exc:
                     item["sample_error"] = f"{type(exc).__name__}: {exc}"
             result["members"].append(item)
@@ -86,7 +111,7 @@ def inspect_tar_gz(path: Path):
 def inspect_gzip_csv(path: Path):
     with gzip.open(path, "rt", encoding="utf-8-sig", errors="replace", newline="") as stream:
         header, rows = sample_csv(stream)
-    return {"container": "gzip", "header": header, "sample_rows": rows}
+    return {"container": "gzip", "format": "csv", "header": header, "sample_rows": rows}
 
 
 def timestamp_candidates(header):
@@ -97,7 +122,7 @@ def main():
     report = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_repo": REPO,
-        "purpose": "Schema reconnaissance only. Samples up to 12 rows per member; does not claim full archive validation or monthly coverage.",
+        "purpose": "Schema reconnaissance only. Samples up to 12 CSV rows or 3 NDJSON records per member; does not claim full archive validation or monthly coverage.",
         "files": {},
         "errors": [],
     }
