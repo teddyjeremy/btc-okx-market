@@ -360,3 +360,34 @@ The analysis does not identify the participant behind each order, prove institut
 The corrected descriptive answer to Question 1.1 is therefore complete at this level: perpetual prices form through a continuous auction in which aggressive order flow interacts with resting and changing liquidity. A deeper causal decomposition and execution test are separate research questions, not reasons to repeat the same October descriptive run.
 
 **Corrected evidence source:** [GitHub Actions run 49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610).
+
+
+## More beginner examples: spot basis, liquidations, open interest and reading the market
+
+### How the perpetual relates to spot
+
+The perpetual is a derivative; spot is the market where BTC itself changes hands. The perpetual can trade above or below its index reference. The difference is the basis. If the index is $100,000 and the perpetual trades at $100,080, the perpetual is $80 above the reference. If the perpetual later trades at $100,020 while the index is unchanged, the premium has narrowed by $60 without spot having moved. Funding and arbitrage incentives can influence this relationship, but they do not force an instantaneous match.
+
+Funding is a periodic transfer between long and short holders under the exchange's rules. A positive funding rate usually means longs pay shorts. It can make holding a long more expensive, but it is not an automatic instruction to sell and does not set every next trade price. The order book still determines immediate execution.
+
+### Liquidations can add forced orders
+
+A liquidation occurs when a position no longer meets the exchange's margin requirements. Closing a long requires selling; closing a short requires buying. If many leveraged longs are liquidated during a fall, forced selling can add to aggressive sell flow. If the bid book is thin, that extra flow may push price farther and bring other positions closer to liquidation. A rising market can produce the reverse sequence with short liquidations and forced buying.
+
+A fast candle is not proof of a liquidation cascade. To establish that explanation, liquidation events must be aligned with trades, order-book changes and price movement. Without those records, liquidation is a possible mechanism, not a confirmed cause.
+
+### Open interest is not a count of bullish traders
+
+Open interest counts outstanding contracts. It differs from volume, which counts contracts traded during an interval. Every open contract has both a long and a short. Rising open interest therefore does not mean there are more longs than shorts. It means more contracts remain open. Price, taker-side flow, funding, positioning ratios and liquidation data must be interpreted together.
+
+### Five simple reading exercises
+
+1. **Spread and midpoint:** best bid $49,990, best ask $50,010. Spread is $20 and midpoint is $50,000. If ask moves to $50,030 while bid stays fixed, midpoint becomes $50,010. It has risen $10 even if no trade printed at $50,010.
+2. **Imbalance versus size:** 9 buyer-initiated and 1 seller-initiated contract gives +0.80 imbalance. So does 900 buys and 100 sells. The ratio is identical, but the second second has one hundred times more contracts. Signal strength should not be judged by imbalance alone.
+3. **Thin versus deep offers:** a six-contract market buy meets 30 contracts near the ask in one case, but only four contracts across the first two levels in another. The same order can have a very different average fill price because it consumes a different share of available depth.
+4. **Funding:** positive funding means longs pay shorts at settlement under the usual convention. It does not mean the next candle must be red.
+5. **Open interest:** an increase of 5,000 contracts means more contracts remain open. It does not mean there are 5,000 net new longs; each contract has both sides.
+
+### Beginner's checklist
+
+Identify whether the chart shows last price, mark price, index price or midpoint. Inspect spread and depth. Identify the aggressor side, then check absolute contract flow and trade count. Ask whether the opposing book is thin and whether the displayed depth is fresh. Compare perpetual price with index, and interpret funding and open interest as context rather than standalone direction signals. Finally, compare any expected price move with spread, fees, slippage, latency and funding. A directional prediction is not a trading edge unless it remains profitable after realistic execution costs and an untouched chronological test.
