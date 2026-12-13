@@ -201,34 +201,34 @@ def build_join_and_stats() -> dict:
         MIN(sec) first_sec, MAX(sec) last_sec,
         AVG(spread_bps) mean_spread_bps,
         AVG(depth_imbalance_5) mean_top5_depth_imbalance,
-        CORR(flow_imbalance,fwd_1s_bps) corr_flow_fwd1,
+        CORR(CASE WHEN valid_fwd_1s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_1s=1 THEN fwd_1s_bps END) corr_flow_fwd1,
         CORR(CASE WHEN valid_fwd_5s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_5s=1 THEN fwd_5s_bps END) corr_flow_fwd5,
         CORR(CASE WHEN valid_fwd_10s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_10s=1 THEN fwd_10s_bps END) corr_flow_fwd10,
         CORR(CASE WHEN valid_fwd_30s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_30s=1 THEN fwd_30s_bps END) corr_flow_fwd30,
         CORR(CASE WHEN valid_fwd_60s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_60s=1 THEN fwd_60s_bps END) corr_flow_fwd60,
-        AVG(ABS(fwd_1s_bps)) mean_abs_fwd1_bps,
+        AVG(CASE WHEN valid_fwd_1s=1 THEN ABS(fwd_1s_bps) END) mean_abs_fwd1_bps,
         AVG(CASE WHEN valid_fwd_5s=1 THEN ABS(fwd_5s_bps) END) mean_abs_fwd5_bps,
         AVG(CASE WHEN valid_fwd_10s=1 THEN ABS(fwd_10s_bps) END) mean_abs_fwd10_bps,
         AVG(CASE WHEN valid_fwd_30s=1 THEN ABS(fwd_30s_bps) END) mean_abs_fwd30_bps,
         AVG(CASE WHEN valid_fwd_60s=1 THEN ABS(fwd_60s_bps) END) mean_abs_fwd60_bps
       FROM read_parquet('{str(joined)}')
-      WHERE valid_fwd_1s=1
     """).fetchdf().iloc[0].to_dict()
     # Flow deciles; each row is a second with at least one trade.
     deciles = DB.execute(f"""
       WITH ranked AS (
         SELECT *, NTILE(10) OVER (ORDER BY flow_imbalance) AS flow_decile
         FROM read_parquet('{str(joined)}')
-        WHERE valid_fwd_1s=1 AND flow_imbalance IS NOT NULL
+        WHERE flow_imbalance IS NOT NULL
       )
-      SELECT flow_decile, COUNT(*) AS sample_seconds, AVG(flow_imbalance) mean_flow_imbalance,
-        AVG(fwd_1s_bps) mean_fwd_1s_bps, AVG(CASE WHEN valid_fwd_5s=1 THEN fwd_5s_bps END) mean_fwd_5s_bps,
+      SELECT flow_decile, COUNT(*) AS ranked_seconds, SUM(valid_fwd_1s) valid_fwd_1s_seconds,
+        AVG(flow_imbalance) mean_flow_imbalance,
+        AVG(CASE WHEN valid_fwd_1s=1 THEN fwd_1s_bps END) mean_fwd_1s_bps, AVG(CASE WHEN valid_fwd_5s=1 THEN fwd_5s_bps END) mean_fwd_5s_bps,
         AVG(CASE WHEN valid_fwd_10s=1 THEN fwd_10s_bps END) mean_fwd_10s_bps,
         AVG(CASE WHEN valid_fwd_30s=1 THEN fwd_30s_bps END) mean_fwd_30s_bps,
         AVG(CASE WHEN valid_fwd_60s=1 THEN fwd_60s_bps END) mean_fwd_60s_bps,
         SUM(valid_fwd_5s) valid_fwd_5s_seconds, SUM(valid_fwd_10s) valid_fwd_10s_seconds,
         SUM(valid_fwd_30s) valid_fwd_30s_seconds, SUM(valid_fwd_60s) valid_fwd_60s_seconds,
-        AVG(ABS(fwd_1s_bps)) mean_abs_fwd_1s_bps,
+        AVG(CASE WHEN valid_fwd_1s=1 THEN ABS(fwd_1s_bps) END) mean_abs_fwd_1s_bps,
         AVG(spread_bps) mean_spread_bps, AVG(ask_depth_5) mean_ask_depth_5,
         AVG(bid_depth_5) mean_bid_depth_5
       FROM ranked GROUP BY flow_decile ORDER BY flow_decile
