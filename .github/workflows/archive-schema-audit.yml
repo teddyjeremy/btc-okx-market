@@ -1,0 +1,43 @@
+name: BTC futures archive schema audit
+
+on:
+  pull_request:
+    paths:
+      - "research/**"
+      - ".github/workflows/archive-schema-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-archive-schema-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install data access dependency
+        run: pip install "huggingface_hub>=0.27.0"
+
+      - name: Inspect archive containers and row schemas
+        run: python scripts/inspect_archive_schemas.py
+
+      - name: Upload schema audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-archive-schema-audit-${{ github.run_id }}
+          path: research-output/archive-schema-audit.json
+          if-no-files-found: error
+          retention-days: 30
