@@ -1,84 +1,145 @@
 # Findings — Question 1.1: What drives BTC perpetual price movements?
 
-**Status:** In progress — actual archive schemas have been sampled and parsed for trades and all three order-book formats. Full-month event coverage and price-response analysis remain outstanding.  
+**Status:** Descriptive October 2026 analysis completed; findings are associations, not causal identification or a validated trading signal.  
 **Instrument:** OKX BTC-USDT-SWAP  
-**Research window:** October 1–31, 2026 UTC
+**Research window:** 2026-10-01 00:00:00 UTC to 2026-11-01 00:00:00 UTC (end-exclusive)
 
-## Confirmed archive inventory
+## Executive answer
 
-1. The Hugging Face dataset contains the October monthly trade archive:
-   raw/okx/trades/2026/10/BTC-USDT-SWAP-trades-2026-10.zip (421,898,309 compressed bytes).
-2. The October order-book inventory contains daily 50-level CSV.GZ files and daily 400/5000-level TAR.GZ files.
-3. The REST collection manifest for run [48988092612](https://github.com/teddyjeremy/btc-okx-market/actions/runs/48988092612) records 44,640 mark-price 1m rows and 44,640 index-price 1m rows. These are reference series, not executed futures trades.
-4. The five partial hourly positioning datasets are not required for this first investigation.
+The October evidence points to **aggressive taker flow as the clearest measured short-horizon directional correlate**, while **available opposing-side liquidity conditions how strongly the market moves**. Buy-heavy trade seconds tend to be followed by small positive mid-price changes; sell-heavy seconds tend to be followed by small negative changes. The relationship is modest and fades as the horizon lengthens. Larger absolute five-second moves occur when opposing displayed depth is thinner, but trade size is also larger in those observations, so the independent contribution of depth has not yet been isolated.
 
-## Schema reconnaissance — verified from actual archive bytes
+This is an empirical description of one instrument over one month. It does not prove that order flow causes the subsequent move, identify the participants behind the flow, or establish a profitable strategy after execution costs.
 
-The corrected schema-audit workflow succeeded: [run 49078568081](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49078568081). Its downloadable artifact is attached to that run.
+## Data coverage and integrity
 
-### Monthly trades ZIP
+### Trades
 
-- ZIP member: BTC-USDT-SWAP-trades-2026-10.csv.
-- Member uncompressed size: 4,286,002,135 bytes.
-- CSV columns: instrument_name, trade_id, side, price, size, created_time, source.
-- The first sampled event has created_time=1790784000099, which converts to **2026-09-30 16:00:00.099 UTC**.
-- The archive therefore starts on the Asia/Shanghai monthly boundary, not the UTC October boundary. Filter every row by created_time to 2026-10-01 00:00:00 UTC through 2026-10-31 23:59:59.999 UTC.
-- The ZIP member CRC test completed successfully. This validates the compressed member integrity, not timestamp continuity or the absence of missing observations.
+The full monthly ZIP was streamed and filtered by created_time to the exact UTC window. Coverage audit: [run 49079723807](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49079723807).
 
-### Daily 50-level order book
+- 72,065,031 total CSV rows scanned.
+- 71,415,306 rows inside the October UTC window; 649,725 rows precede it; none fall at or after the end boundary.
+- Zero malformed rows and zero out-of-order timestamp transitions.
+- First in-window trade: 2026-10-01 00:00:00.165 UTC.
+- Last in-window trade: 2026-10-31 15:59:59.878 UTC.
+- 44,160 of 44,640 UTC minute bins contain trades; the final 480 minutes (eight hours) have no trade records because the monthly archive ends at the Asia/Shanghai month boundary.
 
-- Container: gzip-compressed CSV.
-- The sampled file has 303 columns: timeMs, exchTimeMs, 50 bid price/quantity/order-count triplets, 50 ask triplets, and symbol.
-- The first sampled row has timeMs=1790812800031 (2026-10-01 00:00:00.031 UTC) and exchTimeMs=1790812800006 (2026-10-01 00:00:00.006 UTC).
-- Both record and exchange timestamps must be retained during analysis. The exchange timestamp is a strong candidate for cross-feed alignment, but the final choice needs full-file comparison and validation.
-- The rows carry a full 50-level bid/ask representation. Confirm whether each row is a complete snapshot and test the two timestamp fields across all 31 files before treating it as a synchronized book state.
+**Coverage restriction:** trade-flow conclusions cover October 1 through October 31 15:59:59.878 UTC only. The final eight hours of October are excluded; they are not treated as zero trading activity.
 
-### Daily 400-level order book
+Archived trade side is OKX taker side (buy/sell). In the UTC window, archived size totals were 104,700,346.34 buy contracts and 107,622,033.42 sell contracts, a net sell imbalance of about 1.38% of gross contracts. SWAP size is in contracts; no conversion to BTC has been applied.
 
-- Container: TAR.GZ.
-- Member: BTC-USDT-SWAP-L2orderbook-400lv-2026-10-01.data (2,490,850,602 uncompressed bytes).
-- The member is NDJSON. Each sampled JSON record has keys: instId, action, ts, asks, bids.
-- The first sampled record is action=snapshot at ts=1790812800006 and contains 400 ask levels and 400 bid levels.
-- Subsequent sampled records are action=update; one sample at ts=1790812800016 contains 13 ask updates and 30 bid updates.
-- This is a snapshot-plus-incremental-update stream. A correct book reconstruction must apply updates to the snapshot, interpret zero quantity as deletion, preserve sequence/time order, and validate the source's update semantics before calculating depth.
+### 50-level order book
 
-### Daily 5000-level order book
+The full audit streamed all 31 daily files: 218,720,933 rows, zero malformed timestamp rows, and no audit errors.
 
-- Container: TAR.GZ.
-- Member: BTC-USDT-SWAP-L2orderbook-5000lv-2026-10-01.data (780,153,494 uncompressed bytes).
-- The member is NDJSON with the same keys: instId, action, ts, asks, bids.
-- The first sampled record is action=snapshot at ts=1790812800006 and contains 5,000 ask levels and 5,000 bid levels.
-- Subsequent sampled records are action=update; one sample at ts=1790812801006 contains 442 ask updates and 504 bid updates.
-- The 5000-level stream is much heavier than the 400-level stream. It should be used for deeper liquidity only if it materially adds information after the 50/400-level analysis.
+- 30 out-of-order transitions in exchTimeMs; zero equal-adjacent exchange timestamps.
+- 12 positive exchange-time gaps above one second, three above five seconds, none above 60 seconds.
+- Maximum positive exchange-time gap: 8.3 seconds.
+- Sampled timeMs - exchTimeMs median offsets were approximately 23–28 ms across daily files.
 
-## Data-quality conclusions so far
+The daily audit's minute-bin counter includes boundary timestamps that can fall just outside a UTC day; its raw 1440 - bin_count field can therefore be negative and must not be interpreted as missing-minute coverage. The event-gap statistics above are the relevant continuity diagnostics.
 
-1. **UTC filtering is mandatory for trades.** The monthly archive begins at 2026-09-30 16:00 UTC; this is expected from the Asia/Shanghai monthly calendar and must not be counted as October.
-2. **50-level time alignment needs both clocks audited.** timeMs and exchTimeMs differ in the sampled row by 25 milliseconds.
-3. **400/5000-level archives are snapshot-plus-update NDJSON, not CSV.** They can potentially support reconstructed-book analysis, but sequence integrity and update semantics must be tested before trusting reconstructed states.
-4. A successful sample parse is not a full-month coverage audit. All 31 daily files and the complete October trade interval still need streaming checks for row counts, first/last UTC times, timestamp ordering, duplicates, malformed records, and gaps.
-5. No aggressor-flow relationship, price-impact coefficient, liquidity effect, or reversal behaviour is reported as an empirical finding yet.
+### Other collected data
 
+The dataset also contains 400- and 5000-level snapshot-plus-update archives, and REST mark/index reference series. Those deeper books were not reconstructed for this first pass. The measured analysis uses the 50-level full-row feed.
 
-## Trade-side interpretation — official OKX definition
+## Q1.1 analysis method
 
-The historical trade CSV's `side` field uses the same taker-side convention documented by OKX: `buy` and `sell` identify the aggressor/taker direction. Therefore, signed aggressive flow can be calculated directly as buy-side size minus sell-side size (and separately as buy notional minus sell notional). This is not an inference from price movement. See [OKX API documentation — trade response parameters](https://www.okx.com/docs-v5/en/).
+Analysis workflow: [run 49088880190](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880190).
 
-Important unit control: the archived `size` for a SWAP is in contracts, not automatically BTC. Preserve contract counts as the raw measure and convert to BTC only after verifying the instrument's contract value for the historical instrument specification. Keep signed contract flow and signed quote notional as separate measures.
+- Trade events were aggregated into one-second bins by taker side.
+- Book rows were reduced to the latest full 50-level row per second using exchTimeMs.
+- Features include midpoint, quoted spread, bid/ask quantity depth at levels 1/5/10/20/50, and depth imbalance.
+- Trade seconds were joined to the per-second book series.
+- The joined sample contains 2,258,401 trade-active seconds and 71,371,878 trades.
+- Exact elapsed-second checks yielded 2,258,401 valid one-second forward observations and 2,257,946 valid 60-second observations.
 
-## Empirical conclusions
+**Important interpretation limits:**
+1. Trade flow is aggregated across a second while the selected book state is the latest book row in that same second. The code does not enforce exact event ordering between the last trade and selected book update inside that second. Treat the results as second-level associations, not strict causal prediction.
+2. Trade-active seconds only are included; quiet seconds are not zero-filled.
+3. The decile query filters on valid one-second outcomes. Longer-horizon decile averages are not separately filtered for each horizon and should not be used as precise horizon estimates.
+4. The overall correlation summary filters on valid one-second observations, not each individual longer horizon. The one-second result is the cleanest reported directional statistic; longer-horizon correlations are indicative only.
+5. No block bootstrap, confidence intervals, multivariable controls, chronological out-of-sample test, or fee/slippage profitability test was run in this pass.
+6. Contract quantities are not converted to BTC, and price-times-contracts is not USD notional.
+7. Associations between trades, quotes, and returns do not establish causation.
 
-**None yet.** We have validated the on-disk schema and identified the exact time-boundary issue. We have not yet calculated what drove BTC's October price movements.
+## Measured results
 
-## Next execution
+### 1. Aggressive flow and immediate direction
 
-1. Run a full streaming coverage audit over the monthly trades archive, filtering to the exact UTC October window.
-2. Stream all 31 daily 50-level files and measure timestamp coverage, gaps, duplicates, monotonicity, and timeMs-versus-exchTimeMs offsets.
-3. Validate 400/5000 snapshot/update sequencing on representative periods, then decide whether the 400-level stream is the appropriate deeper-liquidity input.
-4. Once coverage is established, generate trade-flow aggregates, quote/depth features, strictly forward price responses, and statistical tests.
+Across 2,258,401 joined trade-active seconds:
 
-## Research references
+- Correlation between one-second taker-flow imbalance and the next one-second mid-price return: **+0.0571**.
+- Mean forward one-second return in the most sell-heavy flow decile: **−0.0236 bps**.
+- Mean forward one-second return in the most buy-heavy flow decile: **+0.0233 bps**.
+- Difference between those extreme decile means: approximately **0.0469 bps**.
 
-- [OKX Historical Market Data](https://www.okx.com/historical-data) — official description of tick-level trade history and high-resolution L2 history.
-- [OKX API documentation](https://www.okx.com/docs-v5/en/) — source API documentation.
-- [Project dataset](https://huggingface.co/datasets/ndeda/btc-okx-market-data) — raw and normalized collection.
+The decile pattern broadly changes from negative returns in sell-heavy seconds to positive returns in buy-heavy seconds. However, the most extreme deciles have mean flow imbalance exactly −1 or +1, indicating many one-sided trade seconds; the deciles are not evenly spaced in flow intensity.
+
+**Finding:** H1 is directionally supported at the one-second descriptive level, but the correlation is small. Flow imbalance alone is not a strong signal and should not be treated as a sufficient entry rule.
+
+### 2. Flow association across longer horizons
+
+The logged correlations between flow imbalance and forward mid returns were:
+
+| Horizon | Correlation |
+|---|---:|
+| 1 second | +0.0571 |
+| 5 seconds | +0.0520 |
+| 10 seconds | +0.0429 |
+| 30 seconds | +0.0281 |
+| 60 seconds | +0.0205 |
+
+The reported longer-horizon figures have the per-horizon validity caveat described above. Their direction and decay are suggestive, but they need a corrected per-horizon calculation before being treated as confirmed estimates.
+
+**Finding:** The initial evidence suggests the flow/return relationship is strongest immediately and fades with time. It does not establish durable continuation over a minute.
+
+### 3. Opposing depth and move size
+
+The 5-second liquidity table uses rows with an exact five-second future book observation and sorts them into quintiles by displayed depth on the side opposing the signed trade flow.
+
+| Opposing-depth quintile | Mean opposing depth (contracts) | Mean absolute signed flow (contracts) | Mean absolute 5s move (bps) |
+|---|---:|---:|---:|
+| 1 — thinnest | 90.5 | 96.5 | 0.914 |
+| 2 | 375.5 | 86.3 | 0.709 |
+| 3 | 661.9 | 72.3 | 0.619 |
+| 4 | 1,013.7 | 65.3 | 0.599 |
+| 5 — deepest | 1,996.0 | 53.5 | 0.593 |
+
+The thinnest-depth group had about 54% larger average absolute five-second moves than the deepest group. But it also had about 80% larger average absolute signed contract flow. This comparison therefore does **not** isolate a depth effect at equal flow size.
+
+**Finding:** H2 is suggestive: thin opposing depth coincides with larger short-horizon movement. A size-normalized or regression-based test is required before concluding that depth independently amplifies impact.
+
+### 4. Best quotes, spread, and persistence
+
+The analysis measured an average quoted spread of about 0.0122 bps and average top-five depth imbalance of about +0.0026 in the joined sample. These are descriptive averages only. The current pipeline did not decompose price changes into quote revisions versus executions, nor did it test replenishment/absorption or reversal events with event-level book reconstruction.
+
+**Finding:** H4 (independent best-quote contribution) and a complete H5 persistence/mean-reversion test remain unanswered by this run.
+
+## Answer to Question 1.1
+
+For the October 2026 OKX BTC-USDT-SWAP sample, the best-supported description is:
+
+1. **Aggressive taker buying/selling is associated with immediate directional pressure.** Buy-heavy seconds are followed by positive short-horizon mid-price changes on average; sell-heavy seconds by negative changes.
+2. **Displayed opposing liquidity is an important conditioning variable.** Larger moves cluster in thinner opposing-depth conditions, although larger trade flow in those same conditions is a confounder not yet controlled for.
+3. **The measured flow relationship is modest and short-lived.** Its one-second correlation is only +0.057 and appears to weaken at longer horizons.
+4. **The data do not support a single-variable explanation.** Flow, available depth, spread, quote updates, volatility, and participant behaviour interact. This analysis has not yet quantified all of those components independently.
+
+Therefore, the first question has a useful descriptive answer, but not a causal or execution-ready answer. Do not infer institutional identity from these public order-book/trade proxies.
+
+## What remains outside this first answer
+
+- Correct event-time ordering of trades and book updates within each second.
+- Recalculate each forward horizon using its own exact-validity filter.
+- Control for signed-flow magnitude when estimating depth-conditioned impact.
+- Add block-bootstrap confidence intervals and chronological out-of-sample validation.
+- Reconstruct the 400-level snapshot/update book if deeper-liquidity or replenishment claims are needed.
+
+These are targeted validation improvements, not reasons to recollect October data. The existing archive is sufficient to proceed with the next targeted analysis pass.
+
+## Reproducibility
+
+- [Schema audit](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880193)
+- [Detailed coverage audit](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49079723807)
+- [Price-formation analysis](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880190)
+- [Hugging Face October archive](https://huggingface.co/datasets/ndeda/btc-okx-market-data)
+- [OKX API documentation](https://www.okx.com/docs-v5/en/)
