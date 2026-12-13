@@ -229,7 +229,7 @@ def main():
       SELECT pressure_q, COUNT(*) n,
         AVG(pressure_ratio) mean_flow_to_depth_ratio,
         AVG(directional_ret_5s_bps) mean_directional_0_5s_bps,
-        AVG(directional_ret_5_10s_bps) mean_directional_5_10s_bps,
+        AVG(directional_ret_5_10_bps) mean_directional_5_10s_bps,
         AVG(directional_accel_5s_bps) mean_directional_accel_5s_bps,
         AVG(CASE WHEN directional_accel_5s_bps>0 THEN 1.0 ELSE 0.0 END) pct_accelerating_5s,
         AVG(CASE WHEN directional_ret_5s_bps<0 THEN 1.0 ELSE 0.0 END) pct_moved_against_flow_0_5s,
