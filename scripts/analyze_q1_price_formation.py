@@ -202,15 +202,15 @@ def build_join_and_stats() -> dict:
         AVG(spread_bps) mean_spread_bps,
         AVG(depth_imbalance_5) mean_top5_depth_imbalance,
         CORR(flow_imbalance,fwd_1s_bps) corr_flow_fwd1,
-        CORR(flow_imbalance,fwd_5s_bps) corr_flow_fwd5,
-        CORR(flow_imbalance,fwd_10s_bps) corr_flow_fwd10,
-        CORR(flow_imbalance,fwd_30s_bps) corr_flow_fwd30,
-        CORR(flow_imbalance,fwd_60s_bps) corr_flow_fwd60,
+        CORR(CASE WHEN valid_fwd_5s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_5s=1 THEN fwd_5s_bps END) corr_flow_fwd5,
+        CORR(CASE WHEN valid_fwd_10s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_10s=1 THEN fwd_10s_bps END) corr_flow_fwd10,
+        CORR(CASE WHEN valid_fwd_30s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_30s=1 THEN fwd_30s_bps END) corr_flow_fwd30,
+        CORR(CASE WHEN valid_fwd_60s=1 THEN flow_imbalance END,CASE WHEN valid_fwd_60s=1 THEN fwd_60s_bps END) corr_flow_fwd60,
         AVG(ABS(fwd_1s_bps)) mean_abs_fwd1_bps,
-        AVG(ABS(fwd_5s_bps)) mean_abs_fwd5_bps,
-        AVG(ABS(fwd_10s_bps)) mean_abs_fwd10_bps,
-        AVG(ABS(fwd_30s_bps)) mean_abs_fwd30_bps,
-        AVG(ABS(fwd_60s_bps)) mean_abs_fwd60_bps
+        AVG(CASE WHEN valid_fwd_5s=1 THEN ABS(fwd_5s_bps) END) mean_abs_fwd5_bps,
+        AVG(CASE WHEN valid_fwd_10s=1 THEN ABS(fwd_10s_bps) END) mean_abs_fwd10_bps,
+        AVG(CASE WHEN valid_fwd_30s=1 THEN ABS(fwd_30s_bps) END) mean_abs_fwd30_bps,
+        AVG(CASE WHEN valid_fwd_60s=1 THEN ABS(fwd_60s_bps) END) mean_abs_fwd60_bps
       FROM read_parquet('{str(joined)}')
       WHERE valid_fwd_1s=1
     """).fetchdf().iloc[0].to_dict()
@@ -222,9 +222,12 @@ def build_join_and_stats() -> dict:
         WHERE valid_fwd_1s=1 AND flow_imbalance IS NOT NULL
       )
       SELECT flow_decile, COUNT(*) AS sample_seconds, AVG(flow_imbalance) mean_flow_imbalance,
-        AVG(fwd_1s_bps) mean_fwd_1s_bps, AVG(fwd_5s_bps) mean_fwd_5s_bps,
-        AVG(fwd_10s_bps) mean_fwd_10s_bps, AVG(fwd_30s_bps) mean_fwd_30s_bps,
-        AVG(fwd_60s_bps) mean_fwd_60s_bps,
+        AVG(fwd_1s_bps) mean_fwd_1s_bps, AVG(CASE WHEN valid_fwd_5s=1 THEN fwd_5s_bps END) mean_fwd_5s_bps,
+        AVG(CASE WHEN valid_fwd_10s=1 THEN fwd_10s_bps END) mean_fwd_10s_bps,
+        AVG(CASE WHEN valid_fwd_30s=1 THEN fwd_30s_bps END) mean_fwd_30s_bps,
+        AVG(CASE WHEN valid_fwd_60s=1 THEN fwd_60s_bps END) mean_fwd_60s_bps,
+        SUM(valid_fwd_5s) valid_fwd_5s_seconds, SUM(valid_fwd_10s) valid_fwd_10s_seconds,
+        SUM(valid_fwd_30s) valid_fwd_30s_seconds, SUM(valid_fwd_60s) valid_fwd_60s_seconds,
         AVG(ABS(fwd_1s_bps)) mean_abs_fwd_1s_bps,
         AVG(spread_bps) mean_spread_bps, AVG(ask_depth_5) mean_ask_depth_5,
         AVG(bid_depth_5) mean_bid_depth_5
@@ -294,7 +297,10 @@ def main() -> None:
     dec = pd.read_csv(ROOT / "flow_deciles.csv")
     for col, filename, ylabel in [
       ("mean_fwd_1s_bps","flow_decile_forward_1s.png","Mean forward 1-second mid return (bps)"),
-      ("mean_fwd_5s_bps","flow_decile_forward_5s.png","Mean forward 5-second mid return (bps)"),
+      ("mean_fwd_5s_bps","flow_decile_forward_5s.png","Mean forward 5-second mid return (bps; exact horizon)"),
+      ("mean_fwd_10s_bps","flow_decile_forward_10s.png","Mean forward 10-second mid return (bps; exact horizon)"),
+      ("mean_fwd_30s_bps","flow_decile_forward_30s.png","Mean forward 30-second mid return (bps; exact horizon)"),
+      ("mean_fwd_60s_bps","flow_decile_forward_60s.png","Mean forward 60-second mid return (bps; exact horizon)"),
       ("mean_abs_fwd_1s_bps","flow_decile_absolute_move.png","Mean absolute forward 1-second mid move (bps)")
     ]:
       plt.figure(figsize=(9,5))
@@ -303,7 +309,7 @@ def main() -> None:
       plt.ylabel(ylabel)
       plt.grid(True,alpha=.25)
       plt.tight_layout()
-      plt.savefig(ROOT / filename,dpi=140)
+      plt.savefig(ROOT / filename,dpi=180)
       plt.close()
     print(f"ANALYSIS_COMPLETE output={ROOT}",flush=True)
 
