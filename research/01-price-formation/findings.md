@@ -4,6 +4,8 @@
 **Instrument:** OKX BTC-USDT-SWAP  
 **Research window:** 2026-10-01 00:00:00 UTC to 2026-11-01 00:00:00 UTC (end-exclusive)
 
+**Detailed report:** [Question 1.1 deep dive](question-1.1-deep-dive.md) — ten-section analysis with coverage, full flow-decile results, depth-conditioned movement, interpretation, limitations and follow-up tests.
+
 ## Executive answer
 
 The October evidence points to **aggressive taker flow as the clearest measured short-horizon directional correlate**, while **available opposing-side liquidity conditions how strongly the market moves**. Buy-heavy trade seconds tend to be followed by small positive mid-price changes; sell-heavy seconds tend to be followed by small negative changes. The relationship is modest and fades as the horizon lengthens. Larger absolute five-second moves occur when opposing displayed depth is thinner, but trade size is also larger in those observations, so the independent contribution of depth has not yet been isolated.
