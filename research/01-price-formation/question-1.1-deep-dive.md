@@ -53,6 +53,8 @@ The decile distribution is highly polarized: the lowest and highest deciles have
 
 ## 4. Full flow-decile evidence
 
+![Corrected one-second flow-decile forward returns](figures/flow-decile-next-1s.svg)
+
 The table reproduces the measured decile averages. Each decile contains approximately 225,840 trade-active seconds. The one-second forward return is the most defensible comparison because decile membership was constructed on rows with valid one-second future observations.
 
 | Flow decile | Mean imbalance | Mean next 1s return (bps) | Mean next 5s return (bps) | Mean next 10s return (bps) | Mean next 30s return (bps) | Mean next 60s return (bps) |
@@ -75,6 +77,10 @@ Every forward-return column in the corrected table uses its own horizon-specific
 Average spread across deciles is tightly clustered around 0.0121–0.0123 bps. Within this joined sample, directional differences are not accompanied by a large difference in average quoted spread. This is descriptive, not a regression controlling simultaneously for spread, volatility, depth, and trade intensity.
 
 ## 5. How much does available liquidity matter?
+
+![Opposing displayed depth and five-second movement](figures/opposing-depth-5s-move.svg)
+
+![Depth contrast within absolute-flow-size quintiles](figures/depth-within-flow-size.svg)
 
 The order book provides displayed bid and ask quantities at 50 levels. The analysis computes depth at the top 1, 5, 10, 20, and 50 levels. For a buyer-initiated second, the opposing side is the ask book; for a seller-initiated second, the opposing side is the bid book. Trade-active seconds are sorted into five groups by opposing top-five depth.
 
