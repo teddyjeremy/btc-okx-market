@@ -79,7 +79,7 @@ def process_book_day(day: int) -> None:
               WITH src AS (
                 SELECT {feature_sql}
                 FROM read_csv('{str(path).replace("'", "''")}',
-                    header=true, auto_detect=false, columns={col_sql}, include_columns={include_sql},
+                    header=true, auto_detect=false, columns={col_sql},
                     delim=',', quote='"', escape='"', nullstr='')
               ),
               per_second AS (
@@ -131,7 +131,6 @@ def process_trades() -> None:
             FROM read_csv('{str(extracted.resolve())}',
               header=true, auto_detect=false,
               columns={{'instrument_name':'VARCHAR','trade_id':'VARCHAR','side':'VARCHAR','price':'DOUBLE','size':'DOUBLE','created_time':'BIGINT','source':'VARCHAR'}},
-              include_columns=['side','price','size','created_time'],
               delim=',', quote='"', escape='"', nullstr='')
             WHERE CAST(created_time AS BIGINT) >= {START_MS}
               AND CAST(created_time AS BIGINT) < {END_MS}
