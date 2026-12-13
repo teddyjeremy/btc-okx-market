@@ -47,7 +47,7 @@ def process_book_day(day: int) -> None:
             for side in ("bid", "ask"):
                 cols[f"{side}_{level}_px"] = "DOUBLE"
                 cols[f"{side}_{level}_qty"] = "DOUBLE"
-        col_sql = "{" + ", ".join(f"{qident(k)}: '{v}'" for k, v in cols.items()) + "}"
+        col_sql = "{" + ", ".join("'" + k.replace("'", "''") + "': '" + v + "'" for k, v in cols.items()) + "}"
         expressions = [
             "exchTimeMs",
             "CAST(FLOOR(exchTimeMs / 1000.0) AS BIGINT) AS sec",
@@ -149,7 +149,15 @@ def build_join_and_stats() -> dict:
                     LEAD(mid,30) OVER (ORDER BY sec) AS mid_p30,
                     LEAD(sec,60) OVER (ORDER BY sec) AS sec_p60,
                     LEAD(mid,60) OVER (ORDER BY sec) AS mid_p60
-          FROM read_parquet('{book_glob}')
+          FROM (
+            SELECT sec,
+              arg_max(exchTimeMs, exchTimeMs) AS exchTimeMs,
+              arg_max(mid, exchTimeMs) AS mid,
+              arg_max(spread, exchTimeMs) AS spread,
+              arg_max(spread_bps, exchTimeMs) AS spread_bps,
+              arg_max(bid_depth_1, exchTimeMs) AS bid_depth_1, arg_max(ask_depth_1, exchTimeMs) AS ask_depth_1, arg_max(depth_imbalance_1, exchTimeMs) AS depth_imbalance_1,\n              arg_max(bid_depth_5, exchTimeMs) AS bid_depth_5, arg_max(ask_depth_5, exchTimeMs) AS ask_depth_5, arg_max(depth_imbalance_5, exchTimeMs) AS depth_imbalance_5,\n              arg_max(bid_depth_10, exchTimeMs) AS bid_depth_10, arg_max(ask_depth_10, exchTimeMs) AS ask_depth_10, arg_max(depth_imbalance_10, exchTimeMs) AS depth_imbalance_10,\n              arg_max(bid_depth_20, exchTimeMs) AS bid_depth_20, arg_max(ask_depth_20, exchTimeMs) AS ask_depth_20, arg_max(depth_imbalance_20, exchTimeMs) AS depth_imbalance_20,\n              arg_max(bid_depth_50, exchTimeMs) AS bid_depth_50, arg_max(ask_depth_50, exchTimeMs) AS ask_depth_50, arg_max(depth_imbalance_50, exchTimeMs) AS depth_imbalance_50
+            FROM read_parquet('{book_glob}') GROUP BY sec
+          ) b0
         )
         SELECT b.sec, b.exchTimeMs, b.mid, b.spread, b.spread_bps,
           b.bid_depth_1,b.ask_depth_1,b.depth_imbalance_1,
