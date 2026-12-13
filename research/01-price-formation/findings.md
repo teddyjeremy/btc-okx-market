@@ -68,12 +68,12 @@ Analysis workflow: [run 49088880190](https://github.com/teddyjeremy/btc-okx-mark
 
 ### 1. Aggressive flow and immediate direction
 
-Across 2,258,401 joined trade-active seconds:
+Across 2,258,408 joined trade-active seconds:
 
-- Correlation between one-second taker-flow imbalance and the next one-second mid-price return: **+0.0571**.
-- Mean forward one-second return in the most sell-heavy flow decile: **−0.0236 bps**.
-- Mean forward one-second return in the most buy-heavy flow decile: **+0.0233 bps**.
-- Difference between those extreme decile means: approximately **0.0469 bps**.
+- Correlation between one-second taker-flow imbalance and the next one-second mid-price return: **+0.05710**.
+- Mean forward one-second return in the most sell-heavy flow decile: **−0.02896 bps**.
+- Mean forward one-second return in the most buy-heavy flow decile: **+0.02264 bps**.
+- Difference between those extreme decile means: approximately **0.05160 bps**.
 
 The decile pattern broadly changes from negative returns in sell-heavy seconds to positive returns in buy-heavy seconds. However, the most extreme deciles have mean flow imbalance exactly −1 or +1, indicating many one-sided trade seconds; the deciles are not evenly spaced in flow intensity.
 
@@ -83,13 +83,13 @@ The decile pattern broadly changes from negative returns in sell-heavy seconds t
 
 The logged correlations between flow imbalance and forward mid returns were:
 
-| Horizon | Correlation |
+| Horizon | Corrected correlation |
 |---|---:|
-| 1 second | +0.0571 |
-| 5 seconds | +0.0520 |
-| 10 seconds | +0.0429 |
-| 30 seconds | +0.0281 |
-| 60 seconds | +0.0205 |
+| 1 second | +0.05710 |
+| 5 seconds | +0.05205 |
+| 10 seconds | +0.04298 |
+| 30 seconds | +0.02828 |
+| 60 seconds | +0.02070 |
 
 The reported longer-horizon figures have the per-horizon validity caveat described above. Their direction and decay are suggestive, but they need a corrected per-horizon calculation before being treated as confirmed estimates.
 
@@ -158,3 +158,6 @@ A flow-size-stratified depth comparison was added. Within every absolute-flow qu
 Across 31 UTC days, all daily 1-second flow/return correlations are positive. The mean daily correlation is 0.06000; a bootstrap resampling the 31 daily estimates gives a 95% percentile interval [0.05645, 0.06342]. This is a day-level stability interval, not an event-level IID confidence interval.
 
 **Updated conclusion:** Q1.1 now has a corrected and substantially stronger descriptive answer. Aggressive taker flow is weakly associated with immediate midpoint direction; the relationship attenuates over 60 seconds. Lower opposing displayed depth is associated with larger moves even within coarse flow-size buckets. It remains unproven that flow or depth independently causes the movement, that quote revisions are secondary, or that the effect is tradable after costs. No new collection is required for this conclusion.
+
+
+October 31 is a partial UTC date in the trade archive because the final eight UTC hours are missing. Its daily correlation is included in the 31-day stability summary but is based on fewer observations than the other dates.
