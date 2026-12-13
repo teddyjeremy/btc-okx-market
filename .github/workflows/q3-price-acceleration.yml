@@ -1,0 +1,39 @@
+name: BTC futures Question 3 acceleration analysis
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/analyze_q3_price_acceleration.py"
+      - ".github/workflows/q3-price-acceleration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-q3-price-acceleration
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "matplotlib>=3.9.0"
+      - name: Analyze aggressive-flow acceleration conditions
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_q3_price_acceleration.py
+      - name: Upload Q3 analysis outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ github.run_id }}
+          path: research-output/q3-price-acceleration/
+          if-no-files-found: warn
+          retention-days: 30
