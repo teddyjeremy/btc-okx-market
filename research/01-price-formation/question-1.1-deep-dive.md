@@ -9,11 +9,11 @@
 
 ## 1. Executive answer: what actually moves the perpetual price?
 
-The October sample supports a market-mechanics explanation, not a one-indicator explanation. The strongest directly measured directional relationship is between **aggressive taker flow** and the next short-horizon change in the order-book midpoint. When a second's executed contracts are predominantly buyer-initiated, the next one-second midpoint return is positive on average; when predominantly seller-initiated, it is negative on average. The relationship is measurable but small: the correlation between signed taker-flow imbalance and the next one-second midpoint return is **+0.0571**.
+The October sample supports a market-mechanics explanation, not a one-indicator explanation. The strongest directly measured directional relationship is between **aggressive taker flow** and the next short-horizon change in the order-book midpoint. When a second's executed contracts are predominantly buyer-initiated, the next one-second midpoint return is positive on average; when predominantly seller-initiated, it is negative on average. The relationship is measurable but small: the correlation between signed taker-flow imbalance and the next one-second midpoint return is **+0.05710**.
 
 The data also show that the size of a short-horizon move is associated with liquidity displayed on the side that would have to absorb the aggressive flow. In the thinnest opposing-depth quintile, mean absolute five-second midpoint movement is **0.914 bps**; in the deepest quintile it is **0.593 bps**. That is about **54.1% larger** in the thinnest group. But the thin-depth group also has larger average absolute signed trade flow (96.5 contracts versus 53.5), so the current comparison does not isolate the independent causal effect of depth.
 
-The observed flow relationship decays with horizon. The logged correlation falls from **0.0571 at one second** to **0.0205 at 60 seconds**. The one-second result is the cleanest statistic because it uses the exact one-second future-observation filter. Longer-horizon correlation and decile summaries in the original output were not independently filtered for each horizon; they are suggestive, not final estimates.
+The corrected run applies a separate exact-future-second validity condition at every horizon. Flow/return correlations are **+0.05710 (1s), +0.05205 (5s), +0.04298 (10s), +0.02828 (30s), and +0.02070 (60s)**. These are now the final descriptive estimates for this analysis pass; the earlier longer-horizon values were provisional and are superseded.
 
 The evidence therefore supports five conclusions:
 
@@ -35,17 +35,17 @@ The monthly archive ends at the Asia/Shanghai monthly boundary, not at 2026-11-0
 
 The book audit streamed all 31 daily 50-level files: **218,720,933 rows**, zero malformed timestamp rows, and no audit errors. It found 30 out-of-order exchange-timestamp transitions, zero equal-adjacent exchange timestamps, 12 positive gaps over one second, three over five seconds, none over 60 seconds, and a maximum positive gap of 8.3 seconds. The sampled median difference between local timeMs and exchange exchTimeMs was 23–28 ms across days. Exchange timestamps were used for alignment.
 
-The analysis joined trades and per-second book features for **2,258,401 trade-active seconds**, containing **71,371,878** trades. This is a subset of audited trade rows because the analysis uses eligible buy/sell events that can be aggregated and joined to book seconds. It is not the same as the complete coverage-audit row count.
+The analysis joined trades and per-second book features for **2,258,408 trade-active seconds**, containing **71,378,952** trades. This is a subset of audited trade rows because the analysis uses eligible buy/sell events that can be aggregated and joined to book seconds. It is not the same as the complete coverage-audit row count.
 
 ## 3. What does aggressive buying and selling do?
 
 For each second, the analysis aggregates buy-side contracts and sell-side contracts. Signed flow is buy contracts minus sell contracts. Flow imbalance is signed contracts divided by total contracts. A value near +1 means the second's observed volume was almost entirely buyer-initiated; a value near -1 means it was almost entirely seller-initiated.
 
-Across the joined sample, the analysis recorded approximately **104.63 million buy contracts** and **107.56 million sell contracts**. The net balance is seller-heavy by approximately 2.93 million contracts, or about **1.38% of gross contracts**. The full coverage audit independently counted 35,529,473 buy trades and 35,885,833 sell trades, with archived contract sizes of 104.70 million and 107.62 million respectively. These totals differ slightly because the coverage audit counts every in-window row while the joined analysis applies its own aggregation and join eligibility.
+Across the joined sample, the analysis recorded approximately **104.64 million buy contracts** and **107.57 million sell contracts**. The net balance is seller-heavy by approximately 2.93 million contracts, or about **1.38% of gross contracts**. The full coverage audit independently counted 35,529,473 buy trades and 35,885,833 sell trades, with archived contract sizes of 104.70 million and 107.62 million respectively. These totals differ slightly because the coverage audit counts every in-window row while the joined analysis applies its own aggregation and join eligibility.
 
 The central directional statistic is the correlation between flow imbalance and the next one-second midpoint return: **+0.0571**. Its positive sign means more buyer-dominated seconds tend, on average, to precede positive midpoint changes, while more seller-dominated seconds tend to precede negative changes. The coefficient is not large. It does not mean price moves 5.71%, nor that 5.71% of trades move price. It describes a weak positive linear association across the joined sample.
 
-A decile example makes the direction concrete. In the most sell-heavy flow decile, the mean next-one-second midpoint return was **−0.02359 bps**. In the most buy-heavy decile, it was **+0.02332 bps**. The spread between those group means was **0.04690 bps**. These are averages, not guaranteed outcomes for any individual trade or signal.
+A decile example makes the direction concrete. In the most sell-heavy flow decile, the mean next-one-second midpoint return was **−0.02896 bps**. In the most buy-heavy decile, it was **+0.02264 bps**. The spread between those group means was **0.05160 bps**. These are averages, not guaranteed outcomes for any individual trade or signal.
 
 The decile distribution is highly polarized: the lowest and highest deciles have mean flow imbalance exactly −1 and +1. This indicates many seconds in which all observed contracts were on one taker side. Decile rank is therefore not ten equally spaced levels of buying pressure. A useful model must retain both signed imbalance and absolute contract volume/trade intensity.
 
@@ -53,28 +53,34 @@ The decile distribution is highly polarized: the lowest and highest deciles have
 
 ## 4. Full flow-decile evidence
 
+![Corrected one-second flow-decile forward returns](figures/flow-decile-next-1s.svg)
+
 The table reproduces the measured decile averages. Each decile contains approximately 225,840 trade-active seconds. The one-second forward return is the most defensible comparison because decile membership was constructed on rows with valid one-second future observations.
 
-| Flow decile | Mean imbalance | Mean next 1s return (bps) | Mean absolute 1s move (bps) | Mean spread (bps) |
-|---:|---:|---:|---:|---:|
-| 1 — sell-heavy | −1.0000 | −0.02359 | 0.09163 | 0.01207 |
-| 2 | −1.0000 | −0.02732 | 0.11041 | 0.01216 |
-| 3 | −0.9908 | −0.04650 | 0.16551 | 0.01226 |
-| 4 | −0.8464 | −0.04015 | 0.25057 | 0.01224 |
-| 5 | −0.3328 | −0.01900 | 0.29358 | 0.01219 |
-| 6 | +0.4115 | +0.01541 | 0.30170 | 0.01221 |
-| 7 | +0.8760 | +0.04162 | 0.25697 | 0.01226 |
-| 8 | +0.9941 | +0.04327 | 0.15876 | 0.01216 |
-| 9 | +1.0000 | +0.02940 | 0.12533 | 0.01214 |
-| 10 — buy-heavy | +1.0000 | +0.02332 | 0.10353 | 0.01226 |
+| Flow decile | Mean imbalance | Mean next 1s return (bps) | Mean next 5s return (bps) | Mean next 10s return (bps) | Mean next 30s return (bps) | Mean next 60s return (bps) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 — sell-heavy | −1.0000 | −0.02896 | −0.07164 | −0.09306 | −0.11608 | −0.11767 |
+| 2 | −1.0000 | −0.02120 | −0.05241 | −0.06750 | −0.08922 | −0.10562 |
+| 3 | −0.9908 | −0.04725 | −0.10293 | −0.12293 | −0.14075 | −0.13974 |
+| 4 | −0.8464 | −0.04015 | −0.08369 | −0.09740 | −0.10859 | −0.12536 |
+| 5 | −0.3328 | −0.01900 | −0.03478 | −0.03417 | −0.04853 | −0.04502 |
+| 6 | +0.4115 | +0.01541 | +0.02936 | +0.03048 | +0.02304 | −0.00577 |
+| 7 | +0.8760 | +0.04164 | +0.08344 | +0.09247 | +0.10017 | +0.08862 |
+| 8 | +0.9941 | +0.04786 | +0.09817 | +0.11170 | +0.12070 | +0.12715 |
+| 9 | +1.0000 | +0.02547 | +0.05996 | +0.07529 | +0.09003 | +0.09979 |
+| 10 — buy-heavy | +1.0000 | +0.02264 | +0.05578 | +0.07060 | +0.08621 | +0.09110 |
 
 The pattern is not perfectly monotonic. The most negative mean return occurs in decile 3, not decile 1; the most positive occurs in decile 8, not decile 10. This rejects the simplistic interpretation that the more extreme the imbalance, the larger the next move. Intermediate high-imbalance groups show stronger mean directional movement than the extreme groups, while extreme groups show smaller average absolute one-second moves. One plausible explanation is that extreme bins contain many one-sided but low-volume seconds; this requires direct testing rather than assumption.
 
-The 5s/10s/30s/60s decile columns emitted by the original query are not included as definitive evidence: the query filtered rows for valid one-second outcomes, not separately for each longer horizon. The longer-horizon decile averages must be recalculated with horizon-specific validity.
+Every forward-return column in the corrected table uses its own horizon-specific validity flag. Valid observations are 2,258,401 at 1s; 2,258,370 at 5s; 2,258,332 at 10s; 2,258,181 at 30s; and 2,257,946 at 60s. Decile membership is based on the full trade-active sample, while each reported forward-return mean uses only observations valid at that horizon.
 
 Average spread across deciles is tightly clustered around 0.0121–0.0123 bps. Within this joined sample, directional differences are not accompanied by a large difference in average quoted spread. This is descriptive, not a regression controlling simultaneously for spread, volatility, depth, and trade intensity.
 
 ## 5. How much does available liquidity matter?
+
+![Opposing displayed depth and five-second movement](figures/opposing-depth-5s-move.svg)
+
+![Depth contrast within absolute-flow-size quintiles](figures/depth-within-flow-size.svg)
 
 The order book provides displayed bid and ask quantities at 50 levels. The analysis computes depth at the top 1, 5, 10, 20, and 50 levels. For a buyer-initiated second, the opposing side is the ask book; for a seller-initiated second, the opposing side is the bid book. Trade-active seconds are sorted into five groups by opposing top-five depth.
 
@@ -109,15 +115,15 @@ The current analysis uses the latest complete 50-level book row within each seco
 
 The logged flow/forward-return correlations are:
 
-| Forward horizon | Logged correlation |
+| Forward horizon | Corrected correlation |
 |---:|---:|
-| 1 second | +0.0571 |
-| 5 seconds | +0.0520 |
-| 10 seconds | +0.0429 |
-| 30 seconds | +0.0281 |
-| 60 seconds | +0.0205 |
+| 1 second | +0.05710 |
+| 5 seconds | +0.05205 |
+| 10 seconds | +0.04298 |
+| 30 seconds | +0.02828 |
+| 60 seconds | +0.02070 |
 
-The direction remains positive, but magnitude declines with horizon. The one-second value uses the exact one-second validity condition. Longer-horizon summary values filter the sample on valid one-second outcomes rather than applying each horizon's own validity flag. They are provisional and must be recalculated before formal use.
+The direction remains positive, but magnitude declines with horizon. Each value above now uses the matching exact-horizon validity condition, so the earlier validity mismatch is corrected.
 
 The shape is consistent with a short-lived flow association: the immediate response contains more directional information than the price change further into the future. It does **not** show that the market necessarily reverses after one minute. A declining positive correlation is not a negative return or proof of reversal; it only means the linear association weakens.
 
@@ -147,7 +153,7 @@ October is one month and one instrument. A pattern may be regime-specific. Freez
 
 ## 10. Final answer and exact next tests
 
-For OKX BTC-USDT-SWAP in the covered part of October 2026, short-horizon price changes are associated with aggressive taker flow and the displayed liquidity available to absorb it. Buy-dominated seconds are followed by small positive midpoint changes on average; sell-dominated seconds by small negative changes. The one-second flow/return correlation is +0.0571, and the most buy-heavy versus most sell-heavy deciles differ by about 0.04690 bps in mean next-one-second return.
+For OKX BTC-USDT-SWAP in the covered part of October 2026, short-horizon price changes are associated with aggressive taker flow and the displayed liquidity available to absorb it. Buy-dominated seconds are followed by small positive midpoint changes on average; sell-dominated seconds by small negative changes. The one-second flow/return correlation is +0.05710, and the most buy-heavy versus most sell-heavy deciles differ by about 0.05160 bps in mean next-one-second return.
 
 The size of the immediate move is also related to opposing displayed depth. The thinnest-depth quintile has a 0.914 bps mean absolute five-second move, compared with 0.593 bps in the deepest quintile. But that thin-depth group also has materially larger flow, so we cannot attribute the full difference to depth itself. The flow relationship appears to fade with horizon, but longer-horizon estimates need corrected per-horizon filtering.
 
@@ -165,12 +171,27 @@ Do not build a strategy that buys whenever flow imbalance is positive or sells w
 6. **Validate out of sample:** freeze the specification and test it on a later complete period.
 7. **Test execution:** simulate realistic latency, marketable order size, depth walking, fees, and funding before calling any effect tradable.
 
-No new October collection is needed for these targeted analyses. The archive is retained; the next work is additional analysis of collected data, with every claim tied to a reproducible output.
+No new October collection is needed. The corrected analysis is reproducible from the retained archive and is recorded in workflow run [49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610). The remaining limitations below are substantive boundaries of what this first descriptive pass can establish, not missing reruns.
 
 ## Reproducibility and source runs
 
 - Schema audit: [GitHub Actions run 49088880193](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880193)
 - Full streaming coverage audit: [GitHub Actions run 49079723807](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49079723807)
-- Initial price-formation analysis: [GitHub Actions run 49088880190](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880190)
+- Initial price-formation analysis: [GitHub Actions run 49088880190](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880190)\n- Corrected exact-horizon and flow-size-stratified analysis: [GitHub Actions run 49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610)
 - Raw archive: [Hugging Face dataset ndeda/btc-okx-market-data](https://huggingface.co/datasets/ndeda/btc-okx-market-data)
 - OKX API reference: [OKX API documentation](https://www.okx.com/docs-v5/en/)
+
+
+## 11. Corrected analysis pass: exact horizons, flow-size stratification, and daily stability
+
+The first version of this report contained a horizon-alignment defect: several 5–60 second outcomes were summarized using the one-second validity filter. That is now corrected in analysis run [49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610). The code computes a separate validity flag for each horizon and uses it consistently for correlations, absolute forward moves, and decile averages. The corrected joined sample contains 2,258,408 trade-active seconds and 71,378,952 trades. Exact-horizon valid counts are 2,258,401 (1s), 2,258,370 (5s), 2,258,332 (10s), 2,258,181 (30s), and 2,257,946 (60s). The seven invalid 1-second rows and 462 invalid 60-second rows are excluded only from the corresponding horizon calculations.
+
+The corrected correlations are +0.05710, +0.05205, +0.04298, +0.02828, and +0.02070 for 1, 5, 10, 30, and 60 seconds respectively. This supports a weak positive short-horizon association that attenuates over time. It does not imply a reversal: all five full-sample coefficients remain positive. The 60-second relationship is weaker, not negative.
+
+The corrected decile table above now reports all five horizons. It shows a directional ordering between sell-dominated and buy-dominated seconds, but not a perfectly monotonic gradient. The most negative mean outcomes occur in decile 3, while the strongest positive mean outcomes occur in decile 8. The extreme deciles (1, 2, 9, 10) have imbalance values at or near exactly −1 or +1, meaning many seconds have trades on only one taker side. An extreme imbalance can therefore represent a small amount of one-sided activity, not necessarily a large aggressive order. A practical predictor must combine imbalance with absolute contract flow and trade intensity.
+
+The corrected run also compared opposing depth within five absolute-flow-size buckets. In each bucket, the thinnest opposing-depth quintile had a larger mean absolute 5-second move than the deepest opposing-depth quintile: flow-size Q1, 0.494 versus 0.350 bps; Q2, 0.655 versus 0.479 bps; Q3, 0.807 versus 0.583 bps; Q4, 0.978 versus 0.732 bps; Q5, 1.287 versus 1.037 bps. This is materially stronger descriptive evidence than the unconditioned comparison because flow magnitudes are broadly comparable within each bucket. It is still not a causal estimate: the buckets are broad, the within-bucket flow means are not identical, and volatility, spread, time-of-day, book age, and quote dynamics are not jointly controlled. The defensible statement is that lower displayed opposing depth remains associated with larger short-horizon moves after coarse stratification by absolute flow size.
+
+Daily stability was checked by calculating the 1-second flow/return correlation separately for each UTC day. All 31 daily correlations are positive. Their unweighted mean is 0.06000. October 31 is only partially covered by the trade archive (the final eight UTC hours are absent), so its daily estimate is based on a shorter sample than the other dates. A 10,000-resample bootstrap over the 31 daily estimates gives a 95% percentile interval of [0.05645, 0.06342]. This interval describes variation across UTC-day estimates; it is not an event-level confidence interval and does not remove within-day serial dependence. Daily correlations range from 0.03770 to 0.07736, indicating the sign is not being driven by a single day, while the strength varies by day.
+
+The corrected output therefore strengthens the descriptive answer in three ways: it repairs horizon-specific sample selection, shows the depth relationship within coarse flow-size strata, and checks whether the one-second association appears across individual days. It does not close the event-time sequencing, quote-versus-trade decomposition, multivariate confounder control, or out-of-sample validation gaps. Those are real research limitations, not reasons to repeat the same October pipeline.

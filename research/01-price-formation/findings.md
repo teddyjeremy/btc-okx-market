@@ -68,12 +68,12 @@ Analysis workflow: [run 49088880190](https://github.com/teddyjeremy/btc-okx-mark
 
 ### 1. Aggressive flow and immediate direction
 
-Across 2,258,401 joined trade-active seconds:
+Across 2,258,408 joined trade-active seconds:
 
-- Correlation between one-second taker-flow imbalance and the next one-second mid-price return: **+0.0571**.
-- Mean forward one-second return in the most sell-heavy flow decile: **−0.0236 bps**.
-- Mean forward one-second return in the most buy-heavy flow decile: **+0.0233 bps**.
-- Difference between those extreme decile means: approximately **0.0469 bps**.
+- Correlation between one-second taker-flow imbalance and the next one-second mid-price return: **+0.05710**.
+- Mean forward one-second return in the most sell-heavy flow decile: **−0.02896 bps**.
+- Mean forward one-second return in the most buy-heavy flow decile: **+0.02264 bps**.
+- Difference between those extreme decile means: approximately **0.05160 bps**.
 
 The decile pattern broadly changes from negative returns in sell-heavy seconds to positive returns in buy-heavy seconds. However, the most extreme deciles have mean flow imbalance exactly −1 or +1, indicating many one-sided trade seconds; the deciles are not evenly spaced in flow intensity.
 
@@ -83,13 +83,13 @@ The decile pattern broadly changes from negative returns in sell-heavy seconds t
 
 The logged correlations between flow imbalance and forward mid returns were:
 
-| Horizon | Correlation |
+| Horizon | Corrected correlation |
 |---|---:|
-| 1 second | +0.0571 |
-| 5 seconds | +0.0520 |
-| 10 seconds | +0.0429 |
-| 30 seconds | +0.0281 |
-| 60 seconds | +0.0205 |
+| 1 second | +0.05710 |
+| 5 seconds | +0.05205 |
+| 10 seconds | +0.04298 |
+| 30 seconds | +0.02828 |
+| 60 seconds | +0.02070 |
 
 The reported longer-horizon figures have the per-horizon validity caveat described above. Their direction and decay are suggestive, but they need a corrected per-horizon calculation before being treated as confirmed estimates.
 
@@ -145,3 +145,19 @@ These are targeted validation improvements, not reasons to recollect October dat
 - [Price-formation analysis](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49088880190)
 - [Hugging Face October archive](https://huggingface.co/datasets/ndeda/btc-okx-market-data)
 - [OKX API documentation](https://www.okx.com/docs-v5/en/)
+
+
+## Corrected Q1.1 pass — run 49111270610
+
+The earlier 5–60 second figures were provisional because they reused the one-second validity filter. Run [49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610) corrected this. Exact-horizon flow/forward-midpoint correlations are 1s **+0.05710**, 5s **+0.05205**, 10s **+0.04298**, 30s **+0.02828**, and 60s **+0.02070**. Valid sample counts are 2,258,401; 2,258,370; 2,258,332; 2,258,181; and 2,257,946 respectively. The association weakens with horizon but remains positive through 60 seconds.
+
+The corrected flow-decile results preserve the broad directional pattern, but they are not monotonic: decile 3 has the most negative mean returns and decile 8 the most positive. The extreme deciles contain many one-sided seconds, so imbalance must be read together with absolute flow and trade intensity.
+
+A flow-size-stratified depth comparison was added. Within every absolute-flow quintile, the thinnest opposing-depth quintile has a larger average absolute 5-second move than the deepest: Q1 0.494 vs 0.350 bps; Q2 0.655 vs 0.479; Q3 0.807 vs 0.583; Q4 0.978 vs 0.732; Q5 1.287 vs 1.037. This supports a persistent conditional association between thin displayed depth and larger short-horizon moves, but it is not causal identification or a fully controlled regression.
+
+Across 31 UTC days, all daily 1-second flow/return correlations are positive. The mean daily correlation is 0.06000; a bootstrap resampling the 31 daily estimates gives a 95% percentile interval [0.05645, 0.06342]. This is a day-level stability interval, not an event-level IID confidence interval.
+
+**Updated conclusion:** Q1.1 now has a corrected and substantially stronger descriptive answer. Aggressive taker flow is weakly associated with immediate midpoint direction; the relationship attenuates over 60 seconds. Lower opposing displayed depth is associated with larger moves even within coarse flow-size buckets. It remains unproven that flow or depth independently causes the movement, that quote revisions are secondary, or that the effect is tradable after costs. No new collection is required for this conclusion.
+
+
+October 31 is a partial UTC date in the trade archive because the final eight UTC hours are missing. Its daily correlation is included in the 31-day stability summary but is based on fewer observations than the other dates.

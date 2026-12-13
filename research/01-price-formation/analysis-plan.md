@@ -132,3 +132,8 @@ Sub-question 1.1 is complete only when:
 - all output artifacts and the findings report are saved and linked from the repository.
 
 Until then, no claim about which variable actually drives October BTC price movement is confirmed.
+
+
+## Q1.1 corrected-run status
+
+The October descriptive pass has been executed and corrected in [run 49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610). Exact-horizon filtering, decile forward returns, within-flow-size depth stratification, daily stability estimates, and the corresponding machine-readable outputs/charts were generated. This closes the computational work specified for the first descriptive pass. It does not satisfy stronger causal-identification or trading-readiness criteria: event-time book reconstruction, quote/trade decomposition, multivariate controls, execution simulation, and chronological out-of-sample validation remain distinct questions. These should not be conflated with rerunning the same descriptive analysis.
