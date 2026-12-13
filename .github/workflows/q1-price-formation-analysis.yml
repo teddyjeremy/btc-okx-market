@@ -1,0 +1,45 @@
+name: BTC futures Q1.1 price-formation analysis
+
+on:
+  pull_request:
+    paths:
+      - "scripts/analyze_q1_price_formation.py"
+      - ".github/workflows/q1-price-formation-analysis.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-q1-price-formation-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "matplotlib>=3.9.0"
+
+      - name: Stream October 50-level book and trade archives; calculate Q1.1 metrics
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_q1_price_formation.py
+
+      - name: Upload reproducible Q1.1 outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-q1-price-formation-${{ github.run_id }}
+          path: research-output/q1-price-formation/
+          if-no-files-found: warn
+          retention-days: 30
