@@ -221,7 +221,7 @@ def build_join_and_stats() -> dict:
         FROM read_parquet('{str(joined)}')
         WHERE valid_fwd_1s=1 AND flow_imbalance IS NOT NULL
       )
-      SELECT flow_decile, COUNT(*) seconds, AVG(flow_imbalance) mean_flow_imbalance,
+      SELECT flow_decile, COUNT(*) AS sample_seconds, AVG(flow_imbalance) mean_flow_imbalance,
         AVG(fwd_1s_bps) mean_fwd_1s_bps, AVG(fwd_5s_bps) mean_fwd_5s_bps,
         AVG(fwd_10s_bps) mean_fwd_10s_bps, AVG(fwd_30s_bps) mean_fwd_30s_bps,
         AVG(fwd_60s_bps) mean_fwd_60s_bps,
