@@ -9,7 +9,7 @@
 
 ## 1. Executive answer: what actually moves the perpetual price?
 
-The October sample supports a market-mechanics explanation, not a one-indicator explanation. The strongest directly measured directional relationship is between **aggressive taker flow** and the next short-horizon change in the order-book midpoint. When a second's executed contracts are predominantly buyer-initiated, the next one-second midpoint return is positive on average; when predominantly seller-initiated, it is negative on average. The relationship is measurable but small: the correlation between signed taker-flow imbalance and the next one-second midpoint return is **+0.0571**.
+The October sample supports a market-mechanics explanation, not a one-indicator explanation. The strongest directly measured directional relationship is between **aggressive taker flow** and the next short-horizon change in the order-book midpoint. When a second's executed contracts are predominantly buyer-initiated, the next one-second midpoint return is positive on average; when predominantly seller-initiated, it is negative on average. The relationship is measurable but small: the correlation between signed taker-flow imbalance and the next one-second midpoint return is **+0.05710**.
 
 The data also show that the size of a short-horizon move is associated with liquidity displayed on the side that would have to absorb the aggressive flow. In the thinnest opposing-depth quintile, mean absolute five-second midpoint movement is **0.914 bps**; in the deepest quintile it is **0.593 bps**. That is about **54.1% larger** in the thinnest group. But the thin-depth group also has larger average absolute signed trade flow (96.5 contracts versus 53.5), so the current comparison does not isolate the independent causal effect of depth.
 
@@ -109,13 +109,13 @@ The current analysis uses the latest complete 50-level book row within each seco
 
 The logged flow/forward-return correlations are:
 
-| Forward horizon | Logged correlation |
+| Forward horizon | Corrected correlation |
 |---:|---:|
-| 1 second | +0.0571 |
-| 5 seconds | +0.0520 |
-| 10 seconds | +0.0429 |
-| 30 seconds | +0.0281 |
-| 60 seconds | +0.0205 |
+| 1 second | +0.05710 |
+| 5 seconds | +0.05205 |
+| 10 seconds | +0.04298 |
+| 30 seconds | +0.02828 |
+| 60 seconds | +0.02070 |
 
 The direction remains positive, but magnitude declines with horizon. Each value above now uses the matching exact-horizon validity condition, so the earlier validity mismatch is corrected.
 
@@ -147,7 +147,7 @@ October is one month and one instrument. A pattern may be regime-specific. Freez
 
 ## 10. Final answer and exact next tests
 
-For OKX BTC-USDT-SWAP in the covered part of October 2026, short-horizon price changes are associated with aggressive taker flow and the displayed liquidity available to absorb it. Buy-dominated seconds are followed by small positive midpoint changes on average; sell-dominated seconds by small negative changes. The one-second flow/return correlation is +0.0571, and the most buy-heavy versus most sell-heavy deciles differ by about 0.05160 bps in mean next-one-second return.
+For OKX BTC-USDT-SWAP in the covered part of October 2026, short-horizon price changes are associated with aggressive taker flow and the displayed liquidity available to absorb it. Buy-dominated seconds are followed by small positive midpoint changes on average; sell-dominated seconds by small negative changes. The one-second flow/return correlation is +0.05710, and the most buy-heavy versus most sell-heavy deciles differ by about 0.05160 bps in mean next-one-second return.
 
 The size of the immediate move is also related to opposing displayed depth. The thinnest-depth quintile has a 0.914 bps mean absolute five-second move, compared with 0.593 bps in the deepest quintile. But that thin-depth group also has materially larger flow, so we cannot attribute the full difference to depth itself. The flow relationship appears to fade with horizon, but longer-horizon estimates need corrected per-horizon filtering.
 
