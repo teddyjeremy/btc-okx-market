@@ -1,0 +1,46 @@
+name: BTC futures Q1 full-month coverage audit
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_q1_coverage.py"
+      - ".github/workflows/q1-coverage-audit.yml"
+      - "research/01-price-formation/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-q1-coverage-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install data access dependency
+        run: pip install "huggingface_hub>=0.27.0"
+
+      - name: Stream full October trades and 50-level book coverage
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/audit_q1_coverage.py
+
+      - name: Upload coverage audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-q1-coverage-audit-${{ github.run_id }}
+          path: research-output/q1-coverage-audit.json
+          if-no-files-found: warn
+          retention-days: 30
