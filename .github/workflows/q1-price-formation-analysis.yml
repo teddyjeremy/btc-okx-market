@@ -1,6 +1,10 @@
 name: BTC futures Q1.1 price-formation analysis
 
 on:
+  pull_request:
+    paths:
+      - "scripts/analyze_q1_price_formation.py"
+      - ".github/workflows/q1-price-formation-analysis.yml"
   workflow_dispatch:
 
 permissions:
