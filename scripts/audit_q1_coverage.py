@@ -124,6 +124,7 @@ def audit_one_book_day(day: int):
         offset_max = None
         offset_sample = []
         minute_bins = set()
+        min_exch = max_exch = None
         with gzip.open(archive_path, "rt", encoding="utf-8-sig", errors="replace", newline="") as stream:
             reader = csv.DictReader(stream)
             fields = set(reader.fieldnames or [])
@@ -141,6 +142,8 @@ def audit_one_book_day(day: int):
                     first_time, first_exch = t, e
                 last_time, last_exch = t, e
                 minute_bins.add((e - START_MS) // 60000)
+                min_exch = e if min_exch is None else min(min_exch, e)
+                max_exch = e if max_exch is None else max(max_exch, e)
                 offset = t - e
                 offset_min = offset if offset_min is None else min(offset_min, offset)
                 offset_max = offset if offset_max is None else max(offset_max, offset)
@@ -169,6 +172,7 @@ def audit_one_book_day(day: int):
             "rows": count, "malformed_timestamp_rows": bad_rows,
             "first_timeMs": first_time, "last_timeMs": last_time,
             "first_exchTimeMs": first_exch, "last_exchTimeMs": last_exch,
+            "min_exchTimeMs": min_exch, "max_exchTimeMs": max_exch,
             "first_exchTime_utc": datetime.fromtimestamp(first_exch / 1000, timezone.utc).isoformat() if first_exch else None,
             "last_exchTime_utc": datetime.fromtimestamp(last_exch / 1000, timezone.utc).isoformat() if last_exch else None,
             "timeMs_out_of_order_transitions": out_of_order_time,
@@ -185,6 +189,7 @@ def audit_one_book_day(day: int):
                 "sample_size": len(offset_sample),
             },
             "exchange_timestamp_minutes_with_records": len(minute_bins),
+            "exchange_timestamp_minutes_without_records": 1440 - len(minute_bins),
         })
         return result
     finally:
