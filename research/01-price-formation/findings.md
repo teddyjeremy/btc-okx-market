@@ -59,6 +59,13 @@ The corrected schema-audit workflow succeeded: [run 49078568081](https://github.
 4. A successful sample parse is not a full-month coverage audit. All 31 daily files and the complete October trade interval still need streaming checks for row counts, first/last UTC times, timestamp ordering, duplicates, malformed records, and gaps.
 5. No aggressor-flow relationship, price-impact coefficient, liquidity effect, or reversal behaviour is reported as an empirical finding yet.
 
+
+## Trade-side interpretation — official OKX definition
+
+The historical trade CSV's `side` field uses the same taker-side convention documented by OKX: `buy` and `sell` identify the aggressor/taker direction. Therefore, signed aggressive flow can be calculated directly as buy-side size minus sell-side size (and separately as buy notional minus sell notional). This is not an inference from price movement. See [OKX API documentation — trade response parameters](https://www.okx.com/docs-v5/en/).
+
+Important unit control: the archived `size` for a SWAP is in contracts, not automatically BTC. Preserve contract counts as the raw measure and convert to BTC only after verifying the instrument's contract value for the historical instrument specification. Keep signed contract flow and signed quote notional as separate measures.
+
 ## Empirical conclusions
 
 **None yet.** We have validated the on-disk schema and identified the exact time-boundary issue. We have not yet calculated what drove BTC's October price movements.
