@@ -61,4 +61,4 @@ Investigations are performed one at a time. Each question must be completed befo
 
 ## Current status
 
-Question 1 is active. The first sub-question is **1.1 — What drives BTC perpetual price movements?** Its analysis specification is in [01-price-formation/analysis-plan.md](01-price-formation/analysis-plan.md). No empirical price-formation result is marked confirmed until the raw trade and order-book archives have been parsed and joined.
+Question 1.1 has a completed descriptive evidence report based on the October archive. Read the [deep-dive report](01-price-formation/question-1.1-deep-dive.md), alongside the [analysis plan](01-price-formation/analysis-plan.md) and [findings summary](01-price-formation/findings.md). The measured result is an association between taker-flow imbalance and immediate midpoint response, with opposing displayed depth associated with the size of short-horizon moves. Quote-driven effects, flow-size-controlled impact, persistence/reversal, statistical uncertainty and out-of-sample validation remain targeted follow-up analyses within Question 1; do not treat the current result as causal or execution-ready.
