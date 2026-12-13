@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import gzip
 import json
 import os
 import shutil
@@ -42,12 +44,22 @@ def process_book_day(day: int) -> None:
     cache = Path(tempfile.mkdtemp(prefix=f"hf-book-{day:02d}-"))
     try:
         path = hf_download(rel, cache)
-        cols = {"exchTimeMs": "BIGINT"}
+        with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as stream:
+            header = next(csv.reader(stream))
+        selected = ["exchTimeMs"]
         for level in range(1, 51):
             for side in ("bid", "ask"):
-                cols[f"{side}_{level}_px"] = "DOUBLE"
-                cols[f"{side}_{level}_qty"] = "DOUBLE"
-        col_sql = "{" + ", ".join("'" + k.replace("'", "''") + "': '" + v + "'" for k, v in cols.items()) + "}"
+                selected.extend([f"{side}_{level}_px", f"{side}_{level}_qty"])
+        all_cols = {}
+        for name in header:
+            if name in ("timeMs", "exchTimeMs"):
+                all_cols[name] = "BIGINT"
+            elif name.endswith("_px") or name.endswith("_qty"):
+                all_cols[name] = "DOUBLE"
+            else:
+                all_cols[name] = "VARCHAR"
+        col_sql = "{" + ", ".join("'" + k.replace("'", "''") + "': '" + v + "'" for k, v in all_cols.items()) + "}"
+        include_sql = "[" + ", ".join("'" + x + "'" for x in selected) + "]"
         expressions = [
             "exchTimeMs",
             "CAST(FLOOR(exchTimeMs / 1000.0) AS BIGINT) AS sec",
@@ -67,7 +79,7 @@ def process_book_day(day: int) -> None:
               WITH src AS (
                 SELECT {feature_sql}
                 FROM read_csv('{str(path).replace("'", "''")}',
-                    header=true, auto_detect=false, columns={col_sql},
+                    header=true, auto_detect=false, columns={col_sql}, include_columns={include_sql},
                     delim=',', quote='"', escape='"', nullstr='')
               ),
               per_second AS (
@@ -118,7 +130,8 @@ def process_trades() -> None:
               SUM(CASE WHEN lower(side)='sell' THEN 1 ELSE 0 END)::BIGINT AS sell_trade_count
             FROM read_csv('{str(extracted.resolve())}',
               header=true, auto_detect=false,
-              columns={{'side':'VARCHAR','price':'DOUBLE','size':'DOUBLE','created_time':'BIGINT'}},
+              columns={{'instrument_name':'VARCHAR','trade_id':'VARCHAR','side':'VARCHAR','price':'DOUBLE','size':'DOUBLE','created_time':'BIGINT','source':'VARCHAR'}},
+              include_columns=['side','price','size','created_time'],
               delim=',', quote='"', escape='"', nullstr='')
             WHERE CAST(created_time AS BIGINT) >= {START_MS}
               AND CAST(created_time AS BIGINT) < {END_MS}
