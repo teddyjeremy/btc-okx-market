@@ -239,7 +239,7 @@ def build_join_and_stats() -> dict:
         FROM read_parquet('{str(joined)}')
         WHERE valid_fwd_5s=1 AND signed_contracts<>0
       )
-      SELECT opposing_depth_quintile, COUNT(*) seconds,
+      SELECT opposing_depth_quintile, COUNT(*) AS sample_seconds,
         AVG(ABS(signed_contracts)) mean_abs_signed_contracts,
         AVG(CASE WHEN signed_contracts>0 THEN ask_depth_5 ELSE bid_depth_5 END) mean_opposing_depth_5,
         AVG(SIGN(signed_contracts)*fwd_5s_bps) mean_signed_5s_response_bps,
