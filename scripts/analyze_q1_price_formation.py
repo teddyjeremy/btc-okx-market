@@ -351,9 +351,9 @@ def main() -> None:
       "liquidity_conditioned_impact":result["liquidity_conditioned_impact"]
     },indent=2,default=str),flush=True)
     print("DEPTH_WITHIN_FLOW_SIZE", flush=True)
-    print(depth_by_flow.to_string(index=False), flush=True)
+    print(pd.read_csv(ROOT / "depth_conditioned_within_flow_size.csv").to_string(index=False), flush=True)
     print("DAILY_FLOW_STABILITY", flush=True)
-    print(daily.to_string(index=False), flush=True)
+    print(pd.read_csv(ROOT / "daily_flow_stability.csv").to_string(index=False), flush=True)
     interval_path = ROOT / "daily_flow_stability_interval.json"
     if interval_path.exists():
       print("DAILY_FLOW_STABILITY_INTERVAL", flush=True)
