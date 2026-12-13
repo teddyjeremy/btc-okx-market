@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import csv
 import gzip
+import io
 import json
 import re
+import tarfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,19 +17,19 @@ OUT = Path("research-output/archive-schema-audit.json")
 FILES = {
     "trades": "raw/okx/trades/2026/10/BTC-USDT-SWAP-trades-2026-10.zip",
     "orderbook_50_2026-10-01": "raw/okx/orderbook_50/2026/10/BTC-USDT-SWAP.OK-2026-10-01.csv.gz",
-    "orderbook_400_2026-10-01": "raw/okx/orderbook_400/2026/10/BTC-USDT-SWAP.OK-2026-10-01.csv.gz",
-    "orderbook_5000_2026-10-01": "raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP.OK-2026-10-01.csv.gz",
+    "orderbook_400_2026-10-01": "raw/okx/orderbook_400/2026/10/BTC-USDT-SWAP-L2orderbook-400lv-2026-10-01.tar.gz",
+    "orderbook_5000_2026-10-01": "raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-2026-10-01.tar.gz",
 }
 MAX_ROWS = 12
 
 
 def sample_csv(stream):
     reader = csv.reader(stream)
-    rows = []
     try:
         header = next(reader)
     except StopIteration:
         return [], []
+    rows = []
     for row in reader:
         rows.append(row)
         if len(rows) >= MAX_ROWS:
@@ -35,20 +37,24 @@ def sample_csv(stream):
     return header, rows
 
 
+def inspect_member(raw, name):
+    source = gzip.GzipFile(fileobj=raw) if name.lower().endswith(".gz") else raw
+    text = io.TextIOWrapper(source, encoding="utf-8-sig", errors="replace", newline="")
+    return sample_csv(text)
+
+
 def inspect_zip(path: Path):
     result = {"container": "zip", "members": []}
     with zipfile.ZipFile(path) as archive:
-        bad_member = archive.testzip()
-        result["zip_integrity"] = "ok" if bad_member is None else f"bad member: {bad_member}"
+        bad = archive.testzip()
+        result["container_integrity"] = "ok" if bad is None else f"bad member: {bad}"
         for info in archive.infolist():
             item = {"name": info.filename, "compressed_bytes": info.compress_size,
                     "uncompressed_bytes": info.file_size}
             if not info.is_dir():
                 try:
                     with archive.open(info) as raw:
-                        import io
-                        text = io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace", newline="")
-                        header, rows = sample_csv(text)
+                        header, rows = inspect_member(raw, info.filename)
                     item.update({"header": header, "sample_rows": rows})
                 except Exception as exc:
                     item["sample_error"] = f"{type(exc).__name__}: {exc}"
@@ -56,12 +62,31 @@ def inspect_zip(path: Path):
     return result
 
 
+def inspect_tar_gz(path: Path):
+    result = {"container": "tar.gz", "members": []}
+    with tarfile.open(path, mode="r:gz") as archive:
+        for info in archive:
+            item = {"name": info.name, "uncompressed_bytes": info.size,
+                    "type": str(info.type)}
+            if info.isfile():
+                try:
+                    raw = archive.extractfile(info)
+                    if raw is None:
+                        raise RuntimeError("tar member could not be opened")
+                    with raw:
+                        header, rows = inspect_member(raw, info.name)
+                    item.update({"header": header, "sample_rows": rows})
+                except Exception as exc:
+                    item["sample_error"] = f"{type(exc).__name__}: {exc}"
+            result["members"].append(item)
+    result["member_count"] = len(result["members"])
+    return result
+
+
 def inspect_gzip_csv(path: Path):
-    result = {"container": "gzip"}
     with gzip.open(path, "rt", encoding="utf-8-sig", errors="replace", newline="") as stream:
         header, rows = sample_csv(stream)
-    result.update({"header": header, "sample_rows": rows})
-    return result
+    return {"container": "gzip", "header": header, "sample_rows": rows}
 
 
 def timestamp_candidates(header):
@@ -72,7 +97,7 @@ def main():
     report = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_repo": REPO,
-        "purpose": "Schema reconnaissance only; samples first 12 data rows and does not claim full archive validation or monthly coverage.",
+        "purpose": "Schema reconnaissance only. Samples up to 12 rows per member; does not claim full archive validation or monthly coverage.",
         "files": {},
         "errors": [],
     }
@@ -81,6 +106,8 @@ def main():
             local = Path(hf_hub_download(repo_id=REPO, repo_type="dataset", filename=path_in_repo))
             if path_in_repo.endswith(".zip"):
                 inspected = inspect_zip(local)
+            elif path_in_repo.endswith(".tar.gz"):
+                inspected = inspect_tar_gz(local)
             else:
                 inspected = inspect_gzip_csv(local)
             headers = inspected.get("header", [])
