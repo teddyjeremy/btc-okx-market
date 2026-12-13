@@ -66,7 +66,8 @@ def process_book_day(day):
             FROM filtered GROUP BY sec ORDER BY sec
           ) TO '{out}' (FORMAT PARQUET,COMPRESSION ZSTD)
         """)
-        print(f"BOOK_DAY_DONE day={day} rows={DB.execute(f'SELECT COUNT(*) FROM read_parquet(\\'{out}\\')').fetchone()[0]}",flush=True)
+        rows=DB.execute("SELECT COUNT(*) FROM read_parquet(?)",[str(out)]).fetchone()[0]
+        print(f"BOOK_DAY_DONE day={day} rows={rows}",flush=True)
     finally:
         shutil.rmtree(cache,ignore_errors=True)
 
@@ -170,9 +171,9 @@ def main():
             CASE WHEN sec_p5=sec+5 THEN (LN(mid_p5/mid))*10000.0 END ret_0_5_bps,
             CASE WHEN sec_p5=sec+5 AND sec_p10=sec+10 THEN (LN(mid_p10/mid_p5))*10000.0 END ret_5_10_bps,
             CASE WHEN sec_p1=sec+1 AND sec_p2=sec+2
-              THEN SIGN(signed_flow)*((LN(mid_p2/mid_p1)-LN(mid_p1/mid))*10000.0) END accel_1s_bps,
+              THEN ((LN(mid_p2/mid_p1)-LN(mid_p1/mid))*10000.0) END accel_1s_bps,
             CASE WHEN sec_p5=sec+5 AND sec_p10=sec+10
-              THEN SIGN(signed_flow)*((LN(mid_p10/mid_p5)-LN(mid_p5/mid))*10000.0) END accel_5s_bps
+              THEN ((LN(mid_p10/mid_p5)-LN(mid_p5/mid))*10000.0) END accel_5s_bps
           FROM features
         )
         SELECT *,
