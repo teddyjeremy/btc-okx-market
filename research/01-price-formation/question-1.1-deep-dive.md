@@ -195,3 +195,168 @@ The corrected run also compared opposing depth within five absolute-flow-size bu
 Daily stability was checked by calculating the 1-second flow/return correlation separately for each UTC day. All 31 daily correlations are positive. Their unweighted mean is 0.06000. October 31 is only partially covered by the trade archive (the final eight UTC hours are absent), so its daily estimate is based on a shorter sample than the other dates. A 10,000-resample bootstrap over the 31 daily estimates gives a 95% percentile interval of [0.05645, 0.06342]. This interval describes variation across UTC-day estimates; it is not an event-level confidence interval and does not remove within-day serial dependence. Daily correlations range from 0.03770 to 0.07736, indicating the sign is not being driven by a single day, while the strength varies by day.
 
 The corrected output therefore strengthens the descriptive answer in three ways: it repairs horizon-specific sample selection, shows the depth relationship within coarse flow-size strata, and checks whether the one-second association appears across individual days. It does not close the event-time sequencing, quote-versus-trade decomposition, multivariate confounder control, or out-of-sample validation gaps. Those are real research limitations, not reasons to repeat the same October pipeline.
+
+
+---
+
+# Learning edition: understand perpetual futures price formation from first principles
+
+This section is written as a lesson for someone learning perpetual futures. It explains the market before discussing the statistics. The examples with round prices and small order sizes are **illustrative teaching examples**, not trades taken from the October archive.
+
+## A. What a BTC perpetual contract is
+
+A BTC perpetual swap is a derivative contract whose value is linked to BTC. A trader who goes long benefits from a rise in the contract price; a trader who goes short benefits from a fall. The trader does not need to buy or deliver a bitcoin. The position is managed through the exchange's margin and settlement rules.
+
+A traditional dated future has an expiry. A perpetual contract normally has no scheduled expiry. To help keep it close to the underlying spot reference, the exchange uses periodic funding payments between long and short holders. Funding is a holding-cost mechanism and an incentive for the perpetual to stay near its reference; it is not an instruction that directly sets every order-book tick.
+
+A beginner must distinguish four prices:
+
+- **Last traded price:** the price of the most recent completed transaction.
+- **Best bid:** the highest price currently offered by a buyer.
+- **Best ask:** the lowest price currently offered by a seller.
+- **Midpoint:** the average of best bid and best ask.
+- **Index price:** a reference derived from underlying spot markets.
+- **Mark price:** an exchange-calculated reference commonly used for margin and liquidation calculations.
+
+These prices can differ. A chart showing last price does not necessarily show the exact price used by the exchange to calculate liquidation risk.
+
+### Leverage and funding example
+
+Suppose a trader controls a $10,000 position using $1,000 of initial margin. That is approximately 10x leverage. A 1% favourable move produces about $100 gross profit; a 1% adverse move produces about $100 gross loss, before fees and other adjustments. The contract did not move ten times as far: the position's change is large relative to the margin posted.
+
+If the position's notional value is $20,000 and a funding payment rate is +0.01%, the approximate payment is $20,000 × 0.0001 = $2. Under the usual positive-funding convention, longs pay shorts. Exact payment timing and calculations depend on the exchange's rules. Funding affects the economics of holding a position; aggressive orders and resting liquidity still determine the immediate auction.
+
+## B. The order book is the live auction
+
+The order book is a list of limit orders waiting to trade. A limit buy says, "I will buy at this price or lower." A limit sell says, "I will sell at this price or higher." The highest bid and lowest ask are the top of the book.
+
+Imagine the best bid is $99,990 and the best ask is $100,000.
+
+- Spread = $100,000 − $99,990 = $10.
+- Midpoint = ($99,990 + $100,000) ÷ 2 = $99,995.
+
+A buyer who wants an immediate fill generally pays the ask. A seller who wants an immediate fill generally receives the bid. The midpoint is a useful neutral reference for measuring quote movement, but it is not normally an immediately executable price.
+
+### How a market order walks the book
+
+Assume the sell offers are:
+
+| Ask price | Quantity offered |
+|---:|---:|
+| $100,000 | 2 contracts |
+| $100,010 | 5 contracts |
+| $100,020 | 10 contracts |
+
+A market buy for one contract can fill at $100,000. A market buy for four contracts consumes two at $100,000 and two at $100,010. Its average price is:
+
+\[
+\frac{(2 \times 100{,}000)+(2 \times 100{,}010)}{4}=100{,}005
+\]
+
+The four-contract order pays a worse average price because it consumes the cheapest available offers and then reaches the next level. This is one form of market impact and slippage. The larger the order relative to available depth, the farther it may have to travel through the book.
+
+**Depth** is the quantity waiting at selected price levels. Top-five ask depth is the sum of the quantities at the first five ask levels; top-five bid depth is defined the same way on the buy side. Displayed orders are not guaranteed to stay there. They can be cancelled, changed or replenished.
+
+## C. Maker, taker and the meaning of buy/sell volume
+
+A maker adds an order that rests in the book. A taker immediately trades against an order already resting there. A marketable limit order can be a taker if it crosses the spread and executes immediately.
+
+Every completed trade has both a buyer and a seller. It is therefore misleading to say that the market had "more buyers than sellers" simply because every trade has a buyer and seller. What matters for short-term pressure is **which side initiated the trade**:
+
+- A buyer-initiated trade means the buyer crossed the spread and accepted a seller's offer.
+- A seller-initiated trade means the seller crossed the spread and hit a buyer's bid.
+
+The October archive's side field is interpreted as taker/aggressor side. It does not identify the trader, prove that the trade opened a new position, or reveal whether the participant was an institution.
+
+## D. Why aggressive orders move prices
+
+A market buyer consumes offers from the cheapest ask upward. If the best ask is exhausted, the next available ask may be higher. A market seller consumes bids from the highest bid downward. If the best bid is exhausted, the next bid may be lower.
+
+For example, suppose the best bid is $99,990 and the best ask is $100,000, so the midpoint is $99,995. If buyers consume the $100,000 offer and the next offer is $100,010 while the bid stays unchanged, the new midpoint is $100,000. The midpoint rose by $5. If the bid also moves to $100,000, the midpoint becomes $100,005.
+
+Notice that the midpoint responds to both sides of the quote. Price can also move without a trade at the new price. A seller may cancel a cheap offer, raising the best ask; a buyer may cancel a high bid, lowering the best bid. Market makers can reprice quotes when volatility or information changes. Price formation is therefore the interaction of executed trades **and** quote revisions.
+
+## E. Why the same flow has a different effect in a thin or deep book
+
+Think of aggressive flow as pressure and the opposing book as the resistance available to absorb it. A buyer-initiated order faces the ask book. A seller-initiated order faces the bid book. If the opposing side is deep, the same order may consume only a small part of the available quantity. If it is thin, the same order may consume several price levels.
+
+This is why the same order can move price more in one market state than another. But a single depth snapshot is not the whole story. If new orders quickly appear after a level is consumed, the book is replenishing. If resting orders disappear before execution, the visible depth was not durable. To measure resilience properly, researchers need the sequence of order-book updates, not just a snapshot.
+
+## F. How the October study measures flow
+
+For each second, the analysis adds buyer-initiated contracts and seller-initiated contracts.
+
+- Signed flow = buy contracts − sell contracts.
+- Total flow = buy contracts + sell contracts.
+- Flow imbalance = signed flow ÷ total flow.
+
+Example: 80 buyer-initiated contracts and 20 seller-initiated contracts produce signed flow of +60, total flow of 100, and imbalance +0.60. The second is buyer-dominated. If the values are 20 and 80, imbalance is −0.60. If both sides initiate 50 contracts, imbalance is zero.
+
+Imbalance describes the **ratio**, not the amount. Eight buys and two sells produce +0.60, just like 800 buys and 200 sells. The second example has one hundred times the activity. A serious interpretation therefore combines imbalance with absolute contract flow, trade count and available depth.
+
+The forward midpoint return compares the midpoint in the predictor second with the midpoint exactly one, five, ten, thirty or sixty seconds later. A basis point (bp) is 0.01%. At a BTC price of $100,000, one basis point corresponds to $10. A 0.5 bp move corresponds to $5 at that price.
+
+## G. What the corrected October results mean
+
+The corrected run calculates a separate valid-observation condition for each future horizon. The resulting correlations between one-second taker-flow imbalance and forward midpoint return are:
+
+| Forward horizon | Correlation | Valid seconds |
+|---|---:|---:|
+| 1 second | +0.05710 | 2,258,401 |
+| 5 seconds | +0.05205 | 2,258,370 |
+| 10 seconds | +0.04298 | 2,258,332 |
+| 30 seconds | +0.02828 | 2,258,181 |
+| 60 seconds | +0.02070 | 2,257,946 |
+
+A positive coefficient means that more buyer-dominated seconds tend to be followed by higher midpoints, while more seller-dominated seconds tend to be followed by lower midpoints. The coefficients are small. A correlation of 0.057 is **not** a 5.7% return, a 5.7% chance of winning, or the percentage of price movement caused by trades.
+
+The association weakens as the horizon grows. This is consistent with immediate order-flow information losing strength as other orders, quotes and information arrive. It does not show that the market reverses: all five full-sample correlations remain positive.
+
+## H. Why flow deciles are not a ready-made trading signal
+
+The observations are grouped into ten flow-imbalance deciles. The sell-heavy groups generally have negative future midpoint returns and the buy-heavy groups generally have positive returns, but the pattern is not perfectly monotonic. Decile 3 is more negative than decile 1; decile 8 is more positive than decile 10; and decile 6 has a slightly negative sixty-second average despite positive average imbalance.
+
+The extreme deciles often have imbalance equal to +1 or −1. That only means all recorded trades in the second were initiated from one side. It does not mean the activity was large. A tiny one-sided burst and a very large one-sided burst can both have imbalance +1.
+
+For that reason, a rule such as "buy whenever imbalance exceeds 0.8" is incomplete. It needs a minimum absolute-flow condition, trade-intensity check, opposing-depth condition, acceptable spread, and fresh book observation. It also needs a realistic delayed entry price.
+
+## I. The depth result and why the corrected comparison matters
+
+In the unconditional comparison, mean opposing top-five depth rises from about 90.49 contracts in the thinnest quintile to about 1,995.95 contracts in the deepest. Mean absolute five-second midpoint movement falls from about 0.914 bps to about 0.593 bps. But the thin-depth group also has larger average absolute flow, so the unconditional comparison cannot isolate depth.
+
+The corrected run therefore divides observations into five absolute-flow-size buckets and compares the thinnest and deepest opposing-depth groups within each bucket:
+
+| Absolute-flow bucket | Thinnest depth: mean absolute 5s move | Deepest depth: mean absolute 5s move |
+|---|---:|---:|
+| Q1 | 0.494 bps | 0.350 bps |
+| Q2 | 0.655 bps | 0.479 bps |
+| Q3 | 0.807 bps | 0.583 bps |
+| Q4 | 0.978 bps | 0.732 bps |
+| Q5 | 1.287 bps | 1.037 bps |
+
+The thinnest-depth group has the larger average move in all five flow-size buckets. This is more informative than the unconditional comparison because the observations are compared within broad flow-size ranges. It is still not a causal estimate: the buckets are broad and do not jointly control volatility, spread, time of day, book age and quote changes.
+
+## J. A worked trading interpretation — and why it is not yet a strategy
+
+Imagine a hypothetical second with buyer-initiated flow. Before acting, a trader should ask:
+
+1. Was the flow large in absolute terms, or was the imbalance extreme only because very few contracts traded?
+2. Is the ask side actually thin, or is there enough displayed quantity to absorb the order?
+3. Is the spread narrow enough that a possible midpoint move is larger than the cost of crossing the spread?
+4. Is the order-book observation fresh, or could the displayed liquidity already have changed?
+5. Has the price already moved before the trader's order can reach the exchange?
+6. What are the actual entry and exit prices after fees, slippage and funding?
+
+A midpoint increase is not automatically a tradable profit. A long typically enters by buying at or near the ask and exits by selling at or near the bid. The spread is paid on both sides of a round trip, in addition to fees and any market impact. The research measures midpoint movement; it does not claim that the measured movement is available to a trader after execution costs.
+
+A responsible follow-up strategy test would define a signal in advance, simulate delayed execution against the order book, include fees and slippage, record missed and partial fills, and test on a later chronological period that was not used to tune the rule.
+
+## K. What this answer establishes — and what it does not
+
+The October data support this plain-language explanation: aggressive taker orders create immediate directional pressure, and the amount of available liquidity on the opposing side is associated with how large the short-term midpoint response is. Thin opposing depth is associated with larger five-second moves even within broad absolute-flow-size groups.
+
+The analysis does not identify the participant behind each order, prove institutional intent, fully separate trade-driven price changes from quote revisions, or establish a profitable strategy. It uses a one-second joined view rather than a fully reconstructed event-by-event book. The trade archive also lacks the final eight UTC hours of 31 October; those hours are not treated as zero-volume observations.
+
+The corrected descriptive answer to Question 1.1 is therefore complete at this level: perpetual prices form through a continuous auction in which aggressive order flow interacts with resting and changing liquidity. A deeper causal decomposition and execution test are separate research questions, not reasons to repeat the same October descriptive run.
+
+**Corrected evidence source:** [GitHub Actions run 49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610).
