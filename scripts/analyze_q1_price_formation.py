@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from huggingface_hub import hf_hub_download
 
-HF_REPO = "ndeda/btc-okx-market-data"
+HF_REPO = "ndeda/btc-okx-market-data"  # October 2026 raw archive source
 START_MS = 1790812800000
 END_MS = 1793491200000
 ROOT = Path("research-output/q1-price-formation")
