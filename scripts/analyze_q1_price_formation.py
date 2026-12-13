@@ -28,8 +28,8 @@ BOOK_DIR.mkdir(parents=True, exist_ok=True)
 DB = duckdb.connect(str(ROOT / "analysis.duckdb"))
 DB.execute("SET memory_limit='5GB'")
 DB.execute("SET threads=2")
-DB.execute(f"SET temp_directory='{(ROOT / 'duckdb_tmp').resolve()}'")
 Path(ROOT / "duckdb_tmp").mkdir(exist_ok=True)
+DB.execute(f"SET temp_directory='{(ROOT / 'duckdb_tmp').resolve()}'")
 
 def hf_download(path: str, cache: Path) -> Path:
     return Path(hf_hub_download(repo_id=HF_REPO, repo_type="dataset",
