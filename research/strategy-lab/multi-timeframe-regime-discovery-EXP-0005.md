@@ -8,7 +8,7 @@ Do 5-minute long and short signals behave differently depending on the larger 1-
 
 - Instrument: OKX BTC-USDT-SWAP.
 - Source: validated one-second book/trade observations from Q3 source run [49125652559](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49125652559).
-- 8,807 eligible completed 5-minute observations: 5,736 in development (October 1–20 UTC) and 3,071 in the later October segment.
+- 8,807 eligible completed 5-minute observations: 5,736 in development (October 1–20 UTC) and 3,071 in the later October segment. Of these, 71 did not yet have a fully completed 1-hour volatility regime and were excluded from regime comparisons rather than being assigned to a default regime.
 - The later segment is not an untouched holdout. Earlier experiments had already inspected it.
 - 1-hour trend and volatility regimes use completed 1-hour candles only. 1-minute information uses five completed 1-minute candles inside the completed 5-minute setup. No still-forming higher-timeframe candle is used.
 - Regime thresholds and momentum quantiles are estimated on October 1–20 and frozen for the later segment.
@@ -23,14 +23,15 @@ The 1-hour eight-period realised-volatility thresholds are 18.3847 (30th percent
 | Regime | 5m observations | Average 5m range |
 |---|---:|---:|
 | Range/weak trend, low volatility | 1,944 | 7.12 bps |
-| Range/weak trend, middle volatility | 2,291 | 11.94 bps |
+| Range/weak trend, middle volatility | 2,256 | 11.90 bps |
 | Range/weak trend, high volatility | 960 | 12.12 bps |
 | Downtrend, low volatility | 120 | 13.04 bps |
 | Downtrend, middle volatility | 804 | 15.20 bps |
 | Downtrend, high volatility | 972 | 18.46 bps |
 | Uptrend, low volatility | 156 | 11.27 bps |
-| Uptrend, middle volatility | 840 | 12.94 bps |
+| Uptrend, middle volatility | 804 | 13.02 bps |
 | Uptrend, high volatility | 720 | 14.36 bps |
+| Excluded: no completed 1-hour regime yet | 71 | 12.49 bps |
 
 The low-volatility trend cells have relatively few observations. Treat results from those cells as exploratory.
 
@@ -51,7 +52,7 @@ Condition: completed 1-hour downtrend, middle volatility, and 5-minute six-bar m
 | Median directional midpoint return | +11.41 bps | +7.36 bps |
 | Win rate | 67.65% | 58.87% |
 | Gross midpoint profit factor | 3.43 | 1.63 |
-| Positive days | 83.3% | 72.7% |
+| Days with positive average signal return | 83.3% | 72.7% |
 
 The direction remained positive in both periods, but the average result and gross profit factor weakened later. This is a candidate for replay, not proof that buying into a downtrend is profitable. The strategy may be identifying a short-term rebound after unusually weak 5-minute momentum; the next test must measure adverse movement and whether a stop can survive it.
 
@@ -111,3 +112,12 @@ EXP-0006 replays four predeclared candidates as non-overlapping positions, separ
 It compares no 1-minute filter, 1-minute aggregate-flow agreement and 1-minute price-path agreement. It measures MFE, MAE, time to MFE/MAE, time exits from 1 minute to 3 hours, and stop/target combinations based on the recent six-bar average 5-minute range. Entry and exit cross the observed spread. Additional round-trip cost sensitivities of 0, 0.5, 1 and 2 bps are shown separately; these are stress assumptions, not claimed OKX fee rates.
 
 The replay will report trade count, net win rate, expectancy, profit factor, average winner/loser, drawdown, worst trade, consecutive losses, holding time and positive trading days. Funding, account-specific fees, queue position, partial fills and market impact remain limitations. A candidate must survive these tests and genuinely unseen later data before it can be called an edge.
+
+
+## Correction after warm-up validation
+
+The first regime run assigned the first 71 observations without a completed 1-hour volatility measure to a default range/middle-volatility bucket. This was corrected in the analysis code and rerun in [49327208576](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49327208576). Those 71 observations are now excluded from regime classification. This changes the development sample counts and the range/middle-volatility candidate averages shown above. The corrected values in this report supersede the first pass. The column previously described as “positive days” is specifically the share of days with a positive *average signal return*; it is not a daily realised trading P&L measure.
+
+## Follow-on trade replay
+
+The four candidates were then replayed with next-observed-second entry, observed spread crossing, non-overlapping positions, 1m entry-filter ablation, 1m–3h time exits, and volatility-scaled stop/target variants. The full findings are in [EXP-0006](candidate-trade-replay-EXP-0006.md). Candidate A (1h downtrend, middle volatility, 5m six-bar momentum Q1, long) is the only setup so far that held up under a 30–60 minute time exit and 1m path agreement in both inspected segments. It remains a research candidate, not a validated edge.
