@@ -206,10 +206,18 @@ def multi_timeframe_confirmation_scan(df):
       "5m_only_baseline":None,
       "plus_1m_direction_agreement":"m1_5m_return_bps",
       "plus_1m_final_minute_agreement":"m1_last_return_bps",
+      "plus_1m_flow_agreement":"m1_flow_imbalance_5m",
+      "plus_1m_final_minute_flow_agreement":"m1_last_flow_imbalance",
+      "plus_1m_consistency_at_least_0_6":"M1_CONSIST_06",
+      "plus_1m_consistency_at_least_0_8":"M1_CONSIST_08",
       "plus_15m_alignment":"htf_15m_return_bps",
+      "plus_15m_trend_alignment":"htf_15m_trend_3period_bps",
       "plus_1h_alignment":"htf_1h_return_bps",
+      "plus_1h_trend_alignment":"htf_1h_trend_3period_bps",
       "plus_15m_and_1h_alignment":"BOTH_HIGHER",
-      "plus_1m_15m_1h_alignment":"ALL"
+      "plus_15m_and_1h_trend_alignment":"BOTH_TRENDS",
+      "plus_1m_15m_1h_alignment":"ALL",
+      "plus_1m_flow_and_15m_1h_trend":"FLOW_AND_TRENDS"
     }
     rows=[]
     for split,part in [("development",dev),("later_period_validation_not_pristine",val)]:
@@ -217,12 +225,21 @@ def multi_timeframe_confirmation_scan(df):
         base=part[part.momentum_3bars_bps>=cut] if sign==1 else part[part.momentum_3bars_bps<=cut]
         for rule,col in conditions.items():
           z=base.copy()
-          if col in ["m1_5m_return_bps","m1_last_return_bps","htf_15m_return_bps","htf_1h_return_bps"]:
+          if col in ["m1_5m_return_bps","m1_last_return_bps","m1_flow_imbalance_5m","m1_last_flow_imbalance",
+                     "htf_15m_return_bps","htf_15m_trend_3period_bps","htf_1h_return_bps","htf_1h_trend_3period_bps"]:
             z=z[z[col]*sign>0]
+          elif col=="M1_CONSIST_06":
+            z=z[z.m1_directional_consistency>=0.6]
+          elif col=="M1_CONSIST_08":
+            z=z[z.m1_directional_consistency>=0.8]
           elif col=="BOTH_HIGHER":
             z=z[(z.htf_15m_return_bps*sign>0)&(z.htf_1h_return_bps*sign>0)]
+          elif col=="BOTH_TRENDS":
+            z=z[(z.htf_15m_trend_3period_bps*sign>0)&(z.htf_1h_trend_3period_bps*sign>0)]
           elif col=="ALL":
             z=z[(z.m1_5m_return_bps*sign>0)&(z.htf_15m_return_bps*sign>0)&(z.htf_1h_return_bps*sign>0)]
+          elif col=="FLOW_AND_TRENDS":
+            z=z[(z.m1_flow_imbalance_5m*sign>0)&(z.htf_15m_trend_3period_bps*sign>0)&(z.htf_1h_trend_3period_bps*sign>0)]
           for hz in ["1m","3m","5m","10m","15m","30m","45m","60m","90m","120m","180m"]:
             outcome=f"fwd_{hz}_bps"
             vals=z[outcome].dropna()*sign
