@@ -1,6 +1,10 @@
 name: BTC strategy V0.1 first historical replay
 
 on:
+  pull_request:
+    paths:
+      - "scripts/replay_strategy_v0_1.py"
+      - ".github/workflows/strategy-v0-1-replay.yml"
   workflow_dispatch:
     inputs:
       source_run_id:
