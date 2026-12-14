@@ -46,7 +46,7 @@ def add_regimes(df):
 
 def make_candidates(df):
     x, thresholds = add_regimes(df)
-    # These three candidates are predeclared from EXP-0005 regime-conditioned results.
+    # These four candidates are predeclared from EXP-0005 regime-conditioned results.
     # Quantile thresholds are frozen from the development period.
     rules = {
         "CAND_A_downtrend_midvol_long_mom6_q1": (
@@ -260,7 +260,8 @@ def main():
       "candidates":{
         "CAND_A_downtrend_midvol_long_mom6_q1":"Completed 1h downtrend, middle 1h volatility, 5m 6-bar momentum at or below development q20; long.",
         "CAND_B_range_midvol_short_mom3_q4":"Completed 1h range/weak trend, middle volatility, 5m 3-bar momentum above development q60 and at/below q80; short.",
-        "CAND_C_downtrend_midvol_short_mom3_q5":"Completed 1h downtrend, middle volatility, 5m 3-bar momentum above development q80; short.",\n        "CAND_D_range_midvol_short_mom6_q4":"Completed 1h range/weak trend, middle volatility, 5m 6-bar momentum between development q60 and q80; short."
+        "CAND_C_downtrend_midvol_short_mom3_q5":"Completed 1h downtrend, middle volatility, 5m 3-bar momentum above development q80; short.",
+        "CAND_D_range_midvol_short_mom6_q4":"Completed 1h range/weak trend, middle volatility, 5m 6-bar momentum between development q60 and q80; short."
       },
       "entry":"After completed 5m bar, enter at next exact observed second. Marketable fill approximated by crossing half the observed spread.",
       "exit":"Time exits 1,5,15,30,60,180 minutes; stop/target exits on observed 1-second midpoint trigger with exit at next observed quote and full observed spread crossing. Gap-through is not clipped to stop price.",
