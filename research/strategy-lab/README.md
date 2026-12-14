@@ -101,6 +101,13 @@ The project also maintains a practical learning guide at [trading-learning-guide
 
 ## Multi-timeframe discovery outputs
 
-The workflow writes `multi_timeframe_confirmation_outcomes.csv`. It compares long and short 5-minute momentum signals against these conditions: baseline only; 1-minute path direction; final 1-minute direction; 15-minute alignment; 1-hour alignment; both higher timeframes; and all three supporting timeframes. Development quantile cutoffs are carried unchanged into the later October segment. Outcomes are gross fixed-horizon midpoint diagnostics, not completed trades or net returns. These comparisons identify which combinations deserve a more realistic trade replay; they do not establish a profitable strategy.
+The workflow writes `multi_timeframe_confirmation_outcomes.csv`. It compares long and short 5-minute momentum signals against a 5-minute-only baseline and ablations for 1-minute path direction, final-minute direction, 1-minute flow direction, final-minute flow, 1-minute directional consistency thresholds, 15-minute candle alignment and multi-period trend alignment, 1-hour candle alignment and multi-period trend alignment, plus selected combinations of these inputs. Development quantile cutoffs are carried unchanged into the later October segment. Outcomes are gross fixed-horizon midpoint diagnostics, not completed trades or net returns. These comparisons identify which combinations deserve a more realistic trade replay; they do not establish a profitable strategy.
 
 The feature table also includes 1-minute path/flow, 15-minute completed-candle and 1-hour completed-candle features. Higher-timeframe features are only made available at their actual candle close. Missing or incomplete component candles are not silently filled.
+
+
+## Current multi-timeframe discovery status
+
+The first completed run is [49320082810](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49320082810). It produced 8,831 five-minute bars, of which 8,807 passed eligibility checks: 5,736 in October 1–20 development and 3,071 in the later October segment available in the source archive. Initial findings are recorded in `multi-timeframe-discovery-EXP-0003.md`. The first pass is not a profitable strategy: long momentum signals were weak in the later segment, and short momentum outcomes changed substantially between development and the later segment. A 15-minute alignment improved the later-segment 180-minute short diagnostic but did not show stable benefit in development. No timeframe filter is promoted.
+
+EXP-0004 extends the exploratory comparison to 1-minute flow and path consistency, and 15-minute/1-hour multi-period trend alignment. Because it follows inspection of EXP-0003, it is explicitly exploratory and subject to additional multiple-testing risk. The results still require independent later data and a realistic trade-level replay.
