@@ -39,8 +39,8 @@ def build_bars(source):
         FROM raw GROUP BY bar_start
       )
       SELECT bars.*,entry.mid AS entry_mid,
-        CASE WHEN observed_seconds>=270 AND last_observed_sec>=bar_start+290
-          AND first_observed_sec<=bar_start+10 THEN TRUE ELSE FALSE END coverage_ok
+        CASE WHEN bars.observed_seconds>=270 AND bars.last_observed_sec>=bars.bar_start+290
+          AND bars.first_observed_sec<=bars.bar_start+10 THEN TRUE ELSE FALSE END coverage_ok
       FROM bars LEFT JOIN raw entry ON entry.sec=bars.bar_start+300
       ORDER BY bars.bar_start
     """).fetchdf()
