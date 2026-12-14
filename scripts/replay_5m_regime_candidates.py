@@ -35,6 +35,8 @@ def add_regimes(df):
     df["regime_vol"] = np.select(
         [vol <= vol_lo, vol >= vol_hi],
         ["low_volatility", "high_volatility"], default="middle_volatility")
+    invalid_regime = trend.isna() | vol.isna()
+    df.loc[invalid_regime, ["regime_trend", "regime_vol"]] = np.nan
     thresholds = {
         "trend_abs_q60_bps": trend_cut, "volatility_q30": vol_lo,
         "volatility_q70": vol_hi, "momentum_3bars_q60": mom3_q60,
