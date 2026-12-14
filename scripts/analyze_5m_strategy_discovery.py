@@ -53,7 +53,7 @@ def build_bars(source):
         """).fetchdf()
         b=b.merge(q,on="bar_start",how="left")
         b[f"fwd_{label}_bps"]=np.log(b.exit_mid/b.entry_mid)*10000
-    b.drop(columns=["entry_mid","exit_mid"],inplace=True)
+        b.drop(columns=["exit_mid"],inplace=True)
     con.close()
     return b
 
@@ -247,7 +247,12 @@ def scan(df):
       "realized_vol_6bars","realized_vol_12bars","range_mean_6bars","range_mean_12bars",
       "volume_z_12bars","trade_count_z_12bars","flow_imbalance","flow_imbalance_3bars",
       "flow_imbalance_6bars","flow_change_3bars","depth_imbalance","depth_imbalance_change",
-      "flow_to_opposing_depth","mean_spread_bps","mean_pressure_ratio","efficiency_6bars","utc_hour"]
+      "flow_to_opposing_depth","mean_spread_bps","mean_pressure_ratio","efficiency_6bars","utc_hour",
+      "m1_5m_return_bps","m1_flow_imbalance_5m","m1_last_return_bps","m1_last_flow_imbalance",
+      "m1_directional_consistency","htf_15m_return_bps","htf_15m_trend_3period_bps",
+      "htf_15m_range_bps","htf_15m_body_to_range","htf_15m_close_location",
+      "htf_15m_volatility_8periods","htf_1h_return_bps","htf_1h_trend_3period_bps",
+      "htf_1h_range_bps","htf_1h_body_to_range","htf_1h_close_location","htf_1h_volatility_8periods"]
     dev=df[(df.bar_start>=DEV_START)&(df.bar_start<DEV_END)&df.eligible_bar]
     val=df[(df.bar_start>=DEV_END)&(df.bar_start<VAL_END)&df.eligible_bar]
     rows=[]
@@ -306,6 +311,14 @@ def main():
       "bar_definition":"5-minute buckets from one-second order-book midpoint observations and aggregated trade activity. Eligible only with at least 270 observed seconds, near-complete bucket coverage and consecutive preceding bar.",
       "signal_timing":"Features use only completed 5-minute bars. Forward outcomes start from the next interval's first-second midpoint. Midpoint is a research reference, not a guaranteed fill.",
       "horizons_minutes":list(HORIZONS.keys()),"features_tested":sorted(detail.feature.unique().tolist()),
+      "timeframe_design":{
+        "primary":"5-minute completed candle; setup features are evaluated only at its close",
+        "1m":"Five fully closed 1-minute bars inside each 5-minute candle; path return, taker-flow imbalance, final-minute return/flow and directional consistency",
+        "15m":"Only completed 15-minute bars built from three contiguous completed 5-minute bars; merged backward as-of each 5-minute decision timestamp",
+        "1h":"Only completed 1-hour bars built from twelve contiguous completed 5-minute bars; merged backward as-of each 5-minute decision timestamp",
+        "anti_lookahead":"Higher-timeframe values become available only at their bucket close; no partial 15m/1h candle data is exposed to earlier 5m decisions",
+        "ablation":"Compare 5m-only momentum with 1m, 15m and 1h filters individually and in combinations; cutoffs learned on development data only"
+      },
       "multi_timeframe_output":"multi_timeframe_confirmation_outcomes.csv contains gross fixed-horizon midpoint diagnostics for a development-quantile 5m momentum signal and timeframe-filter ablations; it is not a complete trade backtest.",
       "limitations":["One instrument and one historical month; not sufficient to establish durable profitability.",
         "Later October segment was already inspected and is not an untouched holdout.",
