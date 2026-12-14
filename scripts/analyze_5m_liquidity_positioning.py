@@ -274,7 +274,10 @@ def main():
         if len(z)>=8 and z.x.nunique()>1:
             correlations.append({"metric":metric,"n":int(len(z)),"spearman":float(z.x.corr(z.y,method="spearman")),
                                  "pearson":float(z.x.corr(z.y,method="pearson"))})
-    pd.DataFrame(correlations).sort_values("spearman",key=lambda s:s.abs(),ascending=False).to_csv(ROOT/"candidate_a_context_correlations.csv",index=False)
+    corr_df = pd.DataFrame(correlations)
+    if not corr_df.empty:
+        corr_df = corr_df.sort_values("spearman",key=lambda s:s.abs(),ascending=False)
+    corr_df.to_csv(ROOT/"candidate_a_context_correlations.csv",index=False)
 
     metadata={
         "experiment":"EXP-0007",
