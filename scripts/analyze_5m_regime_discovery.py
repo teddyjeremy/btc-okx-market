@@ -33,6 +33,8 @@ def add_regimes(df):
         [vol <= vol_low, vol >= vol_high],
         ["low_volatility", "high_volatility"], default="middle_volatility")
     df["market_regime"] = df.regime_1h.astype(str) + "__" + df.volatility_regime_1h.astype(str)
+    invalid_regime = trend.isna() | vol.isna()
+    df.loc[invalid_regime, ["regime_1h", "volatility_regime_1h", "market_regime"]] = np.nan
     thresholds = {
         "method": "1h trend strength and 1h realised volatility thresholds estimated on Oct 1-20 development only, then frozen",
         "trend_abs_q60_bps": trend_abs,
@@ -131,6 +133,7 @@ def main():
     (ROOT / "regime_thresholds.json").write_text(json.dumps(thresholds, indent=2))
     meta = {
         "rows_input": int(len(df)), "development_rows": int(len(dev)), "later_rows": int(len(val)),
+        "rows_without_completed_1h_regime": int(df.market_regime.isna().sum()),
         "regimes": sorted(df.market_regime.dropna().unique().tolist()),
         "momentum_features": MOMENTUM_FEATURES, "momentum_quantiles": [.2, .4, .6, .8],
         "one_minute_confirmations": list(confirmations),
