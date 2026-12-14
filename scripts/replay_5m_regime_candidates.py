@@ -171,31 +171,102 @@ def replay_one(events, secs, mids, spreads, max_minutes, stop_mult=None, target_
 def summarize(trades, cost):
     if trades.empty:
         return None
-    t=trades.copy()
+    t=trades.copy().sort_values("entry_sec").reset_index(drop=True)
     t["net_bps"]=t.gross_after_spread_bps-cost
-    r=t.net_bps.to_numpy()
+    r=t.net_bps.to_numpy(dtype=float)
     wins=r[r>0]; losses=r[r<0]
     gp=float(wins.sum()); gl=float(-losses.sum())
     eq=np.cumsum(r); peak=np.maximum.accumulate(np.r_[0,eq])[1:]
     dd=peak-eq
     day=pd.to_datetime(t.entry_sec,unit="s",utc=True).dt.date
     daily=t.assign(day=day).groupby("day").net_bps.sum()
-    consec=0; max_consec=0
+    consec_loss=consec_win=max_consec_loss=max_consec_win=0
     for v in r:
-        consec=consec+1 if v<0 else 0
-        max_consec=max(max_consec,consec)
+        if v<0:
+            consec_loss+=1; consec_win=0
+        elif v>0:
+            consec_win+=1; consec_loss=0
+        else:
+            consec_loss=consec_win=0
+        max_consec_loss=max(max_consec_loss,consec_loss)
+        max_consec_win=max(max_consec_win,consec_win)
+    avg_win=float(wins.mean()) if len(wins) else None
+    avg_loss=float(losses.mean()) if len(losses) else None
+    payoff=(avg_win/abs(avg_loss)) if avg_win is not None and avg_loss not in (None,0) else None
+    breakeven=(abs(avg_loss)/(avg_win+abs(avg_loss))) if avg_win is not None and avg_loss is not None and (avg_win+abs(avg_loss))>0 else None
+    daily_values=daily.to_numpy(dtype=float)
+    daily_std=float(np.std(daily_values,ddof=1)) if len(daily_values)>1 else None
+    downside=np.minimum(daily_values,0.0)
+    downside_dev=float(np.sqrt(np.mean(downside**2))) if len(daily_values) else None
+    daily_eq=np.cumsum(daily_values)
+    daily_peak=np.maximum.accumulate(np.r_[0,daily_eq])[1:]
+    daily_dd=daily_peak-daily_eq
+    # Cluster-bootstrap by UTC trading day, preserving all trades within each sampled day.
+    day_groups=[g.net_bps.to_numpy(dtype=float) for _,g in t.assign(day=day).groupby("day",sort=True)]
+    rng=np.random.default_rng(42)
+    boot=[]
+    if len(day_groups)>=5:
+        for _ in range(2000):
+            picks=rng.integers(0,len(day_groups),size=len(day_groups))
+            sample=np.concatenate([day_groups[i] for i in picks if len(day_groups[i])])
+            if len(sample): boot.append(float(sample.mean()))
+    ci_low=float(np.quantile(boot,.025)) if boot else None
+    ci_high=float(np.quantile(boot,.975)) if boot else None
+    underwater=dd>0
+    max_underwater_trades=0; max_underwater_seconds=0; run_start=None
+    for i,is_under in enumerate(underwater):
+        if is_under and run_start is None:
+            run_start=i
+        if (not is_under or i==len(underwater)-1) and run_start is not None:
+            last=i-1 if not is_under else i
+            max_underwater_trades=max(max_underwater_trades,last-run_start+1)
+            max_underwater_seconds=max(max_underwater_seconds,int(t.exit_sec.iloc[last]-t.entry_sec.iloc[run_start]))
+            run_start=None
+    risk=(t.atr_bps*t.stop_mult) if "stop_mult" in t.columns else pd.Series(np.nan,index=t.index)
+    valid_risk=r.replace([np.inf,-np.inf],np.nan)
+    risk_values=pd.to_numeric(risk,errors="coerce").to_numpy(dtype=float)
+    r_multiple=np.where(np.isfinite(risk_values)&(risk_values>0),r/risk_values,np.nan)
+    valid_r=r_multiple[np.isfinite(r_multiple)]
+    r_wins=valid_r[valid_r>0]; r_losses=valid_r[valid_r<0]
+    span=max(1,int(t.exit_sec.max()-t.entry_sec.min()))
+    total_net=float(r.sum())
+    max_dd=float(dd.max()) if len(dd) else 0.0
     return {
-        "trades":len(t),"win_rate_net":float((r>0).mean()),
+        "trades":int(len(t)),
+        "win_rate_net":float((r>0).mean()),
+        "loss_rate_net":float((r<0).mean()),
+        "breakeven_trade_pct":float((r==0).mean()),
         "mean_net_bps":float(r.mean()),"median_net_bps":float(np.median(r)),
-        "average_win_bps":float(wins.mean()) if len(wins) else None,
-        "average_loss_bps":float(losses.mean()) if len(losses) else None,
+        "p01_net_bps":float(np.quantile(r,.01)),"p05_net_bps":float(np.quantile(r,.05)),
+        "p95_net_bps":float(np.quantile(r,.95)),"p99_net_bps":float(np.quantile(r,.99)),
+        "average_win_bps":avg_win,"average_loss_bps":avg_loss,
+        "average_win_loss_ratio":payoff,"breakeven_win_rate":breakeven,
         "profit_factor_net":gp/gl if gl>0 else None,
-        "max_drawdown_bps":float(dd.max()) if len(dd) else 0.0,
+        "gross_profit_net_bps":gp,"gross_loss_net_bps":gl,"total_net_bps":total_net,
+        "max_drawdown_bps":max_dd,"max_drawdown_trades":int(max_underwater_trades),
+        "max_drawdown_duration_seconds":int(max_underwater_seconds),
+        "recovery_factor":total_net/max_dd if max_dd>0 else None,
         "worst_trade_bps":float(r.min()),"best_trade_bps":float(r.max()),
-        "max_consecutive_losses":int(max_consec),
+        "max_consecutive_losses":int(max_consec_loss),"max_consecutive_wins":int(max_consec_win),
         "mean_holding_minutes":float(t.hold_seconds.mean()/60),
         "median_holding_minutes":float(t.hold_seconds.median()/60),
+        "mean_trades_per_day":float(len(t)/len(daily)) if len(daily) else None,
         "positive_days_pct":float((daily>0).mean()),"trading_days":int(len(daily)),
+        "mean_daily_net_bps":float(daily.mean()) if len(daily) else None,
+        "median_daily_net_bps":float(daily.median()) if len(daily) else None,
+        "daily_net_std_bps":daily_std,
+        "daily_sharpe_unannualized":float(daily.mean()/daily_std) if daily_std and daily_std>0 else None,
+        "daily_sortino_unannualized":float(daily.mean()/downside_dev) if downside_dev and downside_dev>0 else None,
+        "max_daily_drawdown_bps":float(daily_dd.max()) if len(daily_dd) else 0.0,
+        "worst_day_net_bps":float(daily.min()) if len(daily) else None,
+        "best_day_net_bps":float(daily.max()) if len(daily) else None,
+        "mean_trade_net_bps_cluster_bootstrap_95ci_low":ci_low,
+        "mean_trade_net_bps_cluster_bootstrap_95ci_high":ci_high,
+        "time_in_market_pct_of_sample":float(t.hold_seconds.sum()/span),
+        "mean_R_multiple":float(np.mean(valid_r)) if len(valid_r) else None,
+        "median_R_multiple":float(np.median(valid_r)) if len(valid_r) else None,
+        "profit_factor_R":float(r_wins.sum()/-r_losses.sum()) if len(r_losses) and -r_losses.sum()>0 else None,
+        "R_multiple_observations":int(len(valid_r)),
         "gross_mean_bps_before_extra_cost":float(t.gross_after_spread_bps.mean()),
         "extra_roundtrip_cost_bps":float(cost)
     }
