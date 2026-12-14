@@ -7,7 +7,7 @@ import duckdb, numpy as np, pandas as pd
 SOURCE_DEFAULT=Path("q3-source/q3_joined.parquet")
 OUT=Path("research-output/5m-strategy-discovery")
 OUT.mkdir(parents=True,exist_ok=True)
-HORIZONS={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"60m":3600,"120m":7200,"180m":10800}
+HORIZONS={"1m":60,"3m":180,"5m":300,"10m":600,"15m":900,"30m":1800,"45m":2700,"60m":3600,"90m":5400,"120m":7200,"180m":10800}
 DEV_START=int(datetime(2026,10,1,tzinfo=timezone.utc).timestamp())
 DEV_END=int(datetime(2026,10,21,tzinfo=timezone.utc).timestamp())
 VAL_END=int(datetime(2026,11,1,tzinfo=timezone.utc).timestamp())
@@ -221,7 +221,7 @@ def multi_timeframe_confirmation_scan(df):
             z=z[(z.htf_15m_return_bps*sign>0)&(z.htf_1h_return_bps*sign>0)]
           elif col=="ALL":
             z=z[(z.m1_5m_return_bps*sign>0)&(z.htf_15m_return_bps*sign>0)&(z.htf_1h_return_bps*sign>0)]
-          for hz in ["1m","5m","15m","30m","60m","120m","180m"]:
+          for hz in ["1m","3m","5m","10m","15m","30m","45m","60m","90m","120m","180m"]:
             outcome=f"fwd_{hz}_bps"
             vals=z[outcome].dropna()*sign
             if len(vals)==0: continue
