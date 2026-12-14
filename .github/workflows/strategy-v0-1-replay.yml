@@ -1,0 +1,47 @@
+name: BTC strategy V0.1 first historical replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Completed Q3 analysis run containing q3_joined.parquet"
+        required: true
+        default: "49125652559"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: btc-strategy-v0-1-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download the measured Q3 second-by-second dataset
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ inputs.source_run_id }}
+          path: q3-source
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install replay dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Replay data-derived flow signals with next-second entry and time exits
+        run: python scripts/replay_strategy_v0_1.py
+      - name: Upload strategy replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-strategy-v0-1-replay-${{ github.run_id }}
+          path: research-output/strategy-v0-1/
+          if-no-files-found: warn
+          retention-days: 30
