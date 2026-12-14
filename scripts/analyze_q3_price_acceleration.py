@@ -75,7 +75,7 @@ def process_book_day(day):
                 AND mid>0 AND spread_bps>=0)
             SELECT sec, arg_max(exchTimeMs,exchTimeMs) exchTimeMs,
               arg_max(mid,exchTimeMs) mid, arg_max(spread_bps,exchTimeMs) spread_bps,
-              ${agg_features}
+              {agg_features}
             FROM filtered GROUP BY sec ORDER BY sec
           ) TO '{out}' (FORMAT PARQUET,COMPRESSION ZSTD)
         """)
