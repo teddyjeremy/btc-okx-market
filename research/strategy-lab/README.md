@@ -83,3 +83,16 @@ Every candidate must report, separately for longs and shorts:
 The initial replay in run [49306133956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49306133956) completed successfully, but it tests next-second entries and time exits only up to 60 seconds. It is a preliminary diagnostic of three flow definitions, **not a test of the intended 5-minute-chart strategy** and not proof of profitability. Its results must not be promoted directly into live trading rules.
 
 The next strategy replay must build and evaluate 5-minute setups from the underlying October data, then test complete trades with realistic intrabar sequencing and holding periods up to 3 hours.
+
+
+## First 5-minute discovery experiment
+
+Experiment EXP-0002 is implemented in `scripts/analyze_5m_strategy_discovery.py` and runs through `.github/workflows/5m-strategy-discovery.yml`. It rebuilds completed 5-minute bars from the validated Q3 second-level archive, excludes incomplete bars, breaks rolling calculations at missing intervals, and measures feature-conditioned forward midpoint outcomes at 1, 3, 5, 15, 30, 60, 120 and 180 minutes.
+
+The scan includes candle structure, momentum, realised volatility, range, volume/trade activity, taker-flow imbalance and persistence proxies, order-book depth imbalance, flow relative to opposing depth, spread and directional efficiency. Quantile thresholds are estimated on October 1–20 and applied unchanged to October 21–31. The latter segment has already been inspected in earlier research and is **not** a pristine holdout.
+
+This is a discovery stage, not a complete trade backtest. It does not yet claim fills, stops, targets, net profitability or a validated edge. Promising conditional relationships must be converted into precise long/short candidate rules and replayed with intrabar paths, realistic costs, stop/target sequencing and risk metrics.
+
+## Learning for discretionary trading
+
+The project also maintains a practical learning guide at [trading-learning-guide.md](trading-learning-guide.md). It teaches how to read 5-minute market structure, interpret candle progress versus activity, understand liquidity and absorption, evaluate breakouts, define invalidation, size risk and keep a decision journal. These lessons are useful whether decisions are ultimately manual or automated.
