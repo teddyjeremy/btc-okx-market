@@ -32,10 +32,10 @@ jobs:
       - name: Download the measured Q3 second-by-second dataset
         uses: actions/download-artifact@v4
         with:
-          name: btc-q3-price-acceleration-${{ inputs.source_run_id }}
+          name: btc-q3-price-acceleration-${{ inputs.source_run_id || '49125652559' }}
           path: q3-source
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '49125652559' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install replay dependencies
         run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
