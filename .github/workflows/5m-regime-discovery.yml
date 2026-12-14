@@ -1,0 +1,54 @@
+name: BTC 5-minute regime-conditioned discovery
+
+on:
+  pull_request:
+    paths:
+      - "scripts/analyze_5m_regime_discovery.py"
+      - ".github/workflows/5m-regime-discovery.yml"
+      - "scripts/analyze_5m_strategy_discovery.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Completed Q3 run containing q3_joined.parquet"
+        required: true
+        default: "49125652559"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: btc-5m-regime-discovery
+  cancel-in-progress: false
+
+jobs:
+  regime-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated Q3 second-level source data
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ inputs.source_run_id || '49125652559' }}
+          path: q3-source
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id || '49125652559' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Rebuild completed 5-minute bars and multi-timeframe features
+        run: python scripts/analyze_5m_strategy_discovery.py
+      - name: Analyse higher-timeframe regimes and 1-minute confirmations
+        run: python scripts/analyze_5m_regime_discovery.py
+      - name: Upload regime-conditioned research outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-5m-regime-discovery-${{ github.run_id }}
+          path: research-output/5m-regime-discovery/
+          if-no-files-found: warn
+          retention-days: 30
