@@ -185,7 +185,9 @@ def add_multi_timeframe_features(df, source):
         "return_bps":f"htf_{label}_return_bps",
         "range_bps":f"htf_{label}_range_bps",
         "body_to_range":f"htf_{label}_body_to_range",
-        "close_location":f"htf_{label}_close_location"
+        "close_location":f"htf_{label}_close_location",
+        f"{label}_trend_3period_bps":f"htf_{label}_trend_3period_bps",
+        f"{label}_volatility_8periods":f"htf_{label}_volatility_8periods"
       }).sort_values("completed_at")
       merged=pd.merge_asof(left,right,left_on="decision_time",right_on="completed_at",direction="backward")
       cols=[c for c in merged.columns if c.startswith("htf_")]
