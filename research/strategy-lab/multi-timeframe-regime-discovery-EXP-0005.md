@@ -68,7 +68,7 @@ Condition: completed 1-hour downtrend, middle volatility, and 5-minute three-bar
 | Mean directional midpoint return | +29.90 bps | +8.31 bps |
 | Win rate | 59.81% | 59.41% |
 | Gross midpoint profit factor | 3.39 | 1.38 |
-| Positive days | 66.7% | 60.0% |
+| Days with positive average signal return | 66.7% | 60.0% |
 
 This setup stayed positive in both periods, but its average return fell substantially. It is sensitive to the exact 5-minute momentum condition and has a smaller sample than the broad range-regime candidates.
 
@@ -80,19 +80,19 @@ Condition: completed 1-hour range/weak trend, middle volatility, and 5-minute si
 
 | Measure | Development | Later October (previously inspected) |
 |---|---:|---:|
-| Observations | 256 | 164 |
-| Mean directional midpoint return | +7.45 bps | +5.42 bps |
-| Win rate | 56.64% | 54.88% |
-| Gross midpoint profit factor | 1.43 | 1.36 |
-| Positive days | 55.6% | 54.5% |
+| Observations | 248 | 164 |
+| Mean directional midpoint return | +10.00 bps | +5.42 bps |
+| Win rate | 58.06% | 54.88% |
+| Gross midpoint profit factor | 1.65 | 1.36 |
+| Days with positive average signal return | 55.6% | 54.5% |
 
 This result is less dramatic than the strongest candidates but more consistent across the two time segments. It deserves a full replay because a modest, stable effect may be more useful than a spectacular result that fades.
 
 ### 5. Another range-regime short candidate needs caution
 
-Condition: range/weak trend, middle volatility, and three-bar momentum between the development 60th and 80th percentiles (Q4). At 180 minutes, the mean was +3.18 bps in development (257 observations) and +8.92 bps later (175 observations), with gross midpoint profit factors of 1.16 and 1.65.
+Condition: range/weak trend, middle volatility, and three-bar momentum between the development 60th and 80th percentiles (Q4). At 180 minutes, the mean was +5.87 bps in development (250 observations) and +8.92 bps later (175 observations), with gross midpoint profit factors of 1.34 and 1.65. Win rate was 53.2% in development and 53.1% later; days with positive average signal return were 55.6% and 60.0%.
 
-The 1-minute filters did not consistently improve it. Later-period path agreement reduced the mean to +2.25 bps, while aggregate flow agreement produced -4.54 bps. This is a useful rejection example: a filter that looks attractive in one segment can make another segment worse.
+The 1-minute filters were not uniformly helpful. In development, path agreement produced +5.07 bps and flow agreement +5.34 bps, both close to the unfiltered +5.87 bps. Later, path agreement rose to +11.81 bps and final-minute flow agreement to +13.71 bps. These later improvements did not reproduce at the same strength in development, so they remain filter hypotheses for full replay rather than established improvements.
 
 ## What this does and does not establish
 
