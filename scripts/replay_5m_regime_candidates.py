@@ -24,6 +24,8 @@ def add_regimes(df):
     mom3_q60 = float(dev.momentum_3bars_bps.quantile(.60))
     mom3_q80 = float(dev.momentum_3bars_bps.quantile(.80))
     mom6_q20 = float(dev.momentum_6bars_bps.quantile(.20))
+    mom6_q60 = float(dev.momentum_6bars_bps.quantile(.60))
+    mom6_q80 = float(dev.momentum_6bars_bps.quantile(.80))
     trend = df.htf_1h_trend_3period_bps
     vol = df.htf_1h_volatility_8periods
     df = df.copy()
@@ -36,7 +38,8 @@ def add_regimes(df):
     thresholds = {
         "trend_abs_q60_bps": trend_cut, "volatility_q30": vol_lo,
         "volatility_q70": vol_hi, "momentum_3bars_q60": mom3_q60,
-        "momentum_3bars_q80": mom3_q80, "momentum_6bars_q20": mom6_q20,
+        "momentum_3bars_q80": mom3_q80, "momentum_6bars_q20": mom6_q20, "momentum_6bars_q60": mom6_q60,
+        "momentum_6bars_q80": mom6_q80,
         "thresholds_estimated_only_on": "2026-10-01 through 2026-10-20 UTC"
     }
     return df, thresholds
@@ -58,8 +61,8 @@ def make_candidates(df):
             (x.momentum_3bars_bps > thresholds["momentum_3bars_q80"]), -1),
         "CAND_D_range_midvol_short_mom6_q4": (
             (x.regime_trend == "range_or_weak_trend") & (x.regime_vol == "middle_volatility") &
-            (x.momentum_6bars_bps > float(df.loc[(df.bar_start >= DEV_START) & (df.bar_start < DEV_END) & df.eligible_bar, "momentum_6bars_bps"].quantile(.60))) &
-            (x.momentum_6bars_bps <= float(df.loc[(df.bar_start >= DEV_START) & (df.bar_start < DEV_END) & df.eligible_bar, "momentum_6bars_bps"].quantile(.80))), -1)
+            (x.momentum_6bars_bps > thresholds["momentum_6bars_q60"]) &
+            (x.momentum_6bars_bps <= thresholds["momentum_6bars_q80"]), -1)
     }
     events = []
     for name, (mask, side) in rules.items():
