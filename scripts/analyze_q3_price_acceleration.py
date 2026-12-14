@@ -39,6 +39,7 @@ def process_book_day(day):
         for name in header:
             if name in ("timeMs","exchTimeMs"): cols[name]="BIGINT"
             elif name.endswith("_px") or name.endswith("_qty"): cols[name]="DOUBLE"
+            elif name.endswith("_ordCnt"): cols[name]="BIGINT"
             else: cols[name]="VARCHAR"
         col_sql="{"+", ".join("'"+k.replace("'","''")+"': '"+v+"'" for k,v in cols.items())+"}"
         expr=[
