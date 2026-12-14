@@ -1,0 +1,40 @@
+name: BTC 5m liquidity feature rebuild
+
+on:
+  pull_request:
+    paths:
+      - "scripts/analyze_q3_price_acceleration.py"
+      - ".github/workflows/q3-liquidity-feature-rebuild.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-q3-liquidity-feature-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "matplotlib>=3.9.0"
+      - name: Validate Python syntax
+        run: python -m py_compile scripts/analyze_q3_price_acceleration.py
+      - name: Rebuild second-level market data with 1–50 level liquidity features
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_q3_price_acceleration.py
+      - name: Upload expanded Q3 source and liquidity metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-${{ github.run_id }}
+          path: research-output/q3-price-acceleration/
+          if-no-files-found: warn
+          retention-days: 30
