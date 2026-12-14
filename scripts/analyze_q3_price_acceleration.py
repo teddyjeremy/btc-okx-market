@@ -64,7 +64,7 @@ def process_book_day(day):
             ask_band=" + ".join(f"CASE WHEN ask_{i}_px <= {mid_expr}*(1+{band}/10000.0) THEN ask_{i}_qty ELSE 0 END" for i in range(1,51))
             expr += [f"({bid_band}) AS bid_depth_{band}bps", f"({ask_band}) AS ask_depth_{band}bps"]
             retained_features += [f"bid_depth_{band}bps", f"ask_depth_{band}bps"]
-        agg_features=",\\n              ".join(f"arg_max({name},exchTimeMs) {name}" for name in retained_features)
+        agg_features=",\n              ".join(f"arg_max({name},exchTimeMs) {name}" for name in retained_features)
         out=(BOOK_DIR/f"2026-10-{day:02d}.parquet").resolve()
         DB.execute(f"""
           COPY (
