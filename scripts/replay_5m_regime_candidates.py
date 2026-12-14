@@ -55,7 +55,11 @@ def make_candidates(df):
             (x.momentum_3bars_bps <= thresholds["momentum_3bars_q80"]), -1),
         "CAND_C_downtrend_midvol_short_mom3_q5": (
             (x.regime_trend == "trend_down") & (x.regime_vol == "middle_volatility") &
-            (x.momentum_3bars_bps > thresholds["momentum_3bars_q80"]), -1)
+            (x.momentum_3bars_bps > thresholds["momentum_3bars_q80"]), -1),
+        "CAND_D_range_midvol_short_mom6_q4": (
+            (x.regime_trend == "range_or_weak_trend") & (x.regime_vol == "middle_volatility") &
+            (x.momentum_6bars_bps > float(df.loc[(df.bar_start >= DEV_START) & (df.bar_start < DEV_END) & df.eligible_bar, "momentum_6bars_bps"].quantile(.60))) &
+            (x.momentum_6bars_bps <= float(df.loc[(df.bar_start >= DEV_START) & (df.bar_start < DEV_END) & df.eligible_bar, "momentum_6bars_bps"].quantile(.80))), -1)
     }
     events = []
     for name, (mask, side) in rules.items():
@@ -253,7 +257,7 @@ def main():
       "candidates":{
         "CAND_A_downtrend_midvol_long_mom6_q1":"Completed 1h downtrend, middle 1h volatility, 5m 6-bar momentum at or below development q20; long.",
         "CAND_B_range_midvol_short_mom3_q4":"Completed 1h range/weak trend, middle volatility, 5m 3-bar momentum above development q60 and at/below q80; short.",
-        "CAND_C_downtrend_midvol_short_mom3_q5":"Completed 1h downtrend, middle volatility, 5m 3-bar momentum above development q80; short."
+        "CAND_C_downtrend_midvol_short_mom3_q5":"Completed 1h downtrend, middle volatility, 5m 3-bar momentum above development q80; short.",\n        "CAND_D_range_midvol_short_mom6_q4":"Completed 1h range/weak trend, middle volatility, 5m 6-bar momentum between development q60 and q80; short."
       },
       "entry":"After completed 5m bar, enter at next exact observed second. Marketable fill approximated by crossing half the observed spread.",
       "exit":"Time exits 1,5,15,30,60,180 minutes; stop/target exits on observed 1-second midpoint trigger with exit at next observed quote and full observed spread crossing. Gap-through is not clipped to stop price.",
