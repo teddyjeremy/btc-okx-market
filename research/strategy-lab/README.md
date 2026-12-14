@@ -12,13 +12,15 @@ The objective is to discover and validate one complete, data-supported strategy 
 
 | Timeframe / data | Role |
 |---|---|
-| 5-minute | Primary chart; setup discovery, structure, signal evaluation and trade management |
-| 15-minute | Higher-timeframe intraday structure and context; retain only if it adds measurable value |
-| 1-hour | Broader regime/context; retain only if it adds measurable value |
-| 1-minute | Entry refinement and intrabar sequencing; not a replacement for the primary 5-minute setup |
-| Trade/order-book event data | Explain and quantify pressure, absorption, liquidity and execution conditions inside completed or developing 5-minute bars |
+| 5-minute | Primary decision chart; setup discovery, structure, signal evaluation and trade management |
+| 1-minute | Shows the five-minute candle's internal path, late/early pressure, flow and entry timing; only fully closed minutes are used |
+| 15-minute | Completed intraday structure, trend and volatility context |
+| 1-hour | Completed broader regime, trend and volatility context |
+| Trade/order-book event data | Explains pressure, absorption, liquidity and execution conditions inside the chart candles |
 
-The 15-minute and 1-hour context filters are candidates to test, not mandatory indicators. We must compare the 5-minute baseline against multi-timeframe versions and keep a filter only if it improves out-of-sample net performance or materially improves risk.
+The 1-minute, 15-minute and 1-hour inputs are all part of the research design, but they are not automatically mandatory entry filters. The 1-minute view describes the five one-minute pieces inside a completed five-minute candle. The 15-minute and 1-hour views provide the latest fully completed higher-timeframe candle available at the decision timestamp. We must compare the 5-minute-only baseline against each timeframe separately and combinations of them. Keep a timeframe only if it adds stable predictive or risk-management value; do not assume that more confirmation is better.
+
+**No look-ahead rule:** a 5-minute decision at 10:10 may use the completed 5-minute candle ending at 10:10 and 1-minute candles ending no later than 10:10. It may use the latest 15-minute candle that had already closed by 10:10, and the latest 1-hour candle that had already closed by 10:10. It must not use the still-forming 15-minute or 1-hour candle. Higher-timeframe features are aligned backward from their actual completion time.
 
 ## Data construction and timing rules
 
@@ -89,10 +91,16 @@ The next strategy replay must build and evaluate 5-minute setups from the underl
 
 Experiment EXP-0002 is implemented in `scripts/analyze_5m_strategy_discovery.py` and runs through `.github/workflows/5m-strategy-discovery.yml`. It rebuilds completed 5-minute bars from the validated Q3 second-level archive, excludes incomplete bars, breaks rolling calculations at missing intervals, and measures feature-conditioned forward midpoint outcomes at 1, 3, 5, 15, 30, 60, 120 and 180 minutes.
 
-The scan includes candle structure, momentum, realised volatility, range, volume/trade activity, taker-flow imbalance and persistence proxies, order-book depth imbalance, flow relative to opposing depth, spread and directional efficiency. Quantile thresholds are estimated on October 1–20 and applied unchanged to October 21–31. The latter segment has already been inspected in earlier research and is **not** a pristine holdout.
+The scan includes candle structure, momentum, realised volatility, range, volume/trade activity, taker-flow imbalance and persistence proxies, order-book depth imbalance, flow relative to opposing depth, spread and directional efficiency. It also derives internal 1-minute path/flow features and completed 15-minute/1-hour trend, range, candle-shape and volatility features. A separate timeframe-ablation output compares a 5-minute-only momentum baseline with 1-minute, 15-minute and 1-hour confirmations individually and in combinations. Quantile thresholds are estimated on October 1–20 and applied unchanged to October 21–31. The latter segment has already been inspected in earlier research and is **not** a pristine holdout.
 
 This is a discovery stage, not a complete trade backtest. It does not yet claim fills, stops, targets, net profitability or a validated edge. Promising conditional relationships must be converted into precise long/short candidate rules and replayed with intrabar paths, realistic costs, stop/target sequencing and risk metrics.
 
 ## Learning for discretionary trading
 
 The project also maintains a practical learning guide at [trading-learning-guide.md](trading-learning-guide.md). It teaches how to read 5-minute market structure, interpret candle progress versus activity, understand liquidity and absorption, evaluate breakouts, define invalidation, size risk and keep a decision journal. These lessons are useful whether decisions are ultimately manual or automated.
+
+## Multi-timeframe discovery outputs
+
+The workflow writes `multi_timeframe_confirmation_outcomes.csv`. It compares long and short 5-minute momentum signals against these conditions: baseline only; 1-minute path direction; final 1-minute direction; 15-minute alignment; 1-hour alignment; both higher timeframes; and all three supporting timeframes. Development quantile cutoffs are carried unchanged into the later October segment. Outcomes are gross fixed-horizon midpoint diagnostics, not completed trades or net returns. These comparisons identify which combinations deserve a more realistic trade replay; they do not establish a profitable strategy.
+
+The feature table also includes 1-minute path/flow, 15-minute completed-candle and 1-hour completed-candle features. Higher-timeframe features are only made available at their actual candle close. Missing or incomplete component candles are not silently filled.
