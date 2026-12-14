@@ -76,7 +76,22 @@ Evaluate actual average win, average loss, costs, expectancy, drawdown and outco
 
 A 15-minute or 1-hour chart can show broader structure around a 5-minute setup. But alignment is not automatically beneficial. Research will compare a 5-minute-only approach with additional context filters. A filter stays only if it improves measured results without eliminating too many good opportunities or creating fragile rules.
 
-## 9. Build a decision journal
+## 9. Read multiple timeframes together
+
+Use the 5-minute chart to make the actual setup decision. The other timeframes answer different questions rather than casting equal votes.
+
+- **1-minute:** Break each completed 5-minute candle into its five completed one-minute candles. Did the move build steadily, happen in one burst, or reverse during the final minute? Did taker buying/selling agree with the minute-by-minute price path? Strong activity with little progress can be a warning that the move is being absorbed. The final minute can help refine timing, but it must not make you chase an already-extended five-minute candle.
+- **15-minute:** Look at the latest 15-minute candle that has actually closed. Is the broader intraday structure rising, falling or ranging? Is the five-minute setup moving with that structure or directly into it? A 15-minute candle still forming is not confirmed context.
+- **1-hour:** Use the latest completed hourly candle to understand the wider regime. A five-minute long can occur inside an hourly downtrend; that does not automatically make it invalid, but it changes the context and may reduce the space available before resistance.
+- **Order flow and book:** Use aggressive buying/selling, opposing depth, spread and absorption to understand whether the move has real price progress and whether execution is likely to be costly.
+
+A practical sequence is: describe the 1-hour environment, mark the latest completed 15-minute structure, wait for a valid 5-minute setup, then inspect the 1-minute path to judge whether the entry is timely. This is a reading sequence, not a rule that every timeframe must agree.
+
+For each practice setup, record what each timeframe says separately. If they disagree, describe the disagreement instead of forcing a bullish or bearish label. The research will test whether each additional timeframe improves outcomes. A filter that reduces trade count but does not improve net expectancy, drawdown or stability should not be kept.
+
+**Avoid a common mistake:** do not read the final shape of a 15-minute or hourly candle before it closes. At a five-minute decision point, use only the most recent fully completed higher-timeframe candle. Otherwise, a historical test can accidentally use information a real trader did not yet have.
+
+## 10. Build a decision journal
 
 For every practice or simulated trade, record:
 - Screenshot or timestamp and instrument.
@@ -90,13 +105,13 @@ For every practice or simulated trade, record:
 
 Review losing trades as carefully as winners. Judge the decision using information available at the time, not only by the final outcome.
 
-## 10. What this project will teach from actual evidence
+## 11. What this project will teach from actual evidence
 
 The 5-minute research outputs will show which candle and order-flow conditions were followed by stronger or weaker future movement, how often they failed, and whether patterns persisted later in the month. The research will distinguish what was measured, what interpretation is plausible, what remains unknown, whether a pattern merits candidate-rule testing, and whether it survives realistic costs and later validation.
 
 The October sample is one month of one instrument. It can teach market behaviour and generate candidates, but cannot by itself establish that a manual or automated strategy will remain profitable.
 
-## 11. Independent practice checklist
+## 12. Independent practice checklist
 
 Before any live discretionary trade, ask:
 - Can I explain the market structure without relying on an indicator label?
