@@ -1,0 +1,146 @@
+# 5-Minute BTC Perpetual Strategy Research
+
+## Strategy mandate
+
+The primary trading chart is the **5-minute chart** for OKX `BTC-USDT-SWAP`.
+
+The intended trade duration is approximately **1 minute to 3 hours**. This is not a seconds-based scalping project. Seconds-level trades and order-book observations are supporting evidence used to explain activity inside a 5-minute setup; they are not the strategy's primary decision timeframe.
+
+The objective is to discover and validate one complete, data-supported strategy before building a live bot. Long and short rules may differ. No rule is accepted because it sounds plausible: candidate setups must be discovered from measured historical behaviour, replayed as complete trades, compared with alternatives and validated.
+
+## Timeframe hierarchy
+
+| Timeframe / data | Role |
+|---|---|
+| 5-minute | Primary decision chart; setup discovery, structure, signal evaluation and trade management |
+| 1-minute | Shows the five-minute candle's internal path, late/early pressure, flow and entry timing; only fully closed minutes are used |
+| 15-minute | Completed intraday structure, trend and volatility context |
+| 1-hour | Completed broader regime, trend and volatility context |
+| Trade/order-book event data | Explains pressure, absorption, liquidity and execution conditions inside the chart candles |
+
+The 1-minute, 15-minute and 1-hour inputs are all part of the research design, but they are not automatically mandatory entry filters. The 1-minute view describes the five one-minute pieces inside a completed five-minute candle. The 15-minute and 1-hour views provide the latest fully completed higher-timeframe candle available at the decision timestamp. We must compare the 5-minute-only baseline against each timeframe separately and combinations of them. Keep a timeframe only if it adds stable predictive or risk-management value; do not assume that more confirmation is better.
+
+**No look-ahead rule:** a 5-minute decision at 10:10 may use the completed 5-minute candle ending at 10:10 and 1-minute candles ending no later than 10:10. It may use the latest 15-minute candle that had already closed by 10:10, and the latest 1-hour candle that had already closed by 10:10. It must not use the still-forming 15-minute or 1-hour candle. Higher-timeframe features are aligned backward from their actual completion time.
+
+## Data construction and timing rules
+
+1. Convert timestamps to UTC and use exchange event time for cross-feed alignment.
+2. Construct 5-minute bars from validated 1-minute candles and, where useful, independently from trades. Reconcile OHLCV differences and document the source chosen for each field.
+3. Aggregate trade-flow and order-book features into 5-minute intervals. Keep within-bar paths where needed for realistic entry, stop and target sequencing.
+4. A completed 5-minute candle may only be used after its close. Do not use its final high, low, close, volume or order-book summary to make a decision earlier inside that candle.
+5. If a signal is calculated at a candle close, the earliest simulated fill must occur after that decision time, with a stated execution delay and executable-price assumption.
+6. Do not assume that a candle's high or low tells us which of a stop or target was reached first. Use lower-timeframe/event sequencing; if ordering cannot be resolved, apply a conservative ambiguity rule and report it.
+7. Preserve missing intervals as missing. Do not turn data gaps into zero-volume candles or valid no-signal periods.
+8. Include fees, spread, slippage, funding where applicable, and delay. Report gross and net outcomes separately.
+
+## Research sequence
+
+For each original project question, follow this order:
+
+1. Inspect the actual data and coverage relevant to the question.
+2. Measure distributions, conditional outcomes, differences and stability before proposing trading rules.
+3. Identify data-supported opportunity regions, including counterexamples and conditions where the relationship fails.
+4. Convert only supported findings into precise candidate long and short setups.
+5. Replay complete trades on the 5-minute framework, varying entry, confirmation, stop, target, trailing, partial exit and time exit separately.
+6. Compare candidates against simple baselines and against each other.
+7. Record every experiment, including failed experiments and all parameter settings.
+8. Promote only robust candidates; carry them into the next question for further testing.
+
+Do not skip ahead in the original question sequence or rewrite its wording. A question's market-behaviour result is not automatically a profitable strategy rule.
+
+## Required trade horizons
+
+Evaluate outcomes and trade management across the intended range, with a maximum holding period of 3 hours. Include short-duration trades around 1 minute only where the data shows a real opportunity; do not optimise the project toward second-level flips.
+
+Report results at useful horizons such as 1, 3, 5, 10, 15, 30, 45, 60, 90, 120 and 180 minutes, while distinguishing fixed-horizon outcome analysis from a complete stop/target trade simulation.
+
+## Required experiment outputs
+
+Every candidate must report, separately for longs and shorts:
+
+- Number of signals and completed trades; trades per day and exposure time.
+- Gross and net P&L, win rate, average win, average loss, expectancy and profit factor.
+- Average and distribution of reward-to-risk; do not confuse reward-to-risk with win rate.
+- Maximum drawdown, losing streaks, daily/weekly stability and return concentration.
+- Maximum favourable excursion and maximum adverse excursion.
+- Stop-first, target-first, time-exit and ambiguous intrabar outcomes.
+- Fees, spread, slippage, funding and execution-delay assumptions.
+- Performance by volatility/trend/range regime and by time-of-day where coverage permits.
+- Parameter sensitivity and comparison with a simpler baseline.
+- Chronological development/validation results and untouched holdout results when available.
+
+## Validation and anti-overfitting
+
+- Use chronological splits, never random shuffling of time-series rows.
+- The October 21–31 segment has already been inspected in prior research; it must not be described as a pristine untouched holdout.
+- Keep a record of the full number of experiments and parameter combinations tested.
+- Avoid selecting the single best parameter from a broad search. Prefer stable regions where nearby settings behave similarly.
+- Check whether performance depends on a few exceptional trades or days.
+- Stress execution costs and delays.
+- A strategy is not validated by correlation, directional accuracy, gross P&L, or an attractive win rate alone.
+- If the available October sample is insufficient for reliable holdout validation, collect a later unseen period before declaring an edge.
+
+## Status of the first flow replay
+
+The initial replay in run [49306133956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49306133956) completed successfully, but it tests next-second entries and time exits only up to 60 seconds. It is a preliminary diagnostic of three flow definitions, **not a test of the intended 5-minute-chart strategy** and not proof of profitability. Its results must not be promoted directly into live trading rules.
+
+The next strategy replay must build and evaluate 5-minute setups from the underlying October data, then test complete trades with realistic intrabar sequencing and holding periods up to 3 hours.
+
+
+## First 5-minute discovery experiment
+
+Experiment EXP-0002 is implemented in `scripts/analyze_5m_strategy_discovery.py` and runs through `.github/workflows/5m-strategy-discovery.yml`. It rebuilds completed 5-minute bars from the validated Q3 second-level archive, excludes incomplete bars, breaks rolling calculations at missing intervals, and measures feature-conditioned forward midpoint outcomes at 1, 3, 5, 15, 30, 60, 120 and 180 minutes.
+
+The scan includes candle structure, momentum, realised volatility, range, volume/trade activity, taker-flow imbalance and persistence proxies, order-book depth imbalance, flow relative to opposing depth, spread and directional efficiency. It also derives internal 1-minute path/flow features and completed 15-minute/1-hour trend, range, candle-shape and volatility features. A separate timeframe-ablation output compares a 5-minute-only momentum baseline with 1-minute, 15-minute and 1-hour confirmations individually and in combinations. Quantile thresholds are estimated on October 1–20 and applied unchanged to October 21–31. The latter segment has already been inspected in earlier research and is **not** a pristine holdout.
+
+This is a discovery stage, not a complete trade backtest. It does not yet claim fills, stops, targets, net profitability or a validated edge. Promising conditional relationships must be converted into precise long/short candidate rules and replayed with intrabar paths, realistic costs, stop/target sequencing and risk metrics.
+
+## Learning for discretionary trading
+
+The project also maintains a practical learning guide at [trading-learning-guide.md](trading-learning-guide.md). It teaches how to read 5-minute market structure, interpret candle progress versus activity, understand liquidity and absorption, evaluate breakouts, define invalidation, size risk and keep a decision journal. These lessons are useful whether decisions are ultimately manual or automated.
+
+## Multi-timeframe discovery outputs
+
+The workflow writes `multi_timeframe_confirmation_outcomes.csv`. It compares long and short 5-minute momentum signals against a 5-minute-only baseline and ablations for 1-minute path direction, final-minute direction, 1-minute flow direction, final-minute flow, 1-minute directional consistency thresholds, 15-minute candle alignment and multi-period trend alignment, 1-hour candle alignment and multi-period trend alignment, plus selected combinations of these inputs. Development quantile cutoffs are carried unchanged into the later October segment. Outcomes are gross fixed-horizon midpoint diagnostics, not completed trades or net returns. These comparisons identify which combinations deserve a more realistic trade replay; they do not establish a profitable strategy.
+
+The feature table also includes 1-minute path/flow, 15-minute completed-candle and 1-hour completed-candle features. Higher-timeframe features are only made available at their actual candle close. Missing or incomplete component candles are not silently filled.
+
+
+## Current multi-timeframe discovery status
+
+The first completed run is [49320082810](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49320082810). It produced 8,831 five-minute bars, of which 8,807 passed eligibility checks: 5,736 in October 1–20 development and 3,071 in the later October segment available in the source archive. Initial findings are recorded in `multi-timeframe-discovery-EXP-0003.md`. The first pass is not a profitable strategy: long momentum signals were weak in the later segment, and short momentum outcomes changed substantially between development and the later segment. A 15-minute alignment improved the later-segment 180-minute short diagnostic but did not show stable benefit in development. No timeframe filter is promoted.
+
+EXP-0004 completed successfully in [run 49320560223](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49320560223). It added 1-minute flow and path-consistency filters plus 15-minute/1-hour multi-period trend alignment. Later-period short diagnostics improved with 15-minute and 1-hour trend alignment at 180 minutes, but the same filters were negative in development. Some long-side combinations approached zero or turned slightly positive only in the later sample, with small sample counts, while remaining negative or weaker in development. These are exploratory gross midpoint results and no rule is promoted. See [EXP-0004 findings](multi-timeframe-ablation-EXP-0004.md). Because EXP-0004 follows inspection of EXP-0003, it carries additional multiple-testing risk. Independent later data and a realistic trade-level replay are still required.
+
+
+## EXP-0005 — regime-conditioned 5-minute discovery
+
+Run [49327208576](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49327208576) completed successfully. It classified 8,807 eligible 5-minute observations into nine completed-1h trend/volatility regimes and compared 5m momentum quintiles with 1m path, consistency and flow confirmations over 5m–180m forward horizons. A few exact combinations were positive in both the development and later previously-inspected October segments, but they remain gross midpoint diagnostics, not executable P&L. The most repeatable higher-sample short candidate so far is range/weak-trend + middle volatility + 6-bar 5m momentum Q4, with 180m mean returns +10.00 bps development and +5.42 bps later, gross midpoint PF 1.65 and 1.36. The corrected rerun excludes 71 observations without a completed 1h regime; see the correction note in the EXP-0005 report. A downtrend/middle-volatility long Q1 candidate was positive at 60m in both segments but weakened later. A downtrend/middle-volatility short Q5 candidate showed a promising 1m flow confirmation, but on smaller samples. No strategy is promoted. See [EXP-0005 report](multi-timeframe-regime-discovery-EXP-0005.md).
+
+EXP-0006 now performs non-overlapping candidate trade replay with observed spread crossing, 1m filter ablation, MFE/MAE, 1m–3h time exits, ATR-scaled stop/target combinations and additional cost sensitivities. It is still limited by one month of data, the previously inspected later segment, and missing funding, account-specific fees, queue position, partial fills and market impact.
+
+
+## EXP-0006 — non-overlapping trade replay
+
+The corrected candidate replay completed successfully in [run 49327781330](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49327781330). It replayed 1,272 candidate events across four regime-conditioned rules, three 1-minute entry-filter variants, time exits from 1 to 180 minutes, ATR-scaled stop/target combinations, and 0/0.5/1/2 bps additional round-trip cost stresses. Entries and exits crossed the observed spread, and each configuration allowed only one open position at a time. The summary records 55 metrics, including win/loss/breakeven rates, mean/median/percentile trade return, profit factor, payoff ratio, drawdown and recovery, consecutive wins/losses, holding time, daily Sharpe/Sortino (unannualised), R-multiples for stop/target trades, and day-cluster bootstrap confidence intervals.
+
+The only candidate that held up reasonably across both inspected segments was **A: completed 1h downtrend + middle volatility + 5m six-bar momentum Q1 + 1m price-path agreement, long**. With a 30-minute time exit and 2 bps extra round-trip stress, mean net returns were +13.13 bps development and +6.42 bps later; with a 60-minute exit, +14.07 and +18.43 bps. The 60-minute configuration had 20 trades in each segment, 65% win rate, net PF 3.43/3.17, and trade-return drawdowns of 51.13/76.60 bps. Day-cluster bootstrap intervals were positive but wide, and the later October segment is not untouched validation. The other three candidates' development-selected stop/target configurations weakened or turned negative later. No candidate is promoted or authorised for live trading. See [EXP-0006 full report](candidate-trade-replay-EXP-0006.md).
+
+This replay still does not include account-specific OKX fees, funding, queue position, partial fills, variable latency or market impact. Stop/target triggers are detected from one-second midpoint observations and may miss intra-second events. Drawdown is equal-notional cumulative trade-return drawdown in bps, not account drawdown. The next step is to investigate the candidate A entry/exit behaviour, then validate it on genuinely new dates before any strategy claim.
+
+## EXP-0007 — liquidity and positioning enrichment
+
+The next experiment extends candidate replay beyond price and momentum. The verified Hugging Face inventory contains October 50-, 400- and 5,000-level order-book archives; complete daily open-interest and positioning series; partial hourly OI, contract taker-volume and positioning series from October 13 onward; complete one-minute mark/index candles; and an October funding archive whose schema still requires validation.
+
+The analysis plan is [EXP-0007 liquidity, positioning and funding plan](liquidity-positioning-funding-EXP-0007-plan.md). The first implementation retains 1–50 level depth, order counts, 1/2/5/10 bps depth bands, microprice, depth imbalance and depth changes from 1 second through 5 minutes in the Q3 second-level rebuild. It then joins candidate trades to hourly/daily OI and positioning, taker volume, closed mark/index candles and funding records using conservative backward availability lags.
+
+Important coverage limits:
+- Hourly OI: 441 observations, October 13 15:00 through October 31 23:00 UTC.
+- Hourly long/short account and top-trader ratios: 440 observations, beginning October 13 16:00 UTC.
+- Daily OI and positioning: 31 observations each.
+- Mark and index candles: 44,640 one-minute observations each.
+- Funding archive exists; row count and timestamp semantics remain unverified until the analysis job parses it.
+- No dedicated historical liquidation feed was found in the current dataset inventory. OI/volume/price liquidation-like proxies must not be called confirmed liquidations.
+- 400/5,000-level archives are available but are not yet included in the first enriched replay; they require a separate deep-book sampling pass.
+
+The code and rebuild workflow are on this research branch. No EXP-0007 result or strategy promotion is claimed until the workflow completes and the actual output is inspected.

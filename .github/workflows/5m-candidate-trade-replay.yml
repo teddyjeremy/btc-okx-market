@@ -1,0 +1,52 @@
+name: BTC 5-minute candidate trade replay
+
+on:
+  pull_request:
+    paths:
+      - "scripts/replay_5m_regime_candidates.py"
+      - ".github/workflows/5m-candidate-trade-replay.yml"
+      - "scripts/analyze_5m_strategy_discovery.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Completed Q3 run containing q3_joined.parquet"
+        required: true
+        default: "49125652559"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: btc-5m-candidate-trade-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated Q3 second-level source data
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ inputs.source_run_id || '49125652559' }}
+          path: q3-source
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id || '49125652559' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install replay dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Replay data-derived regime candidates with spread crossing, stops, targets and time exits
+        run: python scripts/replay_5m_regime_candidates.py
+      - name: Upload candidate replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-5m-candidate-replay-${{ github.run_id }}
+          path: research-output/5m-candidate-trade-replay/
+          if-no-files-found: warn
+          retention-days: 30

@@ -39,18 +39,33 @@ def process_book_day(day):
         for name in header:
             if name in ("timeMs","exchTimeMs"): cols[name]="BIGINT"
             elif name.endswith("_px") or name.endswith("_qty"): cols[name]="DOUBLE"
+            elif name.endswith("_ordCnt"): cols[name]="BIGINT"
             else: cols[name]="VARCHAR"
         col_sql="{"+", ".join("'"+k.replace("'","''")+"': '"+v+"'" for k,v in cols.items())+"}"
         expr=[
           "exchTimeMs",
           "CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT) AS sec",
           "((bid_1_px+ask_1_px)/2.0) AS mid",
-          "((ask_1_px-bid_1_px)/NULLIF((ask_1_px+bid_1_px)/2.0,0)*10000.0) AS spread_bps"
+          "((ask_1_px-bid_1_px)/NULLIF((ask_1_px+bid_1_px)/2.0,0)*10000.0) AS spread_bps",
+          "((ask_1_px*bid_1_qty+bid_1_px*ask_1_qty)/NULLIF(bid_1_qty+ask_1_qty,0)) AS microprice"
         ]
-        for n in (5,):
+        retained_features = ["microprice"]
+        for n in (1, 5, 10, 20, 50):
             bid=" + ".join(f"bid_{i}_qty" for i in range(1,n+1))
             ask=" + ".join(f"ask_{i}_qty" for i in range(1,n+1))
-            expr += [f"({bid}) AS bid_depth_{n}",f"({ask}) AS ask_depth_{n}"]
+            bid_orders=" + ".join(f"bid_{i}_ordCnt" for i in range(1,n+1))
+            ask_orders=" + ".join(f"ask_{i}_ordCnt" for i in range(1,n+1))
+            expr += [f"({bid}) AS bid_depth_{n}", f"({ask}) AS ask_depth_{n}",
+                     f"({bid_orders}) AS bid_order_count_{n}", f"({ask_orders}) AS ask_order_count_{n}"]
+            retained_features += [f"bid_depth_{n}", f"ask_depth_{n}",
+                                  f"bid_order_count_{n}", f"ask_order_count_{n}"]
+        mid_expr="((bid_1_px+ask_1_px)/2.0)"
+        for band in (1, 2, 5, 10):
+            bid_band=" + ".join(f"CASE WHEN bid_{i}_px >= {mid_expr}*(1-{band}/10000.0) THEN bid_{i}_qty ELSE 0 END" for i in range(1,51))
+            ask_band=" + ".join(f"CASE WHEN ask_{i}_px <= {mid_expr}*(1+{band}/10000.0) THEN ask_{i}_qty ELSE 0 END" for i in range(1,51))
+            expr += [f"({bid_band}) AS bid_depth_{band}bps", f"({ask_band}) AS ask_depth_{band}bps"]
+            retained_features += [f"bid_depth_{band}bps", f"ask_depth_{band}bps"]
+        agg_features=",\n              ".join(f"arg_max({name},exchTimeMs) {name}" for name in retained_features)
         out=(BOOK_DIR/f"2026-10-{day:02d}.parquet").resolve()
         DB.execute(f"""
           COPY (
@@ -61,8 +76,7 @@ def process_book_day(day):
                 AND mid>0 AND spread_bps>=0)
             SELECT sec, arg_max(exchTimeMs,exchTimeMs) exchTimeMs,
               arg_max(mid,exchTimeMs) mid, arg_max(spread_bps,exchTimeMs) spread_bps,
-              arg_max(bid_depth_5,exchTimeMs) bid_depth_5,
-              arg_max(ask_depth_5,exchTimeMs) ask_depth_5
+              {agg_features}
             FROM filtered GROUP BY sec ORDER BY sec
           ) TO '{out}' (FORMAT PARQUET,COMPRESSION ZSTD)
         """)
@@ -125,7 +139,7 @@ def main():
         t AS (SELECT * FROM read_parquet('{trade_path}')),
         last_trade AS (SELECT MAX(sec) last_sec FROM t),
         base AS (
-          SELECT b.sec,b.mid,b.spread_bps,b.bid_depth_5,b.ask_depth_5,
+          SELECT b.* EXCLUDE (exchTimeMs),
             COALESCE(t.trade_count,0) trade_count,
             COALESCE(t.buy_contracts,0.0) buy_contracts,
             COALESCE(t.sell_contracts,0.0) sell_contracts,
@@ -138,8 +152,22 @@ def main():
           SELECT *,
             LAG(sec,1) OVER(ORDER BY sec) sec_m1,
             LAG(sec,2) OVER(ORDER BY sec) sec_m2,
+            LAG(sec,5) OVER(ORDER BY sec) sec_m5,
+            LAG(sec,30) OVER(ORDER BY sec) sec_m30,
+            LAG(sec,60) OVER(ORDER BY sec) sec_m60,
+            LAG(sec,300) OVER(ORDER BY sec) sec_m300,
             LAG(signed_flow,1) OVER(ORDER BY sec) flow_m1,
             LAG(signed_flow,2) OVER(ORDER BY sec) flow_m2,
+            LAG(bid_depth_10,1) OVER(ORDER BY sec) bid_depth_10_m1,
+            LAG(ask_depth_10,1) OVER(ORDER BY sec) ask_depth_10_m1,
+            LAG(bid_depth_10,5) OVER(ORDER BY sec) bid_depth_10_m5,
+            LAG(ask_depth_10,5) OVER(ORDER BY sec) ask_depth_10_m5,
+            LAG(bid_depth_10,30) OVER(ORDER BY sec) bid_depth_10_m30,
+            LAG(ask_depth_10,30) OVER(ORDER BY sec) ask_depth_10_m30,
+            LAG(bid_depth_10,60) OVER(ORDER BY sec) bid_depth_10_m60,
+            LAG(ask_depth_10,60) OVER(ORDER BY sec) ask_depth_10_m60,
+            LAG(bid_depth_10,300) OVER(ORDER BY sec) bid_depth_10_m300,
+            LAG(ask_depth_10,300) OVER(ORDER BY sec) ask_depth_10_m300,
             LEAD(sec,1) OVER(ORDER BY sec) sec_p1,
             LEAD(sec,2) OVER(ORDER BY sec) sec_p2,
             LEAD(sec,5) OVER(ORDER BY sec) sec_p5,
@@ -153,6 +181,28 @@ def main():
         features AS (
           SELECT *,
             signed_flow/NULLIF(total_flow,0) flow_imbalance,
+            CASE WHEN sec_m1=sec-1 THEN (bid_depth_10-bid_depth_10_m1)/NULLIF(bid_depth_10_m1,0) END bid_depth_10_change_1s,
+            CASE WHEN sec_m1=sec-1 THEN (ask_depth_10-ask_depth_10_m1)/NULLIF(ask_depth_10_m1,0) END ask_depth_10_change_1s,
+            CASE WHEN sec_m5=sec-5 THEN (bid_depth_10-bid_depth_10_m5)/NULLIF(bid_depth_10_m5,0) END bid_depth_10_change_5s,
+            CASE WHEN sec_m5=sec-5 THEN (ask_depth_10-ask_depth_10_m5)/NULLIF(ask_depth_10_m5,0) END ask_depth_10_change_5s,
+            CASE WHEN sec_m30=sec-30 THEN (bid_depth_10-bid_depth_10_m30)/NULLIF(bid_depth_10_m30,0) END bid_depth_10_change_30s,
+            CASE WHEN sec_m30=sec-30 THEN (ask_depth_10-ask_depth_10_m30)/NULLIF(ask_depth_10_m30,0) END ask_depth_10_change_30s,
+            CASE WHEN sec_m60=sec-60 THEN (bid_depth_10-bid_depth_10_m60)/NULLIF(bid_depth_10_m60,0) END bid_depth_10_change_60s,
+            CASE WHEN sec_m60=sec-60 THEN (ask_depth_10-ask_depth_10_m60)/NULLIF(ask_depth_10_m60,0) END ask_depth_10_change_60s,
+            CASE WHEN sec_m300=sec-300 THEN (bid_depth_10-bid_depth_10_m300)/NULLIF(bid_depth_10_m300,0) END bid_depth_10_change_300s,
+            CASE WHEN sec_m300=sec-300 THEN (ask_depth_10-ask_depth_10_m300)/NULLIF(ask_depth_10_m300,0) END ask_depth_10_change_300s,
+            CASE WHEN sec_m1=sec-1 THEN (bid_depth_10-ask_depth_10)/NULLIF(bid_depth_10+ask_depth_10,0) - (bid_depth_10_m1-ask_depth_10_m1)/NULLIF(bid_depth_10_m1+ask_depth_10_m1,0) END book_imbalance_10_change_1s,
+            CASE WHEN sec_m5=sec-5 THEN (bid_depth_10-ask_depth_10)/NULLIF(bid_depth_10+ask_depth_10,0) - (bid_depth_10_m5-ask_depth_10_m5)/NULLIF(bid_depth_10_m5+ask_depth_10_m5,0) END book_imbalance_10_change_5s,
+            (bid_depth_1-ask_depth_1)/NULLIF(bid_depth_1+ask_depth_1,0) book_imbalance_1,
+            (bid_depth_5-ask_depth_5)/NULLIF(bid_depth_5+ask_depth_5,0) book_imbalance_5,
+            (bid_depth_10-ask_depth_10)/NULLIF(bid_depth_10+ask_depth_10,0) book_imbalance_10,
+            (bid_depth_20-ask_depth_20)/NULLIF(bid_depth_20+ask_depth_20,0) book_imbalance_20,
+            (bid_depth_50-ask_depth_50)/NULLIF(bid_depth_50+ask_depth_50,0) book_imbalance_50,
+            (bid_depth_1bps-ask_depth_1bps)/NULLIF(bid_depth_1bps+ask_depth_1bps,0) book_imbalance_1bps,
+            (bid_depth_2bps-ask_depth_2bps)/NULLIF(bid_depth_2bps+ask_depth_2bps,0) book_imbalance_2bps,
+            (bid_depth_5bps-ask_depth_5bps)/NULLIF(bid_depth_5bps+ask_depth_5bps,0) book_imbalance_5bps,
+            (bid_depth_10bps-ask_depth_10bps)/NULLIF(bid_depth_10bps+ask_depth_10bps,0) book_imbalance_10bps,
+            (microprice/mid-1.0)*10000.0 microprice_basis_bps,
             CASE WHEN signed_flow>0 THEN ask_depth_5 ELSE bid_depth_5 END opposing_depth_5,
             ABS(signed_flow)/NULLIF(CASE WHEN signed_flow>0 THEN ask_depth_5 ELSE bid_depth_5 END,0) pressure_ratio,
             CASE WHEN signed_flow<>0 AND sec_m1=sec-1 AND sec_m2=sec-2
