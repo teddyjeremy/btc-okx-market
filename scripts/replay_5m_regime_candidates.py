@@ -223,7 +223,6 @@ def summarize(trades, cost):
             max_underwater_seconds=max(max_underwater_seconds,int(t.exit_sec.iloc[last]-t.entry_sec.iloc[run_start]))
             run_start=None
     risk=(t.atr_bps*t.stop_mult) if "stop_mult" in t.columns else pd.Series(np.nan,index=t.index)
-    valid_risk=r.replace([np.inf,-np.inf],np.nan)
     risk_values=pd.to_numeric(risk,errors="coerce").to_numpy(dtype=float)
     r_multiple=np.where(np.isfinite(risk_values)&(risk_values>0),r/risk_values,np.nan)
     valid_r=r_multiple[np.isfinite(r_multiple)]
