@@ -1,0 +1,85 @@
+# 5-Minute BTC Perpetual Strategy Research
+
+## Strategy mandate
+
+The primary trading chart is the **5-minute chart** for OKX `BTC-USDT-SWAP`.
+
+The intended trade duration is approximately **1 minute to 3 hours**. This is not a seconds-based scalping project. Seconds-level trades and order-book observations are supporting evidence used to explain activity inside a 5-minute setup; they are not the strategy's primary decision timeframe.
+
+The objective is to discover and validate one complete, data-supported strategy before building a live bot. Long and short rules may differ. No rule is accepted because it sounds plausible: candidate setups must be discovered from measured historical behaviour, replayed as complete trades, compared with alternatives and validated.
+
+## Timeframe hierarchy
+
+| Timeframe / data | Role |
+|---|---|
+| 5-minute | Primary chart; setup discovery, structure, signal evaluation and trade management |
+| 15-minute | Higher-timeframe intraday structure and context; retain only if it adds measurable value |
+| 1-hour | Broader regime/context; retain only if it adds measurable value |
+| 1-minute | Entry refinement and intrabar sequencing; not a replacement for the primary 5-minute setup |
+| Trade/order-book event data | Explain and quantify pressure, absorption, liquidity and execution conditions inside completed or developing 5-minute bars |
+
+The 15-minute and 1-hour context filters are candidates to test, not mandatory indicators. We must compare the 5-minute baseline against multi-timeframe versions and keep a filter only if it improves out-of-sample net performance or materially improves risk.
+
+## Data construction and timing rules
+
+1. Convert timestamps to UTC and use exchange event time for cross-feed alignment.
+2. Construct 5-minute bars from validated 1-minute candles and, where useful, independently from trades. Reconcile OHLCV differences and document the source chosen for each field.
+3. Aggregate trade-flow and order-book features into 5-minute intervals. Keep within-bar paths where needed for realistic entry, stop and target sequencing.
+4. A completed 5-minute candle may only be used after its close. Do not use its final high, low, close, volume or order-book summary to make a decision earlier inside that candle.
+5. If a signal is calculated at a candle close, the earliest simulated fill must occur after that decision time, with a stated execution delay and executable-price assumption.
+6. Do not assume that a candle's high or low tells us which of a stop or target was reached first. Use lower-timeframe/event sequencing; if ordering cannot be resolved, apply a conservative ambiguity rule and report it.
+7. Preserve missing intervals as missing. Do not turn data gaps into zero-volume candles or valid no-signal periods.
+8. Include fees, spread, slippage, funding where applicable, and delay. Report gross and net outcomes separately.
+
+## Research sequence
+
+For each original project question, follow this order:
+
+1. Inspect the actual data and coverage relevant to the question.
+2. Measure distributions, conditional outcomes, differences and stability before proposing trading rules.
+3. Identify data-supported opportunity regions, including counterexamples and conditions where the relationship fails.
+4. Convert only supported findings into precise candidate long and short setups.
+5. Replay complete trades on the 5-minute framework, varying entry, confirmation, stop, target, trailing, partial exit and time exit separately.
+6. Compare candidates against simple baselines and against each other.
+7. Record every experiment, including failed experiments and all parameter settings.
+8. Promote only robust candidates; carry them into the next question for further testing.
+
+Do not skip ahead in the original question sequence or rewrite its wording. A question's market-behaviour result is not automatically a profitable strategy rule.
+
+## Required trade horizons
+
+Evaluate outcomes and trade management across the intended range, with a maximum holding period of 3 hours. Include short-duration trades around 1 minute only where the data shows a real opportunity; do not optimise the project toward second-level flips.
+
+Report results at useful horizons such as 1, 3, 5, 10, 15, 30, 45, 60, 90, 120 and 180 minutes, while distinguishing fixed-horizon outcome analysis from a complete stop/target trade simulation.
+
+## Required experiment outputs
+
+Every candidate must report, separately for longs and shorts:
+
+- Number of signals and completed trades; trades per day and exposure time.
+- Gross and net P&L, win rate, average win, average loss, expectancy and profit factor.
+- Average and distribution of reward-to-risk; do not confuse reward-to-risk with win rate.
+- Maximum drawdown, losing streaks, daily/weekly stability and return concentration.
+- Maximum favourable excursion and maximum adverse excursion.
+- Stop-first, target-first, time-exit and ambiguous intrabar outcomes.
+- Fees, spread, slippage, funding and execution-delay assumptions.
+- Performance by volatility/trend/range regime and by time-of-day where coverage permits.
+- Parameter sensitivity and comparison with a simpler baseline.
+- Chronological development/validation results and untouched holdout results when available.
+
+## Validation and anti-overfitting
+
+- Use chronological splits, never random shuffling of time-series rows.
+- The October 21–31 segment has already been inspected in prior research; it must not be described as a pristine untouched holdout.
+- Keep a record of the full number of experiments and parameter combinations tested.
+- Avoid selecting the single best parameter from a broad search. Prefer stable regions where nearby settings behave similarly.
+- Check whether performance depends on a few exceptional trades or days.
+- Stress execution costs and delays.
+- A strategy is not validated by correlation, directional accuracy, gross P&L, or an attractive win rate alone.
+- If the available October sample is insufficient for reliable holdout validation, collect a later unseen period before declaring an edge.
+
+## Status of the first flow replay
+
+The initial replay in run [49306133956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49306133956) completed successfully, but it tests next-second entries and time exits only up to 60 seconds. It is a preliminary diagnostic of three flow definitions, **not a test of the intended 5-minute-chart strategy** and not proof of profitability. Its results must not be promoted directly into live trading rules.
+
+The next strategy replay must build and evaluate 5-minute setups from the underlying October data, then test complete trades with realistic intrabar sequencing and holding periods up to 3 hours.
