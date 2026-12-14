@@ -30,6 +30,20 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/analyze_q3_price_acceleration.py
+      - name: Download the completed candidate replay ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-5m-candidate-replay-49327781330
+          path: candidate-replay
+          repository: ${{ github.repository }}
+          run-id: 49327781330
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install context enrichment dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Enrich candidate trades with liquidity, OI, positioning, funding and mark/index data
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_5m_liquidity_positioning.py
       - name: Upload expanded Q3 source and liquidity metrics
         if: always()
         uses: actions/upload-artifact@v4
