@@ -127,3 +127,20 @@ The corrected candidate replay completed successfully in [run 49327781330](https
 The only candidate that held up reasonably across both inspected segments was **A: completed 1h downtrend + middle volatility + 5m six-bar momentum Q1 + 1m price-path agreement, long**. With a 30-minute time exit and 2 bps extra round-trip stress, mean net returns were +13.13 bps development and +6.42 bps later; with a 60-minute exit, +14.07 and +18.43 bps. The 60-minute configuration had 20 trades in each segment, 65% win rate, net PF 3.43/3.17, and trade-return drawdowns of 51.13/76.60 bps. Day-cluster bootstrap intervals were positive but wide, and the later October segment is not untouched validation. The other three candidates' development-selected stop/target configurations weakened or turned negative later. No candidate is promoted or authorised for live trading. See [EXP-0006 full report](candidate-trade-replay-EXP-0006.md).
 
 This replay still does not include account-specific OKX fees, funding, queue position, partial fills, variable latency or market impact. Stop/target triggers are detected from one-second midpoint observations and may miss intra-second events. Drawdown is equal-notional cumulative trade-return drawdown in bps, not account drawdown. The next step is to investigate the candidate A entry/exit behaviour, then validate it on genuinely new dates before any strategy claim.
+
+## EXP-0007 — liquidity and positioning enrichment
+
+The next experiment extends candidate replay beyond price and momentum. The verified Hugging Face inventory contains October 50-, 400- and 5,000-level order-book archives; complete daily open-interest and positioning series; partial hourly OI, contract taker-volume and positioning series from October 13 onward; complete one-minute mark/index candles; and an October funding archive whose schema still requires validation.
+
+The analysis plan is [EXP-0007 liquidity, positioning and funding plan](liquidity-positioning-funding-EXP-0007-plan.md). The first implementation retains 1–50 level depth, order counts, 1/2/5/10 bps depth bands, microprice, depth imbalance and depth changes from 1 second through 5 minutes in the Q3 second-level rebuild. It then joins candidate trades to hourly/daily OI and positioning, taker volume, closed mark/index candles and funding records using conservative backward availability lags.
+
+Important coverage limits:
+- Hourly OI: 441 observations, October 13 15:00 through October 31 23:00 UTC.
+- Hourly long/short account and top-trader ratios: 440 observations, beginning October 13 16:00 UTC.
+- Daily OI and positioning: 31 observations each.
+- Mark and index candles: 44,640 one-minute observations each.
+- Funding archive exists; row count and timestamp semantics remain unverified until the analysis job parses it.
+- No dedicated historical liquidation feed was found in the current dataset inventory. OI/volume/price liquidation-like proxies must not be called confirmed liquidations.
+- 400/5,000-level archives are available but are not yet included in the first enriched replay; they require a separate deep-book sampling pass.
+
+The code and rebuild workflow are on this research branch. No EXP-0007 result or strategy promotion is claimed until the workflow completes and the actual output is inspected.
