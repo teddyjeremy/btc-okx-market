@@ -38,16 +38,17 @@ def build_bars(source):
           AVG(pressure_ratio) mean_pressure_ratio,AVG(flow_imbalance) mean_second_flow_imbalance
         FROM raw GROUP BY bar_start
       )
-      SELECT *,CASE WHEN observed_seconds>=270 AND last_observed_sec>=bar_start+290
-        AND first_observed_sec<=bar_start+10 THEN TRUE ELSE FALSE END coverage_ok
-      FROM bars ORDER BY bar_start
+      SELECT bars.*,entry.mid AS entry_mid,
+        CASE WHEN observed_seconds>=270 AND last_observed_sec>=bar_start+290
+          AND first_observed_sec<=bar_start+10 THEN TRUE ELSE FALSE END coverage_ok
+      FROM bars LEFT JOIN raw entry ON entry.sec=bars.bar_start+300
+      ORDER BY bars.bar_start
     """).fetchdf()
     for label,seconds in HORIZONS.items():
         q=con.execute(f"""
-          SELECT b.bar_start,e.mid entry_mid,x.mid exit_mid
+          SELECT b.bar_start,x.mid exit_mid
           FROM (SELECT DISTINCT CAST(FLOOR(sec/300.0) AS BIGINT)*300 bar_start
                 FROM read_parquet('{src}')) b
-          LEFT JOIN read_parquet('{src}') e ON e.sec=b.bar_start+300
           LEFT JOIN read_parquet('{src}') x ON x.sec=b.bar_start+300+{seconds}
         """).fetchdf()
         b=b.merge(q,on="bar_start",how="left")
@@ -57,33 +58,44 @@ def build_bars(source):
     return b
 
 def add_features(d):
-    x=d.sort_values("bar_start").reset_index(drop=True).copy()
+    # Exclude incomplete bars before calculating rolling features, then split the
+    # series at every missing 5-minute interval so lookbacks never jump across gaps.
+    x=d[d.coverage_ok & d.entry_mid.notna()].sort_values("bar_start").reset_index(drop=True).copy()
+    x["segment_id"]=(x.bar_start.diff().ne(300)).cumsum()
+    grouped=x.groupby("segment_id",sort=False)
     c,o,h,l=x.close_mid,x.open_mid,x.high_mid,x.low_mid
-    x["bar_return_bps"]=np.log(c/c.shift(1))*10000
-    for n in [3,6,12,24]: x[f"momentum_{n}bars_bps"]=np.log(c/c.shift(n))*10000
+    x["bar_return_bps"]=np.log(c/grouped.close_mid.shift(1))*10000
+    for n in [3,6,12,24]:
+        x[f"momentum_{n}bars_bps"]=np.log(c/grouped.close_mid.shift(n))*10000
     x["bar_range_bps"]=(h-l)/c*10000
     x["body_bps"]=np.log(c/o)*10000
     x["body_to_range"]=(c-o)/(h-l).replace(0,np.nan)
     x["close_location"]=(c-l)/(h-l).replace(0,np.nan)
-    x["realized_vol_6bars"]=x.bar_return_bps.rolling(6).std()
-    x["realized_vol_12bars"]=x.bar_return_bps.rolling(12).std()
-    x["range_mean_6bars"]=x.bar_range_bps.rolling(6).mean()
-    x["range_mean_12bars"]=x.bar_range_bps.rolling(12).mean()
-    x["volume_z_12bars"]=(x.total_flow-x.total_flow.rolling(12).mean())/x.total_flow.rolling(12).std()
-    x["trade_count_z_12bars"]=(x.trade_count-x.trade_count.rolling(12).mean())/x.trade_count.rolling(12).std()
+    def roll(col,n,op):
+        return x.groupby("segment_id",sort=False)[col].transform(lambda s:getattr(s.rolling(n),op)())
+    x["realized_vol_6bars"]=roll("bar_return_bps",6,"std")
+    x["realized_vol_12bars"]=roll("bar_return_bps",12,"std")
+    x["range_mean_6bars"]=roll("bar_range_bps",6,"mean")
+    x["range_mean_12bars"]=roll("bar_range_bps",12,"mean")
+    x["volume_z_12bars"]=(x.total_flow-roll("total_flow",12,"mean"))/roll("total_flow",12,"std")
+    x["trade_count_z_12bars"]=(x.trade_count-roll("trade_count",12,"mean"))/roll("trade_count",12,"std")
     x["flow_imbalance"]=x.signed_flow/x.total_flow.replace(0,np.nan)
     for n in [3,6]:
-        x[f"flow_imbalance_{n}bars"]=x.signed_flow.rolling(n).sum()/x.total_flow.rolling(n).sum().replace(0,np.nan)
-    x["flow_change_3bars"]=x.signed_flow.rolling(3).sum()-x.signed_flow.shift(3).rolling(3).sum()
+        num=x.groupby("segment_id",sort=False).signed_flow.transform(lambda s:s.rolling(n).sum())
+        den=x.groupby("segment_id",sort=False).total_flow.transform(lambda s:s.rolling(n).sum())
+        x[f"flow_imbalance_{n}bars"]=num/den.replace(0,np.nan)
+    flow3=x.groupby("segment_id",sort=False).signed_flow.transform(lambda s:s.rolling(3).sum())
+    flow3prev=x.groupby("segment_id",sort=False).signed_flow.transform(lambda s:s.shift(3).rolling(3).sum())
+    x["flow_change_3bars"]=flow3-flow3prev
     x["depth_imbalance"]=(x.mean_bid_depth_5-x.mean_ask_depth_5)/(x.mean_bid_depth_5+x.mean_ask_depth_5).replace(0,np.nan)
-    x["depth_imbalance_change"]=x.depth_imbalance-x.depth_imbalance.shift(1)
+    x["depth_imbalance_change"]=x.depth_imbalance-grouped.depth_imbalance.shift(1)
     x["flow_to_opposing_depth"]=x.signed_flow.abs()/np.where(x.signed_flow>=0,x.mean_ask_depth_5,x.mean_bid_depth_5)
-    x["efficiency_6bars"]=x.momentum_6bars_bps.abs()/x.bar_return_bps.abs().rolling(6).sum().replace(0,np.nan)
+    absret=x.groupby("segment_id",sort=False).bar_return_bps.transform(lambda s:s.abs().rolling(6).sum())
+    x["efficiency_6bars"]=x.momentum_6bars_bps.abs()/absret.replace(0,np.nan)
     x["bar_start_utc"]=pd.to_datetime(x.bar_start,unit="s",utc=True)
     x["utc_hour"]=x.bar_start_utc.dt.hour
-    x["previous_bar_start"]=x.bar_start.shift(1)
-    x["bar_sequence_ok"]=(x.bar_start-x.previous_bar_start)==300
-    x["eligible_bar"]=x.coverage_ok & x.bar_sequence_ok & x.observed_seconds.ge(270)
+    x["bars_in_segment"]=x.groupby("segment_id",sort=False).cumcount()+1
+    x["eligible_bar"]=x.bars_in_segment.ge(25) & x.entry_mid.notna()
     return x
 
 def scan(df):
