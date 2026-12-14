@@ -1,6 +1,12 @@
 name: BTC 5m liquidity feature rebuild
 
 on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_q3_price_acceleration.py"
+      - "scripts/analyze_5m_liquidity_positioning.py"
+      - ".github/workflows/q3-liquidity-feature-rebuild.yml"
   pull_request:
     paths:
       - "scripts/analyze_q3_price_acceleration.py"
