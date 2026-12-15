@@ -257,3 +257,10 @@ For the combined OBV-high + ATR-low filter, 50 native units and the 2 bps round-
 
 **Decision: no promotion.** The static book-walk does not establish a stable incremental advantage for OBV + ATR. It omits queue priority, latency, cancellations, hidden liquidity, dynamic replenishment, partial fills, order-induced impact and funding. The full report is [EXP-0022 corrected findings](EXP-0022-corrected-full-depth-indicator-audit-49541182791.md). These 60/120-minute exits remain audit horizons only; the next strategy work is event-based entry and dynamic behavioural/structural exits under EXP-0024.
 
+
+
+### EXP-0024A — independent full-market event catalogue implementation
+
+The first independent event-catalogue builder is implemented in `scripts/build_exp0024_behavioural_event_catalogue.py`, with a manual workflow at [EXP-0024 event catalogue](../.github/workflows/exp0024-behavioural-event-catalogue.yml). It is deliberately not seeded from the old Candidate A trades. It detects prior 4h/24h/session sweep-reclaims, failed 24h breakouts and breakdowns with a frozen breakout reference, causal profile VAH/VAL crosses and reclaims, high aggressive effort with weak price progress, and extreme top-10 depth withdrawal/replenishment. Lagged OI, public positioning, completed multi-timeframe context and normal-trade volume-profile context are attached to each event where available.
+
+The event builder uses prior completed bars for rolling thresholds, resets calculations at data gaps, and de-duplicates repeated same-family/same-direction/reference triggers into episodes. It attaches existing forward net-return and MFE/MAE fields only after the event is defined. These are overlapping discovery outcomes, not a complete-trade replay; the builder does not yet claim dynamic stop/target performance. Cross-family episode overlap, event counts, date coverage and outcome paths must be audited before selecting any candidate. The workflow is manual because it depends on the corrected EXP-0023 artifact, which is still being built in [run 49542599678](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49542599678).
