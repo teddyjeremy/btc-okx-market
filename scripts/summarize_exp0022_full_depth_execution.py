@@ -29,15 +29,24 @@ def main():
 
     depth_frames = []
     for path in sorted(DEPTH.glob("depth5000_reconstructed_events_*.csv")):
-        depth_frames.append(pd.read_csv(path))
+        frame = pd.read_csv(path)
+        # The shared EXP-0019 parser numbers event_id from zero separately
+        # for each UTC date. Preserve that date-local identity: global event_id
+        # values in event_map.csv must never be joined directly to these files.
+        frame["event_date"] = path.stem.replace("depth5000_reconstructed_events_", "")
+        frame = frame.rename(columns={"event_id": "day_event_id"})
+        depth_frames.append(frame)
     if not depth_frames:
         raise FileNotFoundError("No reconstructed depth event files")
     depth = pd.concat(depth_frames, ignore_index=True)
     meta_files = sorted(DEPTH.glob("metadata_*.json"))
     date_meta = [json.loads(p.read_text()) for p in meta_files]
 
-    depth = depth.drop_duplicates("event_id", keep="last")
-    events = events.merge(depth, on="event_id", how="left", suffixes=("", "_book"))
+    # Recreate the exact per-day row order used by analyze_exp0019_depth_walk_execution.py.
+    events["event_date"] = pd.to_datetime(events["entry_sec"], unit="s", utc=True).dt.strftime("%Y-%m-%d")
+    events["day_event_id"] = events.groupby("event_date", sort=False).cumcount()
+    depth = depth.drop_duplicates(["event_date", "day_event_id"], keep="last")
+    events = events.merge(depth, on=["event_date", "day_event_id"], how="left", suffixes=("", "_book"))
     events.to_csv(OUT / "event_depth_audit.csv", index=False)
 
     indexed = events.set_index("event_id")
