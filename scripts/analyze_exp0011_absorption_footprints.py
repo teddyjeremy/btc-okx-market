@@ -174,7 +174,15 @@ def build_summaries(events,trades,book,mids,output_dir):
     missing=[c for c in required_trade_cols if c not in normal.columns]
     if missing:
         raise ValueError(f"Trade/book matching is missing required columns: {missing}")
-    match=book.merge(normal[required_trade_cols],
+    # Book can update the same price several times inside one second. Trades
+    # are aggregated by second, so aggregate book deltas to the same key first;
+    # otherwise the same trade quantity would be duplicated across update rows.
+    book_match=(book.groupby(["event_id","second_ms","price","book_side"],as_index=False)
+        .agg(distance_bps=("distance_bps","last"),old_qty=("old_qty","first"),
+             new_qty=("new_qty","last"),delta_qty=("delta_qty","sum"),
+             old_order_count=("old_order_count","first"),new_order_count=("new_order_count","last"),
+             delta_order_count=("delta_order_count","sum"),mid=("mid","last")))
+    match=book_match.merge(normal[required_trade_cols],
       on=["event_id","second_ms","price","book_side"],how="left")
     match["trade_qty"]=match.trade_qty.fillna(0.0)
     match["trade_count"]=match.trade_count.fillna(0).astype(int)
