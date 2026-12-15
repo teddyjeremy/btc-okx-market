@@ -88,7 +88,16 @@ def run_replay(signals,source,config_name,horizon_min,stop_bps=None,target_bps=N
   exit_ask=exit_mid*(1+exit_spread/20000)
   gross=(entry_bid/exit_ask-1)*10000
   path_mid=mid[ei:exit_idx+1]
+  path_sec=sec[ei:exit_idx+1]
   if len(path_mid)==0: continue
+  path_gaps=np.diff(path_sec)
+  max_path_gap=int(path_gaps.max()) if len(path_gaps) else 0
+  gaps_gt1=int(np.sum(path_gaps>1))
+  gaps_gt2=int(np.sum(path_gaps>2))
+  gaps_gt5=int(np.sum(path_gaps>5))
+  expected_path_seconds=int(path_sec[-1]-path_sec[0]+1)
+  path_coverage_pct=float(len(path_sec)/expected_path_seconds*100) if expected_path_seconds>0 else None
+  trigger_gap_sec=int(sec[exit_idx]-sec[exit_idx-1]) if reason in ("stop","target") and exit_idx>ei else 0
   mfe=float((entry_mid/np.nanmin(path_mid)-1)*10000)
   mae=float((np.nanmax(path_mid)/entry_mid-1)*10000)
   eb=float(bid_depth[ei]); xa=float(ask_depth[exit_idx])
@@ -100,6 +109,10 @@ def run_replay(signals,source,config_name,horizon_min,stop_bps=None,target_bps=N
    "exit_reason":reason,"entry_mid":entry_mid,"entry_bid":entry_bid,
    "exit_mid":exit_mid,"exit_ask":exit_ask,"entry_spread_bps":entry_spread,
    "exit_spread_bps":exit_spread,"gross_net_bps":gross,"mfe_mid_bps":mfe,"mae_mid_bps":mae,
+   "path_max_gap_sec":max_path_gap,"path_gap_count_gt1s":gaps_gt1,
+   "path_gap_count_gt2s":gaps_gt2,"path_gap_count_gt5s":gaps_gt5,
+   "path_coverage_pct":path_coverage_pct,"stop_target_trigger_gap_sec":trigger_gap_sec,
+   "stop_target_trigger_gap_gt1s":bool(trigger_gap_sec>1),
    "entry_bid_depth10_contracts":eb,"exit_ask_depth10_contracts":xa,
    "one_contract_entry_depth_share":1/eb if eb>0 else None,
    "five_contract_entry_depth_share":5/eb if eb>0 else None,
@@ -148,6 +161,19 @@ def main():
  trades["split"]=np.where(trades.decision_ms<pd.Timestamp("2026-10-21",tz="UTC").value//1_000_000,
                           "development_oct01_20","later_period_previously_inspected_oct21_31")
  trades.to_csv(OUT/"trade_ledger.csv",index=False)
+ # Retain path coverage and snapshot-gap diagnostics per configuration.
+ gap_rows=[]
+ for keys,g in trades.groupby(["config","horizon_min","stop_bps","target_bps","split"],dropna=False):
+  gap_rows.append({
+   "config":keys[0],"horizon_min":int(keys[1]),"stop_bps":keys[2],"target_bps":keys[3],"split":keys[4],
+   "trades":len(g),"trades_with_gap_gt1s":int((g.path_gap_count_gt1s>0).sum()),
+   "trades_with_gap_gt2s":int((g.path_gap_count_gt2s>0).sum()),
+   "trades_with_gap_gt5s":int((g.path_gap_count_gt5s>0).sum()),
+   "max_observed_path_gap_sec":int(g.path_max_gap_sec.max()),
+   "median_path_coverage_pct":float(g.path_coverage_pct.median()),
+   "stop_target_triggers_after_gap_gt1s":int(g.stop_target_trigger_gap_gt1s.sum()),
+  })
+ pd.DataFrame(gap_rows).to_csv(OUT/"path_gap_audit.csv",index=False)
  summaries=[]
  for (config,h,stop,target,split),g in trades.groupby(["config","horizon_min","stop_bps","target_bps","split"],dropna=False):
   for fee in FEE_PER_SIDE_SCENARIOS_BPS:
@@ -176,7 +202,7 @@ def main():
   "positioning":"One position at a time per configuration; next signal accepted only after prior exit timestamp",
   "costs":"Observed entry/exit half-spread crossing plus additional 2bps round-trip stress; fee sensitivity 0/1/2bps per side; funding excluded",
   "depth":"Top-10 opposing depth and 1/5/10-contract depth-share diagnostics recorded; not a full depth-based VWAP impact estimate",
-  "path":"One-second midpoint snapshots; MFE/MAE are midpoint path diagnostics; stop/target triggers are snapshot-level and intrasecond sequence is unknown",
+  "path":"One-second midpoint snapshots; per-trade path gap counts, maximum gap, coverage and stop/target trigger gap are exported; MFE/MAE are midpoint path diagnostics; intrasecond sequence remains unknown",
   "split":"Oct1-20 development; Oct21-31 previously inspected replication, not untouched OOS",
   "limitations":"One venue, one month, no exact queue position, partial fills or funding cashflows; no strategy promotion."
  }
