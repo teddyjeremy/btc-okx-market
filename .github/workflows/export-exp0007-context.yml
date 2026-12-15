@@ -1,0 +1,39 @@
+name: Export compact EXP-0007 context results
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/export-exp0007-context.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download completed EXP-0007 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify and isolate compact context outputs
+        run: |
+          set -euo pipefail
+          test -d source-artifact/5m-market-context
+          find source-artifact/5m-market-context -maxdepth 1 -type f -printf '%f %s bytes\\n'
+          mkdir -p compact
+          cp -a source-artifact/5m-market-context/. compact/
+      - name: Upload compact EXP-0007 outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0007-compact-context-${{ github.run_id }}
+          path: compact/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
