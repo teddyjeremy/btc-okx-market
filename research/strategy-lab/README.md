@@ -153,4 +153,4 @@ Important coverage limits:
 - No dedicated historical liquidation feed was found in the current dataset inventory. OI/volume/price liquidation-like proxies must not be called confirmed liquidations.
 - 400/5,000-level archives are available but are not yet included in the first enriched replay; they require a separate deep-book sampling pass.
 
-The next step is to inspect the corrected replay artifact, enrich it with the already-built liquidity/OI/positioning context without rebuilding Q3 again, and compare winners and losers on de-duplicated signal events.
+The corrected replay and expanded-book context are complete. EXP-0008 is now testing aligned 1h/4h/12h/24h price/OI quadrants and changes in all-account and top-trader positioning ratios in [workflow 49495277242](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49495277242). After that, the next major study is the 400/5000-level book and event-based aggressive-flow footprints (absorption, replenishment, price impact and markouts).
