@@ -79,13 +79,26 @@ The signs are not a simple “rising OI is bullish” story. OI must be interpre
 
 Order-book snapshots and pressure metrics have not yet demonstrated a stable, strong standalone relationship with Candidate A outcomes in this small sample. A single entry snapshot is not enough to establish absorption or replenishment; those behaviours require a time sequence around aggressive executions and subsequent liquidity recovery.
 
-## 5. Funding and cost treatment
+## 5. Replay-mechanics audit
+
+The source replay code confirms that the 5-minute decision is made after a completed 5-minute bar: the entry timestamp is the next exact second at bar_start + 300, and the 15-minute/1-hour context is attached only after those higher-timeframe candles are complete. This is the intended no-lookahead structure for those features.
+
+The previous entry-filter names were misleading. The old path filter used the return reconstructed from all five 1-minute candles inside the completed 5-minute bar; the old flow filter used aggregate flow across those same five minutes. The corrected replay now separates:
+- completed 5-minute return agreement;
+- completed 5-minute aggregate flow agreement;
+- final 1-minute return agreement;
+- final 1-minute flow agreement;
+- path consistency across the five completed 1-minute candles (at least 60% or 80% in the completed 5-minute direction).
+
+The replay approximates a marketable fill by crossing half the observed spread at entry and exit. It does not include exchange fee tier, actual queue position, partial fills, latency, or market impact. Stop/target triggers use one-second midpoint observations. The current code exits at the first sampled second that satisfies a trigger; it cannot determine the exact intra-second order of stop and target touches. This needs to remain an explicit limitation until a trade-tick/event-level execution replay is built.
+
+## 6. Funding and cost treatment
 
 The funding archive was parsed successfully: 93 records with funding_rate and funding_time, spanning 2026-09-30 16:00 UTC through 2026-10-31 08:00 UTC. The current cashflow estimate sums funding records strictly after entry and at or before exit, with positive funding paid by longs and received by shorts.
 
 For the focused Candidate A ablation, estimated funding changed mean results only modestly in the current export (generally around a few hundredths to a few tenths of a basis point). Do not treat this as final funding validation until settlement timestamp semantics and exact position notional/contract conversion are checked. The additional 2 bps cost is a stress assumption, not a complete execution model.
 
-## 6. Data coverage and limitations
+## 7. Data coverage and limitations
 
 - Hourly OI: 441 observations, October 13 15:00 through October 31 23:00 UTC.
 - Hourly account and top-trader ratios: 440 observations each, beginning October 13 16:00 UTC.
@@ -98,7 +111,7 @@ For the focused Candidate A ablation, estimated funding changed mean results onl
 - No dedicated historical liquidation feed is available in this dataset inventory. Liquidation-like conditions must remain explicitly labelled proxies.
 - No untouched out-of-sample period exists in the October sample.
 
-## 7. Institutional-footprint question: what can and cannot be inferred
+## 8. Institutional-footprint question: what can and cannot be inferred
 
 Public aggregate trade and order-book data cannot identify a specific institution, its account, or its actual entry price. We should not claim that a large trade belongs to an institution or that institutions usually win or lose.
 
@@ -113,7 +126,7 @@ What can be investigated is institutional-style activity proxies:
 
 The next analysis should build event windows around large aggressive-flow bursts and test absorption, replenishment, liquidity withdrawal and failed breakouts. It should compare subsequent MFE, MAE, time-to-MFE, time-to-MAE and executable outcomes for both directions. These are footprints, not proof of trader identity.
 
-## 8. Next experiments — in order
+## 9. Next experiments — in order
 
 1. **Audit replay mechanics:** verify entry timestamp availability, stop/target ordering when both are touched within one bar, spread treatment, fee assumptions, contract-to-notional conversion and funding settlement treatment.
 2. **De-duplicate the statistical unit:** use one row per candidate signal for each explicitly chosen exit rule. Cluster or block-bootstrap by day and avoid treating parameter variants as independent observations.
