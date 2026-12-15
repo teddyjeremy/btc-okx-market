@@ -1,0 +1,128 @@
+# EXP-0007 — First liquidity and positioning findings
+
+**Instrument:** OKX BTC-USDT-SWAP  
+**Source window:** October 2026 UTC  
+**Source workflow:** https://github.com/teddyjeremy/btc-okx-market/actions/runs/49487211487  
+**Compact export:** https://github.com/teddyjeremy/btc-okx-market/actions/runs/49491353935  
+**Status:** Exploratory findings; no strategy promotion.
+
+## 1. What was actually analysed
+
+The compact export contains 46,760 candidate trade-ledger rows across four candidate families and multiple entry/exit configurations; 1,272 signal-event rows; 1,269 distinct candidate/split/entry-time events; and 294 rows in the focused Candidate A ablation table.
+
+Entry-time order-book features cover spread, microprice, depth at multiple levels and price distances, order counts, depth changes, imbalance, signed trade flow and pressure ratio. The enrichment also joins open interest, account long/short ratios, top-trader account and position ratios, taker-volume context, mark/index premium and funding.
+
+**Important sample-size correction:** 46,760 is not 46,760 independent market opportunities. The 1,269 distinct signal events are expanded into many stop/target/time-exit and entry-filter variants (about 36.8 ledger rows per event on average). Some candidate families also share entry timestamps. Treating every ledger row as an independent trade would overstate the evidence.
+
+## 2. First outcome check: the candidate set is not robust yet
+
+Across all ledger configurations, broad averages were:
+
+| Segment | Rows (not independent trades) | Win rate | Mean net bps | Profit factor |
+|---|---:|---:|---:|---:|
+| Development, Oct 1–20 | 26,288 | 48.54% | +0.32 | 1.05 |
+| Later, Oct 21–31 | 20,472 | 46.45% | -1.09 | 0.86 |
+
+The later segment is weaker overall. It was also inspected in earlier experiments, so it is not an untouched out-of-sample test. These pooled figures mix candidates and parameter variants and are not a fair estimate of one deployable strategy.
+
+By candidate family, broad ledger means change sign across the two segments:
+
+| Candidate | Development mean bps | Later mean bps |
+|---|---:|---:|
+| A — downtrend / mid-vol / long momentum-Q1 | +1.86 | -0.25 |
+| B — range / mid-vol / short momentum-Q4 | +0.12 | -1.57 |
+| C — downtrend / mid-vol / short momentum-Q5 | -0.77 | +0.16 |
+| D — range / mid-vol / short momentum-Q4 | +0.37 | -1.64 |
+
+These are grid-expanded ledger summaries, not independent-event performance estimates. The sign changes reinforce that an in-sample configuration cannot be promoted from this month alone.
+
+## 3. Focused Candidate A: fixed-time exit ablation
+
+The most directly interpretable first comparison is Candidate A with no extra 1-minute entry filter, using a fixed 30- or 60-minute exit. The reported net return subtracts the configured extra 2 bps round-trip cost from the replay's gross-after-spread result.
+
+| Segment | Hold | Trades | Win rate | Mean net bps | Median net bps | Profit factor |
+|---|---:|---:|---:|---:|---:|---:|
+| Development | 30m | 33 | 69.7% | +8.27 | +7.47 | 2.95 |
+| Later, previously inspected | 30m | 35 | 57.1% | +3.07 | +6.92 | 1.33 |
+| Development | 60m | 26 | 65.4% | +9.91 | +11.22 | 2.75 |
+| Later, previously inspected | 60m | 26 | 50.0% | +9.96 | -1.14 | 1.75 |
+
+This is a candidate worth investigating further, not a validated edge. Samples are small, entry events can overlap in time, the later segment is not pristine, and the replay does not yet establish realistic queue position, partial fills, latency or stop-market slippage.
+
+### 1-minute path filter
+
+The m1_path_agrees filter produced these small-sample results:
+
+| Segment | Hold | Trades | Win rate | Mean net bps | Median net bps | Profit factor |
+|---|---:|---:|---:|---:|---:|---:|
+| Development | 30m | 24 | 66.7% | +13.13 | +11.39 | 5.05 |
+| Later, previously inspected | 30m | 25 | 64.0% | +6.42 | +7.49 | 1.91 |
+| Development | 60m | 20 | 65.0% | +14.07 | +10.28 | 3.43 |
+| Later, previously inspected | 60m | 20 | 65.0% | +18.43 | +12.91 | 3.17 |
+
+The filter is a research lead because it is directionally positive in both segments in this limited sample. It is not yet evidence that the filter generalises: trade counts are only 20–25 per cell, filters overlap with the unfiltered set, and the later segment has already been examined. It must be retested on a new chronological period before promotion.
+
+## 4. What the added market context says so far
+
+The focused Candidate A correlation export contains 294 selected rows, combining 30- and 60-minute time exits and overlapping entry-filter variants. The larger correlations included:
+
+- 12-hour hourly OI percentage change: Spearman +0.253.
+- Top-trader long/short position ratio: Spearman -0.208.
+- One-day OI USD percentage change: Spearman -0.221.
+- Seven-day daily OI USD percentage change: Spearman -0.220.
+- Four-hour hourly OI percentage change: Spearman +0.143.
+- One-hour account long/short ratio: Spearman +0.177.
+
+These are exploratory associations, not established rules. The sample mixes horizons and overlapping filters; hourly OI and positioning are available only from around October 13, reducing coverage to roughly 221–232 rows for several fields. The daily series is lagged by at least 24 hours and should be treated as slow context, not a 5-minute trigger.
+
+The signs are not a simple “rising OI is bullish” story. OI must be interpreted jointly with price direction, taker flow, position ratios and the location of liquidity. The next test should classify price/OI states and measure outcomes separately for longs and shorts rather than applying one global correlation.
+
+Order-book snapshots and pressure metrics have not yet demonstrated a stable, strong standalone relationship with Candidate A outcomes in this small sample. A single entry snapshot is not enough to establish absorption or replenishment; those behaviours require a time sequence around aggressive executions and subsequent liquidity recovery.
+
+## 5. Funding and cost treatment
+
+The funding archive was parsed successfully: 93 records with funding_rate and funding_time, spanning 2026-09-30 16:00 UTC through 2026-10-31 08:00 UTC. The current cashflow estimate sums funding records strictly after entry and at or before exit, with positive funding paid by longs and received by shorts.
+
+For the focused Candidate A ablation, estimated funding changed mean results only modestly in the current export (generally around a few hundredths to a few tenths of a basis point). Do not treat this as final funding validation until settlement timestamp semantics and exact position notional/contract conversion are checked. The additional 2 bps cost is a stress assumption, not a complete execution model.
+
+## 6. Data coverage and limitations
+
+- Hourly OI: 441 observations, October 13 15:00 through October 31 23:00 UTC.
+- Hourly account and top-trader ratios: 440 observations each, beginning October 13 16:00 UTC.
+- Daily OI and daily positioning series: 31 observations, but only usable as lagged context.
+- Mark and index 1-minute series: 44,640 observations each.
+- Funding: 93 observations in the parsed archive.
+- The source October window has incomplete trade coverage in the final eight hours of October 31.
+- The current context enrichment uses available 1–50-level book features. Separate 400/5000-level archives have not yet been integrated into this first pass.
+- Order-book depth is displayed liquidity, not a guarantee that an order can execute there.
+- No dedicated historical liquidation feed is available in this dataset inventory. Liquidation-like conditions must remain explicitly labelled proxies.
+- No untouched out-of-sample period exists in the October sample.
+
+## 7. Institutional-footprint question: what can and cannot be inferred
+
+Public aggregate trade and order-book data cannot identify a specific institution, its account, or its actual entry price. We should not claim that a large trade belongs to an institution or that institutions usually win or lose.
+
+What can be investigated is institutional-style activity proxies:
+
+1. Large aggressive executions relative to recent volume.
+2. Price progress (or lack of progress) after those executions.
+3. Opposing-side liquidity consumed and whether it replenishes.
+4. Changes in spread, depth, order counts and microprice around the event.
+5. OI and positioning changes that accompany the move.
+6. Whether the subsequent move reaches a favourable excursion before adverse excursion, after realistic costs.
+
+The next analysis should build event windows around large aggressive-flow bursts and test absorption, replenishment, liquidity withdrawal and failed breakouts. It should compare subsequent MFE, MAE, time-to-MFE, time-to-MAE and executable outcomes for both directions. These are footprints, not proof of trader identity.
+
+## 8. Next experiments — in order
+
+1. **Audit replay mechanics:** verify entry timestamp availability, stop/target ordering when both are touched within one bar, spread treatment, fee assumptions, contract-to-notional conversion and funding settlement treatment.
+2. **De-duplicate the statistical unit:** use one row per candidate signal for each explicitly chosen exit rule. Cluster or block-bootstrap by day and avoid treating parameter variants as independent observations.
+3. **Build a proper OI/positioning state table:** price up/down × OI up/down, then split by long/short candidate and top-trader account versus position-ratio divergence. Respect hourly/daily availability lags.
+4. **Build event-based liquidity footprints:** large taker flow, opposing depth, subsequent replenishment/withdrawal, microprice and price response at 1s/5s/30s/1m/5m.
+5. **Run conditional outcome tests:** compare winners and losers by entry location, liquidity state, OI state, positioning divergence, funding and mark/index premium. Report sample counts and distributions, not just averages.
+6. **Test execution and risk:** use realistic taker/maker fees, spread, latency, slippage, stop gaps, position size and maintenance-margin/liquidation constraints. Leverage must follow stop distance and account-risk limits, not subjective confidence.
+7. **Validate on new data:** freeze rules before testing a future untouched period. Do not tune repeatedly against October 21–31.
+
+## Current decision
+
+**Do not promote Candidate A or any other candidate to a live strategy yet.** Candidate A with 1-minute path agreement is the clearest small-sample lead in this export, while broad grid results show instability. The next useful work is to verify replay mechanics and run event-based liquidity/OI/positioning tests on de-duplicated signal events, then validate on fresh data.
