@@ -138,3 +138,40 @@ No setup is guaranteed. The final shortlist may contain fewer than ten.
 - No fixed 30/60/180-minute exit presented as the final strategy.
 - No promotion based on the previously inspected October later segment.
 - No forced target of exactly ten strategies if the evidence supports fewer.
+
+
+## Deterministic event definitions for the first catalogue
+
+The first catalogue must be generated independently of the old Candidate A entries. Create one row per event occurrence, with a stable event ID, event family, direction, level reference, trigger close, event severity, pre-event context, and later path outcomes. Keep all non-events as the comparison population.
+
+### A. Sweep and reclaim of prior extremes
+
+At completed 5m close t, calculate prior rolling high/low from bars strictly before the current bar (separately 4h, 24h and prior UTC session). A bullish sweep/reclaim candidate occurs when the current 5m low trades below a prior low and the current close finishes back above that same prior low. A bearish version is the mirror image at a prior high. Record penetration distance, close-back-inside distance, wick/body proportions, approach speed, volume/flow and volatility. The trigger is the completed reclaim close, not the earlier intrabar penetration. Do not assume the exact order of high/low inside a 5m candle.
+
+### B. Failed breakout / failed breakdown
+
+A bearish failed-breakout trigger occurs when a completed bar first closes above a previously known resistance reference, then a later completed bar closes back below that reference. A bullish failed-breakdown is the mirror image. Record time outside the level, maximum excursion, number of closes accepted beyond it, volume/flow during the excursion and reclaim, and whether open interest changed. The trigger is the reclaim close; entry must use the next available executable observation. Do not label the first breakout bar a failure using future information.
+
+### C. Acceptance and rejection at volume-profile value
+
+Use only causal source-0 normal-trade profiles from EXP-0023 as the primary view, with RPI and all-source sensitivity separate. Define approach, close-through, reclaim, repeated retest and acceptance as separate events. For each POC/VAH/VAL, retain signed distance, profile age/coverage, POC migration, value-area width, local node distance and trade delta. A profile level is a traded-volume reference, not proof of institutional orders or a stop pool.
+
+### D. Aggressive-flow effort versus price result
+
+For each direction and 1m/5m window, calculate aggressive quantity, signed flow imbalance, price change in the pressure direction, realised range, and progress per unit of aggressive quantity. Normalize effort and progress using trailing, strictly historical distributions. An absorption candidate is unusually high opposing aggressor effort with unusually low price progress, plus evidence that opposing displayed liquidity persists or replenishes. Exhaustion is a sequence in which effort remains high or increases while incremental price progress falls. Test buy and sell pressure separately. A single large imbalance is not sufficient.
+
+### E. Liquidity withdrawal and replenishment
+
+Measure changes in near-touch depth and price-level persistence around event windows, separating best-level, top-5/top-10 and wider depth. Distinguish a book becoming thinner because it is consumed from a book becoming thinner because displayed orders are withdrawn. Use trade matching only as a same-price/time proxy; do not call the residual exact cancellations or queue replenishment. Record book age, update gaps, spread and visible-depth coverage. A static wall is not automatically defended liquidity.
+
+### F. Price / open-interest / positioning divergence
+
+Classify price-up/OI-up, price-up/OI-down, price-down/OI-up and price-down/OI-down states over causal 1h/4h/24h changes. Keep contract-count and notional units separate. Account ratios and top-trader ratios are public cohort aggregates, not identities or verified institutional PnL. Test whether a state changes the interpretation of an independently detected event; do not use it to create an event after seeing the outcome.
+
+### Event episode de-duplication
+
+Events of the same family, direction and reference level that occur within the same uninterrupted episode must not be counted as independent trades. Merge repeated triggers until price has left the level zone or a predeclared reset condition occurs. Report raw trigger count and de-duplicated episode count. For cross-family overlap, retain a common episode key so the same market move is not counted several times as independent evidence.
+
+### Outcome path fields
+
+For every event, compute from the next executable observation onward: best favourable excursion, worst adverse excursion, time-to-first-touch of candidate structural invalidation and profit objectives, time-to-1R/2R/3R, maximum giveback after each MFE milestone, and the first observable behavioural invalidation. Keep mid-price path diagnostics separate from executable bid/ask or book-walk fills. If stop and target ordering is ambiguous at the sampling resolution, use conservative stop-first treatment or mark the event ambiguous.
