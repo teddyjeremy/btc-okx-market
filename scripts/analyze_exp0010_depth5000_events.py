@@ -14,7 +14,7 @@ import pandas as pd
 from huggingface_hub import hf_hub_download
 
 REPO = "ndeda/btc-okx-market-data"
-LEVELS = [10, 25, 50, 100, 200, 400, 1000, 2000, 5000]
+LEVELS = [1, 5, 10, 20, 25, 50, 100, 200, 400, 1000, 2000, 5000]
 BANDS_BPS = [1, 2, 5, 10, 25, 50, 100]
 ORDER_SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000]
 OFFSETS = [-60, -10, -1, 1, 5, 30, 60, 300]
