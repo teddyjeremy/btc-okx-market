@@ -247,3 +247,13 @@ Dynamic stop research will include structural invalidation, volatility-aware buf
 
 Plan: [EXP-0024 behavioural-event and dynamic-exit research](EXP-0024-behavioural-event-and-dynamic-exit-research-plan.md). The immediate dependencies are the corrected EXP-0022 full-depth event join and the verified EXP-0023 causal trade-print volume profiles.
 
+
+
+## EXP-0022 — corrected full-depth execution audit completed
+
+The corrected 5,000-level reconstruction completed successfully in [run 49541182791](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49541182791). The earlier cross-day event-ID issue was fixed by matching the UTC date together with the day-local event identity. The artifact contains 499 frozen trades and 998 entry/exit states; all 998 states were matched with 5,000 bid and ask levels, the maximum reconstructed-state age was 0.999 seconds, and all 31 daily archives had zero out-of-order timestamp transitions.
+
+For the combined OBV-high + ATR-low filter, 50 native units and the 2 bps round-trip stress plus 2 bps-per-side fee sensitivity produced +0.23/+0.97 bps at 60 minutes and +3.50/+3.52 bps at 120 minutes across development/later previously-inspected periods. The simpler 4h-up-only comparator produced +0.70/-0.80 bps at 60 minutes and +3.10/+2.58 bps at 120 minutes. The 60-minute results are close to break-even; the 120-minute results are modestly positive but small-sample and not evidence that a fixed two-hour exit is optimal. At 1,000 native units, mean static book-walk cost was approximately 0.36–0.58 bps. Native quantities remain unconverted pending verified contract metadata.
+
+**Decision: no promotion.** The static book-walk does not establish a stable incremental advantage for OBV + ATR. It omits queue priority, latency, cancellations, hidden liquidity, dynamic replenishment, partial fills, order-induced impact and funding. The full report is [EXP-0022 corrected findings](EXP-0022-corrected-full-depth-indicator-audit-49541182791.md). These 60/120-minute exits remain audit horizons only; the next strategy work is event-based entry and dynamic behavioural/structural exits under EXP-0024.
+
