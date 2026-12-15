@@ -5,7 +5,12 @@ import json
 import numpy as np
 import pandas as pd
 import duckdb
+import sys
 
+# Running a script by path puts scripts/ rather than the repository root on sys.path.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 from scripts.build_exp0014_full_market_time_panel import make_bars
 
 BASE = Path("input/btc_5m_full_market_time_panel.parquet")
