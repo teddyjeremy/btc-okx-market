@@ -1,0 +1,51 @@
+name: EXP-0024 independent behavioural event catalogue
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_exp0024_behavioural_event_catalogue.py"
+      - ".github/workflows/exp0024-behavioural-event-catalogue.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0024-behavioural-event-catalogue
+  cancel-in-progress: true
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected EXP-0023 causal profile panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023-trade-volume-profile-49542599678
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49542599678
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate input
+        run: |
+          mkdir -p input
+          find profile-artifact -name "btc_5m_panel_with_volume_profiles.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_panel_with_volume_profiles.parquet
+          test -s input/btc_5m_panel_with_volume_profiles.parquet
+          python -m py_compile scripts/build_exp0024_behavioural_event_catalogue.py
+      - name: Build independent full-market event catalogue
+        run: python scripts/build_exp0024_behavioural_event_catalogue.py
+      - name: Upload EXP-0024 event catalogue
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0024-behavioural-event-catalogue-${{ github.run_id }}
+          path: research-output/exp0024-event-catalogue/
+          if-no-files-found: error
+          retention-days: 30
