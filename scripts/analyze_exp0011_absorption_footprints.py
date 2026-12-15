@@ -168,7 +168,13 @@ def build_summaries(events,trades,book,mids,output_dir):
     # Match normal taker executions to the corresponding visible side of the book.
     normal=trades[trades.source==0].copy()
     normal["book_side"]=normal.taker_side.map({"buy":"ask","sell":"bid"})
-    match=book.merge(normal[["event_id","second_ms","price","book_side","trade_qty","trade_count"]],
+    # Guard the join schema explicitly: omitting book_side here previously caused
+    # a KeyError after the expensive trade and book extraction had completed.
+    required_trade_cols=["event_id","second_ms","price","book_side","trade_qty","trade_count"]
+    missing=[c for c in required_trade_cols if c not in normal.columns]
+    if missing:
+        raise ValueError(f"Trade/book matching is missing required columns: {missing}")
+    match=book.merge(normal[required_trade_cols],
       on=["event_id","second_ms","price","book_side"],how="left")
     match["trade_qty"]=match.trade_qty.fillna(0.0)
     match["trade_count"]=match.trade_count.fillna(0).astype(int)
