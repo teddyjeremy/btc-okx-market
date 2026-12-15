@@ -1,0 +1,49 @@
+name: EXP-0014 full market-time indicator panel
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_exp0014_full_market_time_panel.py"
+      - ".github/workflows/exp0014-full-market-time-panel.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0014-full-market-time-panel
+  cancel-in-progress: false
+
+jobs:
+  build-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install panel dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Validate script syntax
+        run: python -m py_compile scripts/build_exp0014_full_market_time_panel.py
+      - name: Download completed one-second market source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build causal 1m, 5m, 15m, 1h and 4h feature panel with forward paths
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0014_full_market_time_panel.py
+      - name: Upload full market-time panel and coverage metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-${{ github.run_id }}
+          path: research-output/exp0014-full-market-panel/
+          if-no-files-found: warn
+          retention-days: 30
