@@ -114,3 +114,12 @@ The archive schema is now verified. The ZIP contains one plain CSV member, `BTC-
 The first sampled row is a BTC-USDT-SWAP sell at price 84,097.0, size 2.0 native units, timestamp 1790784000099 and source 0. The timestamp is Unix milliseconds. The first record is 2026-09-30 16:00:00.099 UTC, eight hours before the October in-window start; this is consistent with the previously identified pre-window records used for context. The second row is 140 ms later. The source values are strings in CSV and must be parsed explicitly.
 
 The profile builder must use CSV streaming from the ZIP member; it is not a JSONL or gzip member. Preserve `trade_id` for duplicate diagnostics, preserve `side` as aggressor side, and keep `source` separate. `size` remains native exchange quantity units.
+
+
+## Causal event-level correction before accepting the profile screen
+
+A code review found that the first event-study implementation compared the current close with the current rolling VAH/VAL. Because those profile levels can move from one 5m decision to the next, that comparison can create a crossing/reclaim even when price did not cross a fixed reference level.
+
+The builder has been corrected in commit `34b6ccb261ce2d2d5bf2f8b07fa8750b8bbee843`: each crossing/reclaim event now freezes the VAH/VAL from the prior completed 5m decision row and compares both the previous and current closes against that same level. The corrected event labels are `cross_above_prior_vah`, `cross_below_prior_val`, `reclaim_below_prior_vah` and `reclaim_above_prior_val`.
+
+The earlier running job, if it completes, is a profile-feature build but its level-cross event study must be treated as superseded. The corrected run is [49542599678](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49542599678). Only the corrected run may support conclusions about profile level-cross/reclaim events.
