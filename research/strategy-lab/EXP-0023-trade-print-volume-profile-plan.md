@@ -1,0 +1,99 @@
+# EXP-0023 — Trade-print volume profile and market acceptance study
+
+**Status:** Raw archive schema probe running in [workflow 49537826862](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49537826862). The profile builder will be implemented only after the exact archive member format and field names are verified.
+
+## Research question
+
+Do actual trade-print volume distributions around the point of control (POC), value-area high/low (VAH/VAL), high-volume nodes (HVNs) and low-volume nodes (LVNs) describe BTC perpetual market states that add information beyond ordinary candle indicators, order-book depth and aggressive-flow measures?
+
+This is not a generic "volume profile works" assumption. The research must test whether price acceptance, rejection, breakout, failed breakout and retest around observed traded-volume levels predict subsequent movement after costs.
+
+## Source and validation
+
+Use the original OKX BTC-USDT-SWAP individual trade prints from the October 2026 archive in `ndeda/btc-okx-market-data`, not candle volume or one-second aggregates.
+
+Before profile construction:
+- Inspect ZIP members, compression and first records.
+- Verify timestamp, price, quantity, aggressor side, trade ID and source fields from the actual archive schema.
+- Check ordering, duplicate trade IDs, missing fields, invalid prices/quantities and source categories.
+- Reconcile the in-window trade count against the established coverage audit: 71,415,306 trades in October's available window, with the final eight UTC hours of October absent.
+- Keep normal public trade source 0 as the primary displayed-market profile. Retain source 1 RPI separately and also calculate an all-source sensitivity; do not merge away this distinction.
+- Keep size in native exchange quantity units until historical contract conversion is verified.
+
+## Profile windows and timing
+
+At every completed 5-minute decision close, calculate profiles using only prints with exchange timestamp strictly before the close. A window is left-closed/right-open:
+
+[
+[,t-W, t,)
+]
+
+Predeclared profile windows:
+- Rolling 1 hour.
+- Rolling 4 hours.
+- Rolling 24 hours.
+- Current UTC-day session-to-date.
+- Previous completed UTC day, joined only after that day closes.
+
+If the source permits sufficient coverage and memory, add a rolling 7-day profile as a lower-priority context feature. Do not silently fill missing intervals. The October 31 16:00–24:00 UTC gap remains missing data, not zero volume.
+
+## Price bins and value area
+
+Use the exchange's verified historical tick size if it can be established for the instrument and period. If it cannot, preserve exact observed trade-price levels for the primary calculation and run fixed-width price-bin sensitivity (for example, $1 and $5 bins) as separate explicitly labelled variants. Do not claim an unverified bin width is the exchange tick.
+
+For each profile:
+- POC = price bin with maximum traded quantity.
+- 70% value area = contiguous range grown outward from POC, each step adding the adjacent side with greater volume until at least 70% of profile quantity is included.
+- Record VAH, VAL, actual included value-area percentage and ties/edge cases.
+- Define local HVNs/LVNs from a documented smoothed profile and predeclared peak/trough prominence rule; keep node detection separate from POC/VA calculations.
+- Record total quantity, buy/sell aggressor quantity, delta and delta ratio, number of active price levels, POC share, profile concentration, value-area width and profile skew.
+
+## Causal features at the 5m decision close
+
+For each rolling/session profile, retain:
+- Close-to-POC, close-to-VAH and close-to-VAL distances in bps.
+- Whether close is below value, inside value or above value.
+- Normalized close location inside the value area.
+- POC migration since the prior completed 5m decision.
+- Distance to nearest predeclared HVN and LVN.
+- Volume share at/near the current price.
+- Profile width and concentration.
+- Buy/sell volume delta and delta ratio.
+- Profile-source coverage and data age.
+
+Do not label high-volume nodes as institutional support/resistance or infer stop/liquidation orders from them. They are observed traded-volume concentrations.
+
+## Event studies and outcomes
+
+Test event types separately:
+1. Price approaches VAH/VAL/POC.
+2. Price crosses and closes outside value.
+3. Price trades outside value then closes back inside (failed breakout/reclaim).
+4. Price returns to POC after moving away.
+5. Price retests VAH/VAL from the opposite side.
+6. Price accepts above/below a level for multiple completed 5m bars.
+7. A low-volume node is crossed rapidly versus rejected.
+
+For every event, record the direction, distance travelled to the level, approach speed, volume delta, 1m/5m volatility, spread, opposing book depth and event frequency. Outcomes are measured at 5/15/30/60/180 minutes, long and short separately, using the established cost conventions and then a non-overlapping replay for any surviving rule.
+
+## Validation design
+
+- Preserve the October 1–20 development and October 21–31 previously inspected split, but explicitly label the latter as non-pristine.
+- Do not optimize level widths, value-area percentage, event thresholds or holding horizons on the later segment.
+- Use day-block uncertainty and minimum active-date requirements.
+- Compare incremental information against the frozen EXP-0017/18 short candidates and 4h-up-only comparator.
+- Control for related features: trend, ATR/volatility, OBV/flow, OI, funding, spread and book depth.
+- Report sample sizes, missing coverage, tails, fees, funding exclusions and execution assumptions.
+
+## Decision rule
+
+Volume-profile features remain descriptive until they show stable incremental information and survive non-overlapping execution. A good-looking POC/VAH/VAL chart is not an edge. Do not promote a live rule from this study.
+
+## Implementation sequence
+
+1. [Schema probe workflow](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49537826862).
+2. Implement a streaming, memory-bounded profile builder over the raw trade archive.
+3. Validate trade count, source split, timestamp range and price/quantity totals.
+4. Join profile features causally to the completed 5m panel.
+5. Produce descriptive profile distributions and predeclared level-event studies.
+6. If a small number of effects survive, run frozen non-overlapping replay and full-depth execution audit.
