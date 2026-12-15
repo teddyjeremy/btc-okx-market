@@ -38,7 +38,7 @@ def main():
     def emit(target,line,ts,index):
         nonlocal rows_decoded
         if line is None: return
-        target_ms,event_id,offset=target
+        state_ms,event_id,offset,target_ms=target
         row=next(csv.reader([line.decode("utf-8")]))
         rows_decoded+=1
         def val(name):
@@ -87,7 +87,7 @@ def main():
         target_i+=1
 
     d50=pd.DataFrame(matches)
-    joined=d5.merge(d50,on=["event_id","target_offset_seconds","target_ms"],how="left",validate="one_to_one")
+    joined=d5.merge(d50,on=["event_id","target_offset_seconds","target_ms","state_ms"],how="left",validate="one_to_one")
     for col, other in [("mid","mid_50"),("spread_bps","spread_50_bps")]:
         joined[f"{col}_difference_5000_minus_50"]=joined[col]-joined[other]
     for side in ["bid","ask"]:
@@ -112,8 +112,8 @@ def main():
             "p95":float(joined.timestamp_gap_ms.quantile(.95)),
             "max":int(joined.timestamp_gap_ms.max())},
           "parity_statistics":stats,
-          "caveats":["Compare only at the same target time using the latest 50L exchange timestamp at or before target.",
-            "A 50-level archive may have different sampling cadence; timestamp gap is reported.",
+          "caveats":["Compare at the actual reconstructed 5000L state timestamp, not merely the target offset; use the latest 50L exchange timestamp at or before that state time.",
+            "A 50-level archive may have different sampling cadence; timestamp gap is measured against the 5000L state timestamp.",
             "The test checks top-of-book and cumulative quantities, not all 5000 levels.",
             "Book quantities remain native exchange units; no BTC conversion is assumed."]}
     (out/f"metadata_{args.date}.json").write_text(json.dumps(meta,indent=2))
