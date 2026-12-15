@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install analysis dependencies
-        run: pip install "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "duckdb>=1.2.0"
+        run: pip install "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "duckdb>=1.2.0" "huggingface_hub>=0.27.0"
       - name: Download EXP-0014 full-market panel
         uses: actions/download-artifact@v4
         with:
