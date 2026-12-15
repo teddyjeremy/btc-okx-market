@@ -169,19 +169,21 @@ def build_summaries(events,trades,book,mids,output_dir):
     normal=trades[trades.source==0].copy()
     normal["book_side"]=normal.taker_side.map({"buy":"ask","sell":"bid"})
     match=book.merge(normal[["event_id","second_ms","price","book_side","trade_qty","trade_count"]],
-      left_on=["event_id","second_ms","price","book_side"],
-      right_on=["event_id","second_ms","price","book_side"],how="left")
+      on=["event_id","second_ms","price","book_side"],how="left")
     match["trade_qty"]=match.trade_qty.fillna(0.0)
     match["trade_count"]=match.trade_count.fillna(0).astype(int)
     match["net_nontrade_change_qty"]=match.delta_qty+match.trade_qty
     match["net_add_qty"]=match.net_nontrade_change_qty.clip(lower=0)
     match["net_withdrawal_qty"]=(-match.net_nontrade_change_qty).clip(lower=0)
+    match["trade_touched_level"]=match.trade_qty>0
     # Join each print to the reconstructed mid in its one-second bucket.
     mids=mids.sort_values(["event_id","second_ms","ts"]).drop_duplicates(["event_id","second_ms"],keep="last")
     trade_mid=trades.merge(mids[["event_id","second_ms","mid"]],on=["event_id","second_ms"],how="left")
     trade_mid["distance_bps"]=np.where(trade_mid.taker_side.eq("buy"),
        (trade_mid.price/trade_mid.mid-1)*10000,(trade_mid.mid/trade_mid.price-1)*10000)
-    # Per-event, predeclared time-window summaries.
+    # Only events actually present in this extraction are summarized.
+    present=set(trades.event_id.unique()) & set(book.event_id.unique())
+    events=events[events.event_id.isin(present)].copy()
     summaries=[]
     for e in events.itertuples():
         eid=int(e.event_id); entry=int(e.entry_ms)
@@ -199,43 +201,51 @@ def build_summaries(events,trades,book,mids,output_dir):
                  "mid_range_bps":float((m.mid.max()-m.mid.min())/m.mid.iloc[0]*10000) if len(m) else np.nan}
             for source,label in [(0,"normal"),(1,"rpi")]:
                 ts=t[t.source==source]
-                for side in ["buy","sell"]:
-                    ss=ts[ts.taker_side==side]
-                    rec[f"{label}_{side}_qty_total"]=float(ss.trade_qty.sum())
-                    rec[f"{label}_{side}_trade_count"]=int(ss.trade_count.sum())
+                for taker_side in ["buy","sell"]:
+                    ss=ts[ts.taker_side==taker_side]
+                    rec[f"{label}_{taker_side}_qty_total"]=float(ss.trade_qty.sum())
+                    rec[f"{label}_{taker_side}_trade_count"]=int(ss.trade_count.sum())
                     for band in BANDS:
-                        rec[f"{label}_{side}_qty_{band}bps"]=float(ss.loc[ss.distance_bps<=band,"trade_qty"].sum())
-            for side in ["ask","bid"]:
-                bb=b[b.book_side==side]
-                residual=bb.net_nontrade_change_qty
-                rec[f"{side}_book_delta_qty"]=float(bb.delta_qty.sum())
-                rec[f"{side}_matched_taker_qty"]=float(bb.trade_qty.sum())
-                rec[f"{side}_net_nontrade_change_qty"]=float(residual.sum())
-                rec[f"{side}_net_add_qty"]=float(bb.net_add_qty.sum())
-                rec[f"{side}_net_withdrawal_qty"]=float(bb.net_withdrawal_qty.sum())
-                rec[f"{side}_order_count_delta"]=int(bb.delta_order_count.sum())
+                        rec[f"{label}_{taker_side}_qty_{band}bps"]=float(ss.loc[ss.distance_bps<=band,"trade_qty"].sum())
+            for book_side in ["ask","bid"]:
+                bb=b[b.book_side==book_side]
+                rec[f"{book_side}_book_delta_qty_all_levels"]=float(bb.delta_qty.sum())
+                rec[f"{book_side}_matched_taker_qty_all_levels"]=float(bb.trade_qty.sum())
+                rec[f"{book_side}_net_nontrade_change_all_levels"]=float(bb.net_nontrade_change_qty.sum())
+                rec[f"{book_side}_order_count_delta_all_levels"]=int(bb.delta_order_count.sum())
                 for band in BANDS:
                     q=bb[bb.distance_bps<=band]
-                    rec[f"{side}_net_nontrade_change_{band}bps"]=float(q.net_nontrade_change_qty.sum())
-                    rec[f"{side}_net_add_{band}bps"]=float(q.net_add_qty.sum())
-                    rec[f"{side}_net_withdrawal_{band}bps"]=float(q.net_withdrawal_qty.sum())
+                    touched=q[q.trade_touched_level]
+                    untouched=q[~q.trade_touched_level]
+                    rec[f"{book_side}_net_add_{band}bps_all_levels"]=float(q.net_add_qty.sum())
+                    rec[f"{book_side}_net_withdrawal_{band}bps_all_levels"]=float(q.net_withdrawal_qty.sum())
+                    rec[f"{book_side}_matched_trade_qty_{band}bps"]=float(touched.trade_qty.sum())
+                    rec[f"{book_side}_touched_net_add_{band}bps"]=float(touched.net_add_qty.sum())
+                    rec[f"{book_side}_touched_net_withdrawal_{band}bps"]=float(touched.net_withdrawal_qty.sum())
+                    rec[f"{book_side}_untouched_net_add_{band}bps"]=float(untouched.net_add_qty.sum())
+                    rec[f"{book_side}_untouched_net_withdrawal_{band}bps"]=float(untouched.net_withdrawal_qty.sum())
+                    den=rec[f"{book_side}_matched_trade_qty_{band}bps"]
+                    rec[f"{book_side}_touched_add_to_trade_ratio_{band}bps"]=rec[f"{book_side}_touched_net_add_{band}bps"]/den if den else np.nan
+                    rec[f"{book_side}_touched_withdrawal_to_trade_ratio_{band}bps"]=rec[f"{book_side}_touched_net_withdrawal_{band}bps"]/den if den else np.nan
             normal_sell=rec["normal_sell_qty_5bps"]
             normal_buy=rec["normal_buy_qty_5bps"]
             rec["normal_flow_imbalance_5bps"]=(normal_buy-normal_sell)/(normal_buy+normal_sell) if normal_buy+normal_sell else np.nan
-            rec["bid_net_add_to_sell_ratio_5bps"]=rec["bid_net_add_5bps"]/normal_sell if normal_sell else np.nan
-            rec["ask_net_add_to_buy_ratio_5bps"]=rec["ask_net_add_5bps"]/normal_buy if normal_buy else np.nan
             summaries.append(rec)
     summary=pd.DataFrame(summaries)
     out=Path(output_dir)
     match.to_csv(out/"book_trade_price_second_match.csv",index=False)
     trade_mid.to_csv(out/"event_trade_flow_with_mid.csv",index=False)
     summary.to_csv(out/"event_absorption_replenishment_summary.csv",index=False)
-    # Diagnostic comparison: winners versus losers in each split, for pre-entry windows only.
+    # Winner/loser comparisons are descriptive only; report sample sizes explicitly.
     diag=[]
+    features=["normal_buy_qty_5bps","normal_sell_qty_5bps","rpi_buy_qty_5bps","rpi_sell_qty_5bps",
+      "bid_touched_net_add_5bps","bid_touched_net_withdrawal_5bps",
+      "ask_touched_net_add_5bps","ask_touched_net_withdrawal_5bps",
+      "bid_touched_add_to_trade_ratio_5bps","ask_touched_add_to_trade_ratio_5bps",
+      "normal_flow_imbalance_5bps","mid_move_bps","mid_range_bps"]
     for (split,window),g in summary[summary.window.isin(["pre_300s","pre_60s","pre_10s"])].groupby(["split","window"]):
-        for feature in ["normal_buy_qty_5bps","normal_sell_qty_5bps","rpi_buy_qty_5bps","rpi_sell_qty_5bps",
-          "bid_net_add_5bps","bid_net_withdrawal_5bps","ask_net_add_5bps","ask_net_withdrawal_5bps",
-          "bid_net_add_to_sell_ratio_5bps","ask_net_add_to_buy_ratio_5bps","mid_move_bps","mid_range_bps"]:
+        for feature in features:
+            if feature not in g: continue
             w=g.loc[g.net_after_spread_cost_and_funding_estimate>0,feature].dropna()
             l=g.loc[g.net_after_spread_cost_and_funding_estimate<=0,feature].dropna()
             if len(w) and len(l):
