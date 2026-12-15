@@ -115,7 +115,11 @@ def main():
                  if side=="above" else
                  x.groupby("segment").low.transform(lambda s:s.shift(1).rolling(288,min_periods=288).min()))
         active_level = np.nan; start_idx = None; max_excursion = 0.0
+        active_segment = None
         for i,r in x.iterrows():
+            if active_segment is None or int(r.segment) != active_segment:
+                active_level = np.nan; start_idx = None; max_excursion = 0.0
+                active_segment = int(r.segment)
             if start_idx is None:
                 level = prior.iloc[i]
                 if pd.notna(level) and ((r.close > level) if side=="above" else (r.close < level)):
@@ -152,8 +156,8 @@ def main():
     # D. Aggressive effort vs price result. Thresholds use only the preceding 288 bars.
     x["directional_progress_bps"] = np.sign(x.signed_flow) * np.log(x.close/x.open) * 10000
     effort=x.signed_flow.abs()
-    effort_q90=qlag(effort,.90)
-    progress_q25=qlag(x.directional_progress_bps,.25)
+    effort_q90=x.groupby("segment").signed_flow.transform(lambda z: qlag(z.abs(),.90))
+    progress_q25=x.groupby("segment").directional_progress_bps.transform(lambda z: qlag(z,.25))
     mask=(effort>effort_q90)&(x.directional_progress_bps<progress_q25)&(x.signed_flow!=0)
     for i in np.flatnonzero(mask.fillna(False).to_numpy()):
         r=x.iloc[i]
@@ -168,8 +172,10 @@ def main():
         ("ask","ask_depth_10_avg","long","short"),
         ("bid","bid_depth_10_avg","short","long"),
     ):
-        change=x[depth_col].pct_change()*100
-        q10=qlag(change,.10); q90=qlag(change,.90)
+        change=x.groupby("segment")[depth_col].pct_change()*100
+        temp=x.assign(_change=change)
+        q10=temp.groupby("segment")._change.transform(lambda z: qlag(z,.10))
+        q90=temp.groupby("segment")._change.transform(lambda z: qlag(z,.90))
         for i in np.flatnonzero((change<q10).fillna(False).to_numpy()):
             add_event(rows,x,int(i),f"{book_side}_liquidity_withdrawal",direction_withdraw,
                       f"{book_side}_top10_depth_change",x.close.iloc[i],abs(change.iloc[i]),
