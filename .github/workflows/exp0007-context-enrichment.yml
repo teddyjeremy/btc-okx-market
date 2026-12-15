@@ -1,0 +1,63 @@
+name: EXP-0007 context enrichment from completed artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      q3_source_run_id:
+        description: "Completed Q3 source-data workflow run"
+        required: true
+        default: "49125652559"
+      candidate_replay_run_id:
+        description: "Completed corrected candidate replay workflow run"
+        required: true
+        default: "49492631277"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0007-context-enrichment
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated Q3 second-level source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ inputs.q3_source_run_id }}
+          path: research-output/q3-price-acceleration
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.q3_source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download corrected candidate replay artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-5m-candidate-replay-${{ inputs.candidate_replay_run_id }}
+          path: candidate-replay
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.candidate_replay_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install context enrichment dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "scipy>=1.14.0"
+      - name: Validate enrichment script syntax
+        run: python -m py_compile scripts/analyze_5m_liquidity_positioning_v2.py
+      - name: Enrich corrected candidate trades with prior-second liquidity, OI, positioning, funding and mark/index context
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_5m_liquidity_positioning_v2.py
+      - name: Upload corrected EXP-0007 context outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0007-corrected-context-${{ github.run_id }}
+          path: research-output/5m-market-context/
+          if-no-files-found: warn
+          retention-days: 30
