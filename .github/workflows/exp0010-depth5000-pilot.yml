@@ -1,0 +1,62 @@
+name: EXP-0010 targeted 5000-level depth event pilot
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0010_depth5000_events.py"
+      - ".github/workflows/exp0010-depth5000-pilot.yml"
+  workflow_dispatch:
+    inputs:
+      event_run_id:
+        description: "Successful EXP-0009 frozen-entry diagnostic run"
+        required: true
+        default: "49498422010"
+      date:
+        description: "UTC date to parse; first pilot is 2026-10-07"
+        required: true
+        default: "2026-10-07"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0010-depth5000-pilot
+  cancel-in-progress: false
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download frozen Candidate A events
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0009-frozen-context-${{ inputs.event_run_id || '49498422010' }}
+          path: event-input
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.event_run_id || '49498422010' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install parser dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate parser
+        run: python -m py_compile scripts/analyze_exp0010_depth5000_events.py
+      - name: Parse selected event windows from 5000-level archive
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          EVENTS=$(find event-input -name candidate_a_frozen_60m_trades.csv -print -quit)
+          test -n "$EVENTS"
+          python scripts/analyze_exp0010_depth5000_events.py --events "$EVENTS" --date "${{ inputs.date || '2026-10-07' }}" --output research-output/exp0010
+      - name: Upload targeted depth event results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0010-depth5000-pilot-${{ github.run_id }}
+          path: research-output/exp0010/
+          if-no-files-found: warn
+          retention-days: 30
