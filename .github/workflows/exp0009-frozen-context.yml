@@ -1,0 +1,56 @@
+name: EXP-0009 frozen-entry integrated context diagnostic
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0009_frozen_context.py"
+      - ".github/workflows/exp0009-frozen-context.yml"
+  workflow_dispatch:
+    inputs:
+      context_run_id:
+        description: "Corrected EXP-0007 expanded context run"
+        required: true
+        default: "49494053460"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0009-frozen-context
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected expanded-context artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0007-expanded-context-${{ inputs.context_run_id || '49494053460' }}
+          path: research-input
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.context_run_id || '49494053460' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate script
+        run: python -m py_compile scripts/analyze_exp0009_frozen_context.py
+      - name: Run frozen-entry feature diagnostics
+        run: |
+          LEDGER=$(find research-input -name context_enriched_trade_ledger.csv -print -quit)
+          test -n "$LEDGER"
+          python scripts/analyze_exp0009_frozen_context.py --ledger "$LEDGER" --output research-output/exp0009
+      - name: Upload EXP-0009 diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0009-frozen-context-${{ github.run_id }}
+          path: research-output/exp0009/
+          if-no-files-found: error
+          retention-days: 30
