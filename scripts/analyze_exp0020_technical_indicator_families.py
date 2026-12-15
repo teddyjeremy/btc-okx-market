@@ -223,7 +223,7 @@ def add_indicators(raw, seconds, tf):
         p["utc_day_vwap_dist_bps"] = (c/day_vwap-1)*10000
 
         # Price structure: previous completed UTC day/week levels and classic floor pivots.
-        day = pd.to_datetime(g.close_ms,unit="ms",utc=True).dt.floor("D")
+        day = pd.to_datetime(g.close_ms,unit="ms",utc=True).dt.strftime("%Y-%m-%d")
         daily = pd.DataFrame({"day":day.to_numpy(),"high":ha,"low":la,"close":ca}).groupby("day").agg(
             prev_high=("high","max"),prev_low=("low","min"),prev_close=("close","last"))
         daily = daily.shift(1)
@@ -237,7 +237,7 @@ def add_indicators(raw, seconds, tf):
         p["prior_day_pivot_dist_bps"] = (c/pivot-1)*10000
         p["prior_day_r1_dist_bps"] = (c/(2*pivot-pl)-1)*10000
         p["prior_day_s1_dist_bps"] = (c/(2*pivot-ph)-1)*10000
-        week = pd.to_datetime(g.close_ms,unit="ms",utc=True).dt.to_period("W-SUN")
+        week = pd.to_datetime(g.close_ms,unit="ms",utc=True).dt.strftime("%G-%V")
         weekly = pd.DataFrame({"week":week.to_numpy(),"high":ha,"low":la,"close":ca}).groupby("week").agg(
             prev_high=("high","max"),prev_low=("low","min"),prev_close=("close","last")).shift(1)
         for col in ("prev_high","prev_low","prev_close"):
