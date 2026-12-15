@@ -175,7 +175,7 @@ def main():
     ):
         change=x.groupby("segment")[depth_col].pct_change()*100
         temp=x.assign(_change=change)
-        q10=temp.groupby("segment")._change.transform(lambda z: qlag(z,.10))
+        q10=temp.groupby("segment")["_change"].transform(lambda z: qlag(z,.10))
         q90=temp.groupby("segment")._change.transform(lambda z: qlag(z,.90))
         for i in np.flatnonzero((change<q10).fillna(False).to_numpy()):
             add_event(rows,x,int(i),f"{book_side}_liquidity_withdrawal",direction_withdraw,
