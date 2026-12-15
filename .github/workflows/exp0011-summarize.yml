@@ -41,7 +41,7 @@ jobs:
           run-id: 49503692680
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install summary dependencies
-        run: pip install "pandas>=2.2.0" "numpy>=2.0.0"
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "huggingface_hub>=0.27.0"
       - name: Validate summary scripts
         run: |
           python -m py_compile scripts/analyze_exp0011_absorption_footprints.py
