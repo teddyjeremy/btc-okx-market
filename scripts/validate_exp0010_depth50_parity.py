@@ -88,8 +88,8 @@ def main():
 
     d50=pd.DataFrame(matches)
     joined=d5.merge(d50,on=["event_id","target_offset_seconds","target_ms"],how="left",validate="one_to_one")
-    for col in ["mid","spread_bps"]:
-        joined[f"{col}_difference_5000_minus_50"]=joined[col]-joined[f"{col}_50"]
+    for col, other in [("mid","mid_50"),("spread_bps","spread_50_bps")]:
+        joined[f"{col}_difference_5000_minus_50"]=joined[col]-joined[other]
     for side in ["bid","ask"]:
         for n in LEVELS:
             a=joined[f"{side}_depth_levels_{n}"]
