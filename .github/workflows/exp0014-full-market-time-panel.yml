@@ -1,4 +1,5 @@
 name: EXP-0014 full market-time indicator panel
+# Re-run after fixing duplicate close_ms in multi-timeframe join.
 
 on:
   workflow_dispatch:
