@@ -38,7 +38,7 @@ jobs:
           run-id: ${{ inputs.context_run_id || '49494053460' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install analysis dependencies
-        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "scipy>=1.14.0"
       - name: Validate analysis script
         run: python -m py_compile scripts/analyze_exp0007_price_oi_quadrants.py
       - name: Build aligned price/OI quadrants and positioning divergence features
