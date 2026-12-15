@@ -209,3 +209,14 @@ The initial EXP-0020 attempts failed first because SciPy was missing; those fail
 ## EXP-0021 — frozen indicator filters in non-overlapping replay
 
 The follow-up is now implemented in [workflow 49536334613](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49536334613). It freezes the two EXP-0020 development thresholds (5m OBV z-score-50 above 0.278657; 5m ATR-7 below 10.785648 bps) and compares the baseline candidate, each filter separately, both together, and the simpler 4h-up-only comparator. It uses the EXP-0018 one-position-at-a-time execution discipline, first observed one-second entry after the completed 5m close, 30–180m time exits, spread crossing, 2 bps extra round-trip stress and 0/1/2 bps-per-side fee sensitivities. No threshold search is allowed. Funding remains excluded and the later October segment remains previously inspected. See [EXP-0021 plan](EXP-0021-frozen-indicator-filter-replay-plan.md).
+
+
+## EXP-0021 — indicator-filter replay completed
+
+[Workflow 49536334613](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49536334613) completed successfully and its artifact was inspected. The full report is [EXP-0021 findings](EXP-0021-frozen-indicator-filter-replay-findings-49536334613.md).
+
+The OBV-high and ATR-low filters were replayed separately and together with frozen EXP-0020 development thresholds. The combined filter gave relatively even 60m and 120m average outcomes across the two October splits (+4.39/+4.98 bps at 60m; +7.63/+6.77 bps at 120m), but used only 57/28 trades at 60m and 42/24 at 120m. It did not reliably beat the simpler 4h-up-only comparator. Its 180m development result was strong (+11.16 bps) but was weaker than the original candidate in the later segment (+8.40 vs +14.39 bps), exposing regime dependence.
+
+A 20,000-resample paired UTC-day block bootstrap found wide intervals. At 60m the combined rule's development advantage over 4h-up-only was -0.33 bps per trade (95% interval [-6.82,+6.52]); the later difference was +1.92 ([-7.51,+11.44]). At 180m the combined rule beat the candidate baseline in development by +11.40 bps, but underperformed it later by -5.99 bps. These results do not establish a stable incremental edge.
+
+**Decision: no promotion.** The next research task is a full 5,000-level depth-walk execution audit for the combined OBV+ATR configuration at 60/120m against the 4h-up-only benchmark, followed by trade-print volume-profile reconstruction and genuinely new-date validation. Funding, full depth costs and queue/partial-fill effects remain unmodelled in EXP-0021.
