@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/build_exp0014_full_market_time_panel.py"
       - ".github/workflows/exp0014-full-market-time-panel.yml"
+      - "scripts/analyze_exp0015_marketwide_indicator_screen.py"
 
 permissions:
   contents: read
@@ -40,6 +41,18 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/build_exp0014_full_market_time_panel.py
+      - name: Screen all market-time indicators on the same runner
+        run: |
+          mkdir -p input
+          cp research-output/exp0014-full-market-panel/btc_5m_full_market_time_panel.parquet input/
+          python scripts/analyze_exp0015_marketwide_indicator_screen.py
+      - name: Upload EXP-0015 market-wide indicator screen
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0015-marketwide-indicator-screen-${{ github.run_id }}
+          path: research-output/exp0015-marketwide-indicator-screen/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload full market-time panel and coverage metadata
         if: always()
         uses: actions/upload-artifact@v4
