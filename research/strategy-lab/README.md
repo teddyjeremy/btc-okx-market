@@ -162,3 +162,12 @@ The integrated evidence from price formation, flow persistence, multi-timeframe 
 ### EXP-0009A frozen-entry context diagnostic
 
 The frozen Candidate A context diagnostic is documented in [EXP-0009A](EXP-0009A-frozen-candidateA-context-diagnostic.md). The reproducible script is `scripts/analyze_exp0009_frozen_context.py`, run by [workflow run 49498422010](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49498422010). The result did not promote any additional entry filter; the samples remain small and October 21–31 is previously inspected.
+
+
+## EXP-0018 — frozen short candidate non-overlapping replay
+
+The EXP-0018 replay completed successfully in [run 49524446609](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49524446609). It froze the EXP-0017 thresholds (5m-derived 1h volatility 16.2692–36.9648 bps; 5m-derived 4h return above +32.0895 bps) and replayed short entries at the first one-second book snapshot after the completed 5m close. Each configuration held at most one position at a time. Time exits covered 30–180 minutes; candidate stop/target alternatives were also tested. Net results include observed spread crossing and an extra 2 bps round-trip stress, with additional 0/1/2 bps-per-side fee sensitivities.
+
+The key result is that the middle-volatility filter did **not** improve on the simpler four-hour-up-only short comparator in development. At 60 minutes, the frozen candidate averaged +1.23 bps across 93 development trades (median -0.30, PF 1.12), while four-hour-up-only averaged +4.80 bps across 141 trades (median +2.46, PF 1.45). The candidate's development mean fell to -0.77 bps with 1 bp per side in additional fees. Ten-thousand-sample UTC-day block bootstrap intervals for both rules included zero. The later October 21–31 segment looked better for the candidate, but it had already been inspected and is not untouched validation. No stop/target combination established a robust development result.
+
+**Decision: do not promote the EXP-0017 candidate.** Retain four-hour-up-only as a research benchmark, not a trading rule. The report also identifies an execution audit requirement: the replay does not explicitly reject one-second path gaps, does not walk the book for VWAP/market impact, and excludes funding cashflows. Those mechanics must be corrected and audited before interpreting stop/target or execution-sensitive results as robust. See [EXP-0018 full findings](EXP-0018-frozen-short-non-overlapping-replay-49524446609.md).
