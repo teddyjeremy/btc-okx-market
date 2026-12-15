@@ -25,7 +25,7 @@ def depth_features(book: dict, event_id: int, entry_ms: int, target_ms: int, off
     if not asks or not bids:
         return None
     mid = (asks[0][0] + bids[0][0]) / 2.0
-    row = {"event_id": event_id, "entry_ms": entry_ms, "snapshot_ms": int(book["ts"]),
+    row = {"event_id": event_id, "entry_ms": entry_ms, "snapshot_ms": int(book["ts"]),\n           "action": book.get("action", "missing"),
            "target_offset_seconds": offset, "snapshot_offset_seconds": (int(book["ts"])-entry_ms)/1000,
            "mid": mid, "spread_bps": (asks[0][0]-bids[0][0])/mid*10000,
            "ask_levels": len(asks), "bid_levels": len(bids)}
@@ -77,7 +77,7 @@ def main():
     windows=[(int(t)-120000,int(t)+300000) for t in event_times]
     rel=f"raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-{args.date}.tar.gz"
     local=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,token=None)
-    snapshots=[]; total=0; ts_seen=[]; matched_lines=0
+    snapshots=[]; total=0; ts_seen=[]; matched_lines=0; action_counts={}; sample_actions=[]
     with tarfile.open(local,mode="r|gz") as archive:
         for member in archive:
             if not member.isfile() or not member.name.endswith(".data"):
@@ -88,7 +88,7 @@ def main():
                 if not line.strip(): continue
                 m=TS_RE.search(line)
                 if not m: continue
-                ts=int(m.group(1)); total+=1
+                ts=int(m.group(1)); total+=1\n                am=ACTION_RE.search(line)\n                action=am.group(1).decode("utf-8",errors="replace") if am else "missing"\n                action_counts[action]=action_counts.get(action,0)+1\n                if len(sample_actions)<20: sample_actions.append({"ts":ts,"action":action})
                 if total==1: first_ts=ts
                 last_ts=ts
                 if len(ts_seen)<200000: ts_seen.append(ts)
@@ -120,7 +120,7 @@ def main():
       "candidate_events":len(events),"event_entry_utc":events.entry_utc.astype(str).tolist(),
       "snapshot_lines_counted":total,"first_snapshot_ms":int(first_ts) if total else None,
       "last_snapshot_ms":int(last_ts) if total else None,"lines_json_decoded_in_event_windows":matched_lines,
-      "decoded_snapshot_objects":len(snapshots),"event_snapshot_rows_written":len(frame),
+      "decoded_snapshot_objects":len(snapshots),"event_snapshot_rows_written":len(frame),\n      "action_counts_all_records":action_counts,"sample_actions":sample_actions,
       "snapshot_interval_sample_seconds":{"median":float(np.median(intervals)) if len(intervals) else None,
         "p95":float(np.quantile(intervals,.95)) if len(intervals) else None,
         "max":float(np.max(intervals)) if len(intervals) else None},
