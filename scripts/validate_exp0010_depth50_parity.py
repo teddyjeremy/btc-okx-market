@@ -51,8 +51,8 @@ def main():
         if not bid or not ask: return
         mid=(bid[0][0]+ask[0][0])/2
         out={"event_id":event_id,"target_offset_seconds":offset,
-             "target_ms":target_ms,"exch_time_ms_50":ts,
-             "timestamp_gap_ms":target_ms-ts,"mid_50":mid,
+             "target_ms":target_ms,"state_ms":state_ms,"exch_time_ms_50":ts,
+             "timestamp_gap_ms":state_ms-ts,"mid_50":mid,
              "best_bid_50":bid[0][0],"best_ask_50":ask[0][0],
              "spread_50_bps":(ask[0][0]-bid[0][0])/mid*10000}
         for n in LEVELS:
