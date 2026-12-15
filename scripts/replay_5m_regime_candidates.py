@@ -77,7 +77,8 @@ def make_candidates(df):
         z["atr_bps"] = z.range_mean_6bars
         z = z[np.isfinite(z.atr_bps) & (z.atr_bps > 0)]
         events.append(z[["candidate","side_sign","split","bar_start","entry_sec","atr_bps",
-                        "m1_flow_imbalance_5m","m1_5m_return_bps"]])
+                        "m1_flow_imbalance_5m","m1_5m_return_bps","m1_last_return_bps",
+                        "m1_last_flow_imbalance","m1_directional_consistency","m1_last_minute_agrees"]])
     out = pd.concat(events, ignore_index=True) if events else pd.DataFrame()
     return out, thresholds
 
@@ -293,13 +294,17 @@ def main():
     all_trades=[]; summary_rows=[]
     for candidate, group in events.groupby("candidate"):
       sign=int(group.side_sign.iloc[0])
-      for filter_name in ["none","m1_flow_agrees","m1_path_agrees"]:
-        if filter_name=="none":
-            selected=group
-        elif filter_name=="m1_flow_agrees":
-            selected=group[group.m1_flow_imbalance_5m*sign>0]
-        else:
-            selected=group[group.m1_5m_return_bps*sign>0]
+      filter_specs = [
+        ("none", group.index),
+        ("m1_5m_flow_agrees", group.index[group.m1_flow_imbalance_5m*sign>0]),
+        ("m1_5m_return_agrees", group.index[group.m1_5m_return_bps*sign>0]),
+        ("m1_last_minute_flow_agrees", group.index[group.m1_last_flow_imbalance*sign>0]),
+        ("m1_last_minute_return_agrees", group.index[group.m1_last_return_bps*sign>0]),
+        ("m1_path_consistency_ge_0_6", group.index[(group.m1_5m_return_bps*sign>0)&(group.m1_directional_consistency>=0.6)]),
+        ("m1_path_consistency_ge_0_8", group.index[(group.m1_5m_return_bps*sign>0)&(group.m1_directional_consistency>=0.8)]),
+      ]
+      for filter_name, selected_index in filter_specs:
+        selected=group.loc[selected_index]
         for horizon in HORIZONS_MIN:
             tr=replay_one(selected,secs,mids,spreads,horizon)
             if not tr.empty:
@@ -338,7 +343,7 @@ def main():
       "entry":"After completed 5m bar, enter at next exact observed second. Marketable fill approximated by crossing half the observed spread.",
       "exit":"Time exits 1,5,15,30,60,180 minutes; stop/target exits on observed 1-second midpoint trigger with exit at next observed quote and full observed spread crossing. Gap-through is not clipped to stop price.",
       "stop_target_grid":{"stop_distance":"0.75, 1.0, 1.5 times 6-bar mean 5m range","target":"1.0, 1.5, 2.0 times stop distance","max_hold_minutes":[15,60,180]},
-      "entry_filter_ablation":["none","1m completed 5m-path direction agrees","1m completed 5m aggregate flow agrees"],
+      "entry_filter_ablation":["none","completed 5m return agrees","completed 5m aggregate flow agrees","final 1m return agrees","final 1m flow agrees","completed 5m direction agrees and at least 60% of its 1m bars agree","completed 5m direction agrees and at least 80% of its 1m bars agree"],
       "extra_cost_sensitivities_bps_roundtrip":COSTS_BPS,
       "thresholds":thresholds,
       "split":"Oct 1-20 development; Oct 21-31 previously inspected partial segment, NOT pristine holdout",
