@@ -1,6 +1,10 @@
 name: EXP-0007 context enrichment from completed artifacts
 
 on:
+  push:
+    paths:
+      - "scripts/analyze_5m_liquidity_positioning_v2.py"
+      - ".github/workflows/exp0007-context-enrichment.yml"
   workflow_dispatch:
     inputs:
       q3_source_run_id:
@@ -32,18 +36,18 @@ jobs:
       - name: Download validated Q3 second-level source artifact
         uses: actions/download-artifact@v4
         with:
-          name: btc-q3-price-acceleration-${{ inputs.q3_source_run_id }}
+          name: btc-q3-price-acceleration-${{ inputs.q3_source_run_id || '49125652559' }}
           path: research-output/q3-price-acceleration
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.q3_source_run_id }}
+          run-id: ${{ inputs.q3_source_run_id || '49125652559' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Download corrected candidate replay artifact
         uses: actions/download-artifact@v4
         with:
-          name: btc-5m-candidate-replay-${{ inputs.candidate_replay_run_id }}
+          name: btc-5m-candidate-replay-${{ inputs.candidate_replay_run_id || '49492631277' }}
           path: candidate-replay
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.candidate_replay_run_id }}
+          run-id: ${{ inputs.candidate_replay_run_id || '49492631277' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install context enrichment dependencies
         run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "scipy>=1.14.0"
