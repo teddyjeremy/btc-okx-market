@@ -41,7 +41,7 @@ def hist_apply(dst, src, sign=1.0):
 
 def copy_session(state):
     return {
-        "hist": {k: {p: v.copy() for p, v in state[k].items()} for k in SOURCES},
+        "hist": {k: {p: v.copy() for p, v in state["hist"][k].items()} for k in SOURCES},
         "rpi_qty": state["rpi_qty"],
         "minutes": state["minutes"],
         "date": state["date"],
