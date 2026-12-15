@@ -61,7 +61,7 @@ def boot_mean_ci(frame, dates, rng):
 
 def boot_q4_q1_ci(frame, dates, rng):
     piv=frame.pivot_table(index="date",columns="quartile",values="outcome",aggfunc=["sum","count"])
-    sums=piv["sum"].reindex(index=dates,columns=[1,4],fill_value=0).to_numpy()
+    sums=piv["sum"].reindex(index=dates,columns=[1,3],fill_value=0).to_numpy()
     counts=piv["count"].reindex(index=dates,columns=[1,4],fill_value=0).to_numpy()
     nday=len(dates); ix=rng.integers(0,nday,size=(BOOTSTRAPS,nday))
     s=sums[ix].sum(axis=1); c=counts[ix].sum(axis=1)
@@ -101,6 +101,11 @@ def main():
         if q is not None: cuts[name]={"feature":col,"q25":float(q[0]),"q75":float(q[1])}
     if "volatility" not in cuts: raise ValueError("Insufficient development coverage for volatility thresholds")
 
+    feature_cuts={}
+    for feature in POSITION+CONFIRM:
+        if feature in df:
+            e=thresholds(df.loc[df.split==SPLITS[0],feature],[.25,.75])
+            if e is not None: feature_cuts[feature]={"q25":float(e[0]),"q75":float(e[1])}
     regime_rows=[]; gradient_rows=[]; daily_rows=[]
     for trend_label,trend_col in TRENDS.items():
         if trend_label not in cuts: continue
@@ -158,7 +163,7 @@ def main():
       "input_rows":len(df),"horizons_min":list(HORIZONS),"sides":list(SIDES),
       "development_split":SPLITS[0],"replication_split":SPLITS[1],
       "replication_warning":"Oct21-31 previously inspected; not untouched OOS",
-      "development_only_thresholds":cuts,"missing_predeclared_features":missing,
+      "development_only_thresholds":cuts,"feature_quartile_thresholds":feature_cuts,"missing_predeclared_features":missing,
       "bootstrap":"UTC-day block bootstrap, 500 resamples, fixed seed 160016",
       "minimum_cell_n_for_flag":MIN_CELL_N,
       "feature_sets":{"positioning":POSITION,"confirmation":CONFIRM,"volatility":VOL,"trend":TRENDS},
