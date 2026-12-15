@@ -1,0 +1,62 @@
+name: EXP-0018 candidate short non-overlapping replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0018_candidate_short.py"
+      - ".github/workflows/exp0018-candidate-short-replay.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0018-candidate-short-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install replay dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Validate replay script syntax
+        run: python -m py_compile scripts/replay_exp0018_candidate_short.py
+      - name: Download one-second market and book source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0014 panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare replay inputs
+        run: |
+          mkdir -p input
+          find source-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/
+          test -s input/q3_joined.parquet
+          test -s input/btc_5m_full_market_time_panel.parquet
+      - name: Run non-overlapping replay
+        run: python scripts/replay_exp0018_candidate_short.py
+      - name: Upload EXP-0018 replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0018-candidate-short-replay-${{ github.run_id }}
+          path: research-output/exp0018-candidate-short-replay/
+          if-no-files-found: warn
+          retention-days: 30
