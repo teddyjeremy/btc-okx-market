@@ -38,7 +38,7 @@ jobs:
           run-id: ${{ inputs.context_run_id || '49494053460' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install analysis dependencies
-        run: pip install "pandas>=2.2.0" "numpy>=2.0.0"
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "scipy>=1.14.0"
       - name: Validate script
         run: python -m py_compile scripts/analyze_exp0009_frozen_context.py
       - name: Run frozen-entry feature diagnostics
