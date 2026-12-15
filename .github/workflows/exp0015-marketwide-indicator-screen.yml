@@ -33,13 +33,13 @@ jobs:
           path: input
           repository: teddyjeremy/btc-okx-market
           run-id: 49514424544
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Run chronological market-wide indicator screen
         run: python scripts/analyze_exp0015_marketwide_indicator_screen.py
       - name: Upload EXP-0015 screen
         uses: actions/upload-artifact@v4
         with:
-          name: exp0015-marketwide-indicator-screen-\${{ github.run_id }}
+          name: exp0015-marketwide-indicator-screen-${{ github.run_id }}
           path: research-output/exp0015-marketwide-indicator-screen/
           if-no-files-found: error
           retention-days: 30
