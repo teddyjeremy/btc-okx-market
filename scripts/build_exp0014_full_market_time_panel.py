@@ -217,7 +217,8 @@ def add_features(d: pd.DataFrame, seconds: int, prefix: str) -> pd.DataFrame:
                 col=f"{side}_depth_10_avg"
                 g[f"{prefix}_{col}_change_{n}_bars"]=g[col].pct_change(n)*100
         g[f"{prefix}_spread_z_20"]=(g.spread_bps-g.spread_bps.rolling(20,min_periods=20).mean())/g.spread_bps.rolling(20,min_periods=20).std().replace(0,np.nan)
-        g[f"{prefix}_flow_depth_pressure"]=g.signed_flow.abs()/np.where(g.signed_flow>0,g.ask_depth_5_avg,g.bid_depth_5_avg).replace(0,np.nan)
+        opposing = pd.Series(np.where(g.signed_flow>0,g.ask_depth_5_avg,g.bid_depth_5_avg), index=g.index).replace(0,np.nan)
+        g[f"{prefix}_flow_depth_pressure"]=g.signed_flow.abs()/opposing
         parts.append(g)
     return pd.concat(parts,ignore_index=True).drop(columns=["segment"],errors="ignore")
 
