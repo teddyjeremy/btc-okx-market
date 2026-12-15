@@ -236,3 +236,14 @@ EXP-0023's schema probe has now completed in [run 49537998264](https://github.co
 
 
 The causal profile builder is now running in [workflow 49538836509](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49538836509). It streams the CSV member, builds rolling profiles from exact observed trade prices, keeps source 0/source 1/all-source profiles distinct, and joins only trades timestamped before each completed 5m close. Two early attempts caught implementation issues in session-state rollover and minute-gap handling; those fixes are included in the latest run. Earlier failed artifacts are not accepted as findings.
+
+## EXP-0024 — participant behaviour and dynamic exits
+
+The next strategy phase is not another round of indicator stacking. It will reconstruct market events to infer which side is acting, whether aggressive orders are making progress, whether passive liquidity is absorbing or withdrawing, where participants may be trapped, and what observable evidence invalidates a trade thesis. Indicators are used as measurements inside those event sequences, not as a pile of independent entry filters.
+
+The research target is a shortlist of up to ten repeatable, high reward-to-risk trade archetypes, with long and short evidence kept separate. Ten is not a quota and no trade is described as certain. Each candidate must have an explicit event definition, causal entry, structural/behavioural invalidation, and dynamic profit objective.
+
+Dynamic stop research will include structural invalidation, volatility-aware buffers, changes in opposing price impact, loss of absorption/defence and profit-protection trails. Dynamic take-profit research will include opposing liquidity pools, prior extremes, volume-profile nodes, flow deterioration, opposing absorption and partial exits with a runner. Fixed time exits remain comparison benchmarks or a maximum safety cap, not the strategy's main exit.
+
+Plan: [EXP-0024 behavioural-event and dynamic-exit research](EXP-0024-behavioural-event-and-dynamic-exit-research-plan.md). The immediate dependencies are the corrected EXP-0022 full-depth event join and the verified EXP-0023 causal trade-print volume profiles.
+
