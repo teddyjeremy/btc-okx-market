@@ -162,6 +162,7 @@ def main():
         if len(csv_members) != 1:
             raise ValueError(f"Expected one CSV member, found {csv_members}")
         member = csv_members[0]
+        member_uncompressed_bytes = z.getinfo(member).file_size
         raw = z.open(member)
         text = io.TextIOWrapper(raw, encoding="utf-8", newline="")
         reader = csv.DictReader(text)
@@ -381,6 +382,7 @@ def main():
     merged = panel.merge(profile.drop(columns=["close"]), on="close_ms", how="left", validate="one_to_one")
     merged["split"] = np.where(merged.close_ms < SPLIT_MS, "development_oct01_20",
                                "later_period_previously_inspected_oct21_31")
+    merged["utc_date"] = pd.to_datetime(merged.close_ms, unit="ms", utc=True).dt.strftime("%Y-%m-%d")
     merged.to_parquet(OUT / "btc_5m_panel_with_volume_profiles.parquet", index=False)
     profile.to_csv(OUT / "volume_profile_features.csv", index=False)
 
@@ -423,8 +425,7 @@ def main():
                     high_mean = float(y[ok][high].mean()) if high.sum() else np.nan
                     screen.append({
                         "feature": feature, "horizon_min": h, "side": side, "split": split_name,
-                        "rows": n, "active_dates": int(g.loc[ok, "close_ms"].map(
-                            lambda v: pd.to_datetime(v, unit="ms", utc=True).date()).nunique()),
+                        "rows": n, "active_dates": int(g.loc[ok, "utc_date"].nunique()),
                         "spearman_rho": rho, "development_q25": q25, "development_q75": q75,
                         "q1_mean_bps": low_mean, "q4_mean_bps": high_mean,
                         "q4_minus_q1_bps": high_mean-low_mean if np.isfinite(high_mean) and np.isfinite(low_mean) else np.nan,
@@ -456,8 +457,7 @@ def main():
                         event_rows.append({
                             "profile_window": name, "event": event_name, "horizon_min": h,
                             "side": side, "split": split_name, "events": int(m.sum()),
-                            "active_dates": int(g.loc[m, "close_ms"].map(
-                                lambda v: pd.to_datetime(v, unit="ms", utc=True).date()).nunique()) if m.any() else 0,
+                            "active_dates": int(g.loc[m, "utc_date"].nunique()) if m.any() else 0,
                             "mean_bps": float(y.mean()) if len(y) else np.nan,
                             "median_bps": float(y.median()) if len(y) else np.nan,
                             "win_rate_pct": float((y > 0).mean()*100) if len(y) else np.nan,
@@ -467,7 +467,7 @@ def main():
     metadata = {
         "experiment": "EXP-0023 trade-print volume profile and level acceptance study",
         "source_archive": TRADE_ZIP, "archive_member": member,
-        "archive_uncompressed_bytes": z.getinfo(member).file_size,
+        "archive_uncompressed_bytes": member_uncompressed_bytes,
         "schema": expected_cols,
         "time_field": "created_time Unix milliseconds",
         "price_binning": "Exact observed trade-price levels; no unverified tick-size assumption.",
