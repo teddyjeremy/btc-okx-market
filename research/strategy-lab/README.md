@@ -220,3 +220,8 @@ The OBV-high and ATR-low filters were replayed separately and together with froz
 A 20,000-resample paired UTC-day block bootstrap found wide intervals. At 60m the combined rule's development advantage over 4h-up-only was -0.33 bps per trade (95% interval [-6.82,+6.52]); the later difference was +1.92 ([-7.51,+11.44]). At 180m the combined rule beat the candidate baseline in development by +11.40 bps, but underperformed it later by -5.99 bps. These results do not establish a stable incremental edge.
 
 **Decision: no promotion.** The next research task is a full 5,000-level depth-walk execution audit for the combined OBV+ATR configuration at 60/120m against the 4h-up-only benchmark, followed by trade-print volume-profile reconstruction and genuinely new-date validation. Funding, full depth costs and queue/partial-fill effects remain unmodelled in EXP-0021.
+
+
+## EXP-0022 — full-depth execution audit of indicator filters
+
+The next execution audit is implemented in [workflow definition](../.github/workflows/exp0022-full-depth-indicator-audit.yml). It takes the frozen EXP-0021 non-overlapping trades for the combined 5m OBV-high + ATR-low configuration and the simpler 4h-up-only comparator, at 60- and 120-minute exits. It reconstructs the 5,000-level order book at each exact entry and exit timestamp, then calculates sweep VWAP costs for 1–1,000 native exchange quantity units. Spread/depth impact is deducted once, followed by the existing 2 bps round-trip stress and 0/1/2 bps per-side fee sensitivity. Funding remains excluded; quantities remain native units pending verified contract conversion. See [EXP-0022 plan](EXP-0022-full-depth-indicator-execution-plan.md).
