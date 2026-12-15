@@ -22,7 +22,7 @@ def main():
     trades=pd.read_csv(extraction/"event_taker_trades_by_price_second.csv")
     book=pd.read_csv(extraction/"event_book_level_changes.csv")
     mids=pd.read_csv(extraction/"event_book_mid_series.csv")
-    out=Path(args.output);out.mkdir(parents=True,exist_ok=True)
+    present=set(trades.event_id.unique()) & set(book.event_id.unique())\n    events=events[events.event_id.isin(present)].copy()\n    out=Path(args.output);out.mkdir(parents=True,exist_ok=True)
     build_summaries(events,trades,book,mids,out)
     matched=pd.read_csv(out/"book_trade_price_second_match.csv")
     by_event=[]
