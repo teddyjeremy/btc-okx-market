@@ -1,6 +1,11 @@
 name: BTC 5-minute candidate trade replay
 
 on:
+  push:
+    paths:
+      - "scripts/replay_5m_regime_candidates.py"
+      - ".github/workflows/5m-candidate-trade-replay.yml"
+      - "scripts/analyze_5m_strategy_discovery.py"
   pull_request:
     paths:
       - "scripts/replay_5m_regime_candidates.py"
