@@ -139,7 +139,8 @@ def main():
     for w in ("1h","4h","24h","session"):
         vah=f"vp_{w}_normal_vah_price"; val=f"vp_{w}_normal_val_price"
         if vah not in x or val not in x: continue
-        pvah=x[vah].shift(1); pval=x[val].shift(1); prev=x.close.shift(1)
+        pvah=x.groupby("segment")[vah].shift(1); pval=x.groupby("segment")[val].shift(1)
+        prev=x.groupby("segment").close.shift(1)
         defs=(
             ("profile_cross_above_vah","long",(x.close>pvah)&(prev<=pvah),pvah),
             ("profile_cross_below_val","short",(x.close<pval)&(prev>=pval),pval),
