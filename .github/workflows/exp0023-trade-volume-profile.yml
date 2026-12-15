@@ -1,0 +1,53 @@
+name: EXP-0023 trade-print volume profile build and study
+
+on:
+  push:
+    paths:
+      - "scripts/build_exp0023_trade_volume_profiles.py"
+      - ".github/workflows/exp0023-trade-volume-profile.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0023-trade-volume-profile
+  cancel-in-progress: false
+
+jobs:
+  profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download completed 5m market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install profile dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0" "scipy>=1.14.0"
+      - name: Prepare input panel
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/base_5m_panel.parquet
+          test -s input/base_5m_panel.parquet
+          python -m py_compile scripts/build_exp0023_trade_volume_profiles.py
+      - name: Build causal trade-print profiles and screen outcomes
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0023_trade_volume_profiles.py
+      - name: Upload EXP-0023 volume profile results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0023-trade-volume-profile-${{ github.run_id }}
+          path: research-output/exp0023-volume-profile/
+          if-no-files-found: warn
+          retention-days: 30
