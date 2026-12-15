@@ -129,7 +129,7 @@ This tells us that most hypothetical small orders are small relative to the reco
 
 ## 7. Important implementation and data-quality caveats
 
-1. **One-second path gaps are not explicitly rejected by the replay.** The script searches the next available snapshot and evaluates stop/target thresholds across the available observations. If a snapshot interval is longer than one second, an intragap excursion can be missed. This must be audited and the replay should be hardened to flag or exclude trades whose path contains gaps beyond a declared tolerance before treating stop/target outcomes as reliable.
+1. **Per-trade snapshot-gap audit completed in the corrected rerun.** The audit replay (run 49526478989) added maximum gap, counts of gaps greater than 1/2/5 seconds, path coverage and stop/target trigger-gap fields to every trade. For the frozen candidate, all 30/60/90/120m paths had a maximum gap of 1 second; among 180m candidate trades, one development trade on October 20 had a 2-second gap (99.9907% path coverage), and every other candidate path had a maximum gap of 1 second. No candidate stop/target trigger followed a gap greater than 1 second. The four-hour-up-only comparator had the same single 2-second gap in its 180m development set. The unfiltered 60m baseline had three affected trades: one 2-second gap in development, one 21-second gap on October 21 and one trade with 8-second maximum gap on October 29 in the previously inspected later segment. No stop/target trigger occurred after a greater-than-one-second gap. The candidate's sampled paths are therefore sufficiently continuous for this specific gap concern, although one-second observations still cannot reveal intrasecond price order or unobserved trades between book snapshots. The unfiltered comparator's affected trades should be flagged or excluded in any direct robustness comparison.
 2. **No full depth-aware execution.** Depth shares are diagnostic only; no VWAP sweep, partial fills or market impact.
 3. **No funding cashflows.** Funding could matter for 90–180 minute holds, especially near settlement.
 4. **No untouched validation.** Both October segments have been examined repeatedly during discovery.
@@ -163,7 +163,7 @@ Before another strategy hypothesis is introduced, correct and audit the replay m
 5. Validate funding cashflow sign, settlement timing and contract conversion before including funding.
 6. Keep all thresholds frozen. The next genuine test must use newly collected dates not previously inspected.
 
-Do not broaden into another indicator search until this execution audit is complete. The present evidence is enough to say that the EXP-0017 volatility condition has not earned its place as a mandatory filter.
+Do not broaden into another indicator search until this execution audit is complete. The corrected gap audit does not change the strategy decision: the EXP-0017 volatility condition has not earned its place as a mandatory filter. It does, however, narrow the execution caveat: candidate path continuity is good in this replay, while the unfiltered baseline contains a few isolated gaps.
 
 ---
 
