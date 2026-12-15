@@ -1,0 +1,61 @@
+name: EXP-0011 summarize matched trade-book footprints
+
+on:
+  push:
+    paths:
+      - "scripts/summarize_exp0011_footprints.py"
+      - "scripts/analyze_exp0011_absorption_footprints.py"
+      - ".github/workflows/exp0011-summarize.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0011-summarize
+  cancel-in-progress: false
+
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download frozen Candidate A event ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0009-frozen-context-49498422010
+          path: event-input
+          repository: ${{ github.repository }}
+          run-id: 49498422010
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download extracted EXP-0011 trade and book records
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0011-absorption-footprints-49503692680
+          path: extraction
+          repository: ${{ github.repository }}
+          run-id: 49503692680
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install summary dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate summary scripts
+        run: |
+          python -m py_compile scripts/analyze_exp0011_absorption_footprints.py
+          python -m py_compile scripts/summarize_exp0011_footprints.py
+      - name: Build matched flow and absorption diagnostics
+        run: |
+          EVENTS=$(find event-input -name candidate_a_frozen_60m_trades.csv -print -quit)
+          test -n "$EVENTS"
+          python scripts/summarize_exp0011_footprints.py --events "$EVENTS" --extraction extraction --output research-output/exp0011-summary
+      - name: Upload EXP-0011 summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0011-footprint-summary-${{ github.run_id }}
+          path: research-output/exp0011-summary/
+          if-no-files-found: warn
+          retention-days: 30
