@@ -1,6 +1,6 @@
 # EXP-0023 — Trade-print volume profile and market acceptance study
 
-**Status:** Raw archive schema probe running in [workflow 49537826862](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49537826862). The profile builder will be implemented only after the exact archive member format and field names are verified.
+**Status:** Archive schema verified. The original monolithic profile build [49542599678](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49542599678) hit the 240-minute job timeout before producing an artifact. The pipeline is being split into a reusable parallel raw-trade aggregation stage and a separate profile/event-analysis stage. The first aggregation implementation is running in [49593893269](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49593893269).
 
 ## Research question
 
@@ -123,3 +123,21 @@ A code review found that the first event-study implementation compared the curre
 The builder has been corrected in commit `34b6ccb261ce2d2d5bf2f8b07fa8750b8bbee843`: each crossing/reclaim event now freezes the VAH/VAL from the prior completed 5m decision row and compares both the previous and current closes against that same level. The corrected event labels are `cross_above_prior_vah`, `cross_below_prior_val`, `reclaim_below_prior_vah` and `reclaim_above_prior_val`.
 
 The earlier running job, if it completes, is a profile-feature build but its level-cross event study must be treated as superseded. The corrected run is [49542599678](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49542599678). Only the corrected run may support conclusions about profile level-cross/reclaim events.
+
+
+## Timeout diagnosis and pipeline redesign (15 December 2026)
+
+The monolithic Python implementation did not complete within GitHub Actions' four-hour job limit. Its expensive stages were: parsing 71.4 million in-window CSV records in a Python row loop; updating Python dictionaries for every trade; and repeatedly deriving sorted exact-price profiles at each 5-minute decision close. The workflow had no durable intermediate between raw parsing and profile/event analysis, so the expensive raw scan had to be repeated after any correction.
+
+A new first stage has been added:
+- Script: `scripts/aggregate_exp0023_trade_prints.py`
+- Workflow: [EXP-0023A raw trade aggregation](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49593893269)
+- Engine: DuckDB parallel CSV scan and grouped aggregation.
+- Output key: minute, exact observed trade price, source (0 normal / 1 RPI).
+- Measures retained: trade count, native quantity, buy quantity and sell quantity.
+- Pre-window trades are retained for rolling-profile warm-up; records at/after November 1 UTC are excluded.
+- Normal and RPI sources remain separate. No unverified contract-unit conversion is applied.
+
+The stage emits a reusable Parquet aggregate and a metadata audit with archive row counts, in-window/pre-window counts, timestamp bounds, and represented trade count. It uses two DuckDB threads and a 6GB memory limit to keep memory bounded. The next stage must consume this Parquet file and must not reread the raw CSV. Profile construction and event analysis are to remain separate so the intermediate can be reused.
+
+The first aggregation run is not yet considered validated until its artifact confirms the expected source counts, time coverage, and represented trade totals. No profile conclusions are accepted from the timed-out monolithic run.
