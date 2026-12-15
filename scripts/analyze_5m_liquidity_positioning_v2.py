@@ -278,13 +278,16 @@ def main():
         "mark_index_premium","taker_contract","taker_btc"
     ])]
     correlations=[]
-    for metric in metric_cols:
-        x=pd.to_numeric(correlation_selected[metric],errors="coerce") if metric in correlation_selected.columns else pd.Series(dtype=float)
-        y=pd.to_numeric(correlation_selected["net_after_spread_plus_2bps"],errors="coerce")
-        z=pd.DataFrame({"x":x,"y":y}).replace([np.inf,-np.inf],np.nan).dropna()
-        if len(z)>=8 and z.x.nunique()>1:
-            correlations.append({"metric":metric,"n":int(len(z)),"spearman":float(z.x.corr(z.y,method="spearman")),
-                                 "pearson":float(z.x.corr(z.y,method="pearson"))})
+    # Keep each signal once per fixed exit horizon and chronological segment.
+    for (split_name, hold_minutes), corr_group in correlation_selected.groupby(["split","max_hold_minutes"],dropna=False):
+        for metric in metric_cols:
+            x=pd.to_numeric(corr_group[metric],errors="coerce") if metric in corr_group.columns else pd.Series(dtype=float)
+            y=pd.to_numeric(corr_group["net_after_spread_plus_2bps"],errors="coerce")
+            z=pd.DataFrame({"x":x,"y":y}).replace([np.inf,-np.inf],np.nan).dropna()
+            if len(z)>=8 and z.x.nunique()>1:
+                correlations.append({"split":str(split_name),"max_hold_minutes":int(hold_minutes),
+                    "metric":metric,"n":int(len(z)),"spearman":float(z.x.corr(z.y,method="spearman")),
+                    "pearson":float(z.x.corr(z.y))})
     corr_df = pd.DataFrame(correlations)
     if not corr_df.empty:
         corr_df = corr_df.sort_values("spearman",key=lambda s:s.abs(),ascending=False)
