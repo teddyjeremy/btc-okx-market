@@ -55,6 +55,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: btc-q3-liquidity-enriched-${{ github.run_id }}
-          path: research-output/q3-price-acceleration/
+          path: |
+            research-output/q3-price-acceleration/
+            research-output/5m-market-context/
           if-no-files-found: warn
           retention-days: 30
