@@ -12,9 +12,9 @@ on:
         required: true
         default: "49498422010"
       date:
-        description: "UTC date to parse; first pilot is 2026-10-07"
+        description: "UTC date to parse; first pilot is 2026-10-22"
         required: true
-        default: "2026-10-07"
+        default: "2026-10-22"
 
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
         run: |
           EVENTS=$(find event-input -name candidate_a_frozen_60m_trades.csv -print -quit)
           test -n "$EVENTS"
-          python scripts/analyze_exp0010_depth5000_events.py --events "$EVENTS" --date "${{ inputs.date || '2026-10-07' }}" --output research-output/exp0010
+          python scripts/analyze_exp0010_depth5000_events.py --events "$EVENTS" --date "${{ inputs.date || '2026-10-22' }}" --output research-output/exp0010
       - name: Upload targeted depth event results
         if: always()
         uses: actions/upload-artifact@v4
