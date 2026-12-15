@@ -55,7 +55,7 @@ def labels(df,vol_edges,trend_edges,trend_col):
 def daily_sums(frame,dates,quartile_col=None):
  if quartile_col is None:
   x=frame.groupby("date").outcome.agg(["sum","count"]).reindex(dates,fill_value=0)
-  return x[["sum","count"]].to_numpy().reshape(len(dates),1,2)
+  return x[["sum","count"]].to_numpy()
  x=frame.groupby(["date",quartile_col]).outcome.agg(["sum","count"]).unstack(quartile_col)
  out=[]
  for metric in ("sum","count"):
