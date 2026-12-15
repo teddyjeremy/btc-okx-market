@@ -92,6 +92,8 @@ The previous entry-filter names were misleading. The old path filter used the re
 
 The replay approximates a marketable fill by crossing half the observed spread at entry and exit. It does not include exchange fee tier, actual queue position, partial fills, latency, or market impact. Stop/target triggers use one-second midpoint observations. The current code exits at the first sampled second that satisfies a trigger; it cannot determine the exact intra-second order of stop and target touches. This needs to remain an explicit limitation until a trade-tick/event-level execution replay is built.
 
+**Additional same-second context warning:** the first EXP-0007 enrichment joined entry-context book and trade-flow features using the one-second bucket labelled with the entry second. Q3 buckets retain the latest book snapshot in that second and aggregate all trades in that second. Some of that flow may occur after the 5-minute decision. Therefore the first-pass book/flow entry correlations and winner/loser comparisons are provisional and must not be used to formulate filters. A corrected enrichment script now uses the fully completed prior second (entry_sec - 1) for explanatory book and flow features, while keeping the next-second spread-crossing fill approximation separate. Hourly/daily OI and positioning joins already use conservative 1-hour/24-hour availability lags and are not affected by this specific issue.
+
 ## 6. Funding and cost treatment
 
 The funding archive was parsed successfully: 93 records with funding_rate and funding_time, spanning 2026-09-30 16:00 UTC through 2026-10-31 08:00 UTC. The current cashflow estimate sums funding records strictly after entry and at or before exit, with positive funding paid by longs and received by shorts.
@@ -138,4 +140,4 @@ The next analysis should build event windows around large aggressive-flow bursts
 
 ## Current decision
 
-**Do not promote Candidate A or any other candidate to a live strategy yet.** Candidate A with completed-5-minute return agreement is the clearest small-sample lead in this export, while broad grid results show instability. It is not yet a 1-minute trigger result. The next useful work is to verify replay mechanics and run event-based liquidity/OI/positioning tests on de-duplicated signal events, then validate on fresh data.
+**Do not promote Candidate A or any other candidate to a live strategy yet.** Candidate A with completed-5-minute return agreement is the clearest small-sample lead in this export, while broad grid results show instability. It is not yet a 1-minute trigger result. The next useful work is to inspect the corrected replay and prior-second context enrichment, then run event-based liquidity/OI/positioning tests on de-duplicated signal events and validate on fresh data.
