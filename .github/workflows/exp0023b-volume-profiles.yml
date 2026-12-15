@@ -1,0 +1,61 @@
+name: EXP-0023B causal volume profiles from aggregates
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_exp0023_profiles_from_aggregates.py"
+      - ".github/workflows/exp0023b-volume-profiles.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0023b-volume-profiles
+  cancel-in-progress: false
+
+jobs:
+  profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated EXP-0023A aggregates
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023a-trade-aggregates-49593893269
+          path: aggregate
+          repository: ${{ github.repository }}
+          run-id: 49593893269
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download completed EXP-0014 market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install profile dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/base_5m_panel.parquet
+          test -s input/base_5m_panel.parquet
+          test -s aggregate/minute_price_source_aggregates.parquet
+          python -m py_compile scripts/build_exp0023_profiles_from_aggregates.py
+      - name: Build causal rolling profiles from compact aggregates
+        run: python scripts/build_exp0023_profiles_from_aggregates.py
+      - name: Upload causal profile panel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-${{ github.run_id }}
+          path: research-output/exp0023-profiles/
+          if-no-files-found: error
+          retention-days: 30
