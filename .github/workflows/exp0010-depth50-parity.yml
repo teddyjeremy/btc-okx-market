@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: exp0010-depth50-parity
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
