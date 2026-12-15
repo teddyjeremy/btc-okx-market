@@ -96,10 +96,6 @@ def main():
                 action=am.group(1).decode("utf-8",errors="replace") if am else "missing"
                 action_counts[action]=action_counts.get(action,0)+1
                 if len(sample_actions)<20: sample_actions.append({"ts":ts,"action":action})
-                am=ACTION_RE.search(line)
-                action=am.group(1).decode("utf-8",errors="replace") if am else "missing"
-                action_counts[action]=action_counts.get(action,0)+1
-                if len(sample_actions)<20: sample_actions.append({"ts":ts,"action":action})
                 if total==1: first_ts=ts
                 last_ts=ts
                 if len(ts_seen)<200000: ts_seen.append(ts)
