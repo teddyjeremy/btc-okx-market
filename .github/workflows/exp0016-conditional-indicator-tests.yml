@@ -1,0 +1,52 @@
+name: EXP-0016 conditional indicator tests
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0016_conditional_indicator_tests.py"
+      - ".github/workflows/exp0016-conditional-indicator-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0016-conditional-indicator-tests
+  cancel-in-progress: false
+
+jobs:
+  conditional-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Validate script syntax
+        run: python -m py_compile scripts/analyze_exp0016_conditional_indicator_tests.py
+      - name: Download frozen EXP-0014 market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare frozen input
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/
+          test -s input/btc_5m_full_market_time_panel.parquet
+      - name: Run pre-registered conditional tests
+        run: python scripts/analyze_exp0016_conditional_indicator_tests.py
+      - name: Upload EXP-0016 results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0016-conditional-indicator-tests-${{ github.run_id }}
+          path: research-output/exp0016-conditional-indicator-tests/
+          if-no-files-found: warn
+          retention-days: 30
