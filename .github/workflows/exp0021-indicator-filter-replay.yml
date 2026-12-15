@@ -1,0 +1,70 @@
+name: EXP-0021 frozen indicator filter non-overlapping replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0021_indicator_filters.py"
+      - ".github/workflows/exp0021-indicator-filter-replay.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0021-indicator-filter-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install replay dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Validate replay script syntax
+        run: python -m py_compile scripts/replay_exp0021_indicator_filters.py
+      - name: Download one-second market and book source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0014 base panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: base-panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0020 indicator panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0020-technical-indicator-families-49532636873
+          path: indicator-artifact
+          repository: ${{ github.repository }}
+          run-id: 49532636873
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare replay inputs
+        run: |
+          mkdir -p input
+          find source-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/
+          find indicator-artifact -name "btc_5m_panel_with_technical_indicators.parquet" -print -quit | xargs -I{} cp "{}" input/
+          test -s input/q3_joined.parquet
+          test -s input/btc_5m_panel_with_technical_indicators.parquet
+      - name: Run frozen indicator filter replay
+        run: python scripts/replay_exp0021_indicator_filters.py
+      - name: Upload EXP-0021 replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0021-indicator-filter-replay-${{ github.run_id }}
+          path: research-output/exp0021-indicator-filter-replay/
+          if-no-files-found: warn
+          retention-days: 30
