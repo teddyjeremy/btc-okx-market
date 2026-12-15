@@ -1,0 +1,140 @@
+# EXP-0024 — Participant-behaviour event catalogue and dynamic exit research
+
+## Research objective
+
+Move the strategy programme away from treating conventional indicators as independent entry filters. The objective is to infer observable participant behaviour from the sequence of trades, price response, liquidity, positioning, volume profile and derivatives data, then identify a small number of repeatable situations in which one side is vulnerable.
+
+The long-term research target is a shortlist of up to ten high-conviction trade archetypes with large realised reward relative to risk. Ten is a target for discovery, not a quota: do not manufacture setups or describe any setup as certain. A setup is retained only if it has repeated, chronological, cost-aware evidence.
+
+Indicators remain useful as measurements of what market participants may be watching or reacting to. They are not automatically entry conditions. Each indicator must be located in the event sequence and interpreted in context.
+
+## Core questions
+
+For each event, reconstruct:
+
+1. What was the market context before the event (1m execution state; completed 5m decision state; completed 15m, 1h and 4h context)?
+2. Where was price relative to prior highs/lows, VWAP, volume-profile POC/VAH/VAL, round-number areas and visible liquidity?
+3. Which side initiated trades, how concentrated were prints by size, and how much price progress did that aggression achieve?
+4. Did displayed opposing liquidity hold, replenish, withdraw or get consumed? How did the book change before and after the event?
+5. Did open interest, funding, mark/index premium and public account/top-trader positioning support or contradict the price/flow interpretation? Preserve coverage and publication lags.
+6. What happened immediately after the event? Did price continue, stall, reverse, sweep and reclaim, or accelerate?
+7. Which participants appear vulnerable under the observed evidence? State this as an inference, never as known identity or private intent.
+8. What observable event invalidates the trade thesis? What liquidity or structure offers a plausible profit objective?
+
+## Event families to operationalise
+
+These are event labels to measure, not pre-approved strategies:
+
+- Aggressive buying absorbed at resistance / aggressive selling absorbed at support.
+- Aggressive flow exhaustion: increasing effort with declining price progress.
+- Liquidity withdrawal / vacuum followed by directional repricing.
+- Liquidity replenishment and repeated defence of a price area.
+- Sweep of a prior high/low followed by reclaim or failed reclaim.
+- Breakout acceptance versus breakout failure and trapped late entrants.
+- Breakdown acceptance versus breakdown failure and trapped late sellers.
+- Trend pullback continuation versus pullback failure.
+- Price/OI divergence and potential position build-up or unwind.
+- Crowded-account versus top-trader-position divergence.
+- Volume-profile acceptance, rejection, POC migration, VAH/VAL reclaim and low-volume-node traversal.
+- Volatility compression followed by expansion, distinguishing genuine initiative from stop-driven displacement.
+
+Every event definition must be deterministic, timestamp-safe and documented before outcome analysis. Keep long and short interpretations separate.
+
+## Data and timing rules
+
+- Instrument: OKX BTC-USDT-SWAP; October 2026 dataset unless a later, genuinely new period is added.
+- Primary decision timeframe: completed 5m bar.
+- Execution and event evolution: 1m and available 1s book/trade observations.
+- Context: completed 15m, 1h and 4h bars, joined backward as-of only.
+- No future information in event labels, thresholds, profile calculations, positioning joins or exit decisions.
+- Trade prints used for a decision at close time t must have timestamps strictly less than t.
+- Preserve normal public trades and RPI separately; do not assume RPI is displayed-book liquidity.
+- OI/positioning/funding retain documented availability lags and coverage; no forward filling.
+- Historical liquidation prints and exact participant identities are not available in the current dataset. Liquidation/stop zones remain proxies.
+- Native contract quantities must not be labelled BTC or USD until contract-size conversion is independently verified.
+- October 21–31 has already been inspected in previous experiments; it is not a pristine holdout.
+
+## Entry research
+
+Do not add an indicator because it improves a broad correlation. For each event family, compare:
+
+- Event alone.
+- Event plus location/context (profile, prior extremes, VWAP, liquidity).
+- Event plus participant response (aggressor flow, price impact, replenishment/withdrawal).
+- Event plus derivatives/positioning context where coverage permits.
+- Event plus multi-timeframe context.
+
+The purpose of ablations is to establish which evidence changes the interpretation and improves decision quality. Report how many independent UTC dates and distinct events support every result. Avoid counting overlapping horizons as independent trades.
+
+A setup must have a precise observable trigger, a next-available executable entry reference, a thesis, an invalidation condition and a profit objective. Do not optimise a large Cartesian product of indicator thresholds.
+
+## Dynamic stop-loss research
+
+A fixed time exit is not the strategy. Time-based exits may be retained as diagnostic benchmarks or as a hard maximum holding-time safety limit (intended strategy horizon approximately 1 minute to 3 hours), but not as the primary exit logic.
+
+Test causal, event-aware protection rules:
+
+1. **Structural invalidation:** stop beyond the price level whose acceptance would disprove the event thesis (for example, a failed-reclaim level or defended absorption zone).
+2. **Volatility-aware buffer:** scale the structural buffer to volatility observed at that moment; do not use future range.
+3. **Behavioural invalidation:** exit when the opposing side begins producing sustained price progress, the original absorption/defence disappears, or the expected price impact changes sign.
+4. **Liquidity-state invalidation:** exit if the liquidity that supported the thesis withdraws or the opposing side's depth/replenishment changes materially.
+5. **Profit protection:** once the market has moved favourably, test trailing structural levels and giveback limits that respond to realised volatility and current market structure.
+
+Stops must be evaluated on the full observed path. If stop and target could both have been touched inside the same coarse bar and sequence is unknown, use a conservative adverse ordering or mark the trade ambiguous; never assume the favourable fill.
+
+## Dynamic take-profit research
+
+Test exits based on the reason the trade was entered:
+
+- Next opposing liquidity pool or prior swing extreme.
+- Volume-profile POC / VAH / VAL and high-/low-volume areas.
+- Liquidity-node traversal, including whether price accepts beyond the node or rejects it.
+- Deterioration in directional price progress per unit of aggressive flow.
+- Reappearance of opposing absorption or replenishment.
+- Opposing flow/positioning shift that contradicts the original thesis.
+- Partial profit at a first objective, with a runner only while the original thesis remains valid.
+- Adaptive trailing exit that captures continuation but gives back less when the move stalls.
+
+Compare full exit, staged exit and runner variants. Profit targets must be knowable from information available at entry or updated causally during the trade.
+
+## Replay and evaluation
+
+- Replay non-overlapping trades, one open position per configuration, using next-available execution observations.
+- Use actual bid/ask book-walk VWAP where a valid reconstructed book exists; otherwise clearly label the execution proxy.
+- Include verified exchange fees when contract/account fee tier is known; until then show 0/1/2 bps-per-side sensitivities.
+- Include funding cashflows only after settlement direction, timing and contract semantics are validated.
+- Stress latency, book age, partial fills and depth consumption; do not treat static displayed depth as guaranteed fills.
+- Report expectancy, average win/loss, win rate, profit factor, median and tail outcomes, maximum adverse/favourable excursion, giveback, holding time, daily concentration, drawdown and bootstrap intervals.
+- Optimise on development dates only; freeze definitions and thresholds before the later chronological segment. Since October's later segment has already been inspected, it is a diagnostic replication, not untouched validation.
+- Collect genuinely new dates before calling any setup validated.
+
+## Candidate selection standard
+
+The aim is high reward relative to risk, not high win rate at any cost. Rank candidates by robust net payoff ratio, net expectancy, downside tail, drawdown, consistency across independent dates and sensitivity to execution costs. A high average produced by one outlier is not a reliable edge.
+
+A setup may enter the shortlist only when:
+- its behavioural explanation is coherent and supported by observable measurements;
+- its event definition and entry are reproducible;
+- its dynamic invalidation and profit-taking rules are causal;
+- net outcomes survive realistic execution and cost stress;
+- results are not dominated by one or two dates or a small number of outliers;
+- the effect is stable under reasonable parameter perturbations;
+- chronological new-date validation is positive.
+
+No setup is guaranteed. The final shortlist may contain fewer than ten.
+
+## Immediate dependencies
+
+1. Correct and validate EXP-0022's date-local event-ID join before interpreting any depth execution result.
+2. Complete and validate EXP-0023 causal trade-print volume profiles (including row counts, timestamps, source separation and coverage).
+3. Combine those verified profiles with EXP-0011 absorption footprints and the EXP-0014 full-market panel to define the first behavioural event catalogue.
+4. Build a dynamic exit replay using event-specific invalidation and profit objectives; retain time exits only as comparison/safety cap.
+5. Record every rejected as well as retained event family in the experiment register.
+
+## Explicit non-goals
+
+- No blind indicator stacking or threshold mining.
+- No claim to know the identity, private stop, liquidation price or intention of an institution.
+- No fixed 30/60/180-minute exit presented as the final strategy.
+- No promotion based on the previously inspected October later segment.
+- No forced target of exactly ten strategies if the evidence supports fewer.
