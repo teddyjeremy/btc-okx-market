@@ -280,7 +280,7 @@ def main():
     panel=bars["5m"].copy()
     # Backward as-of join: only the most recently completed bar at/before 5m close.
     for tf in ("1m","15m","1h","4h"):
-        cols=[c for c in bars[tf].columns if c not in ("bucket_sec","open_ms","timeframe","n_seconds","first_sec","last_sec")]
+        cols=[c for c in bars[tf].columns if c not in ("bucket_sec","open_ms","close_ms","timeframe","n_seconds","first_sec","last_sec")]
         right=bars[tf][["close_ms"]+cols].copy()
         right=right.rename(columns={c:f"{tf}_{c}" for c in right.columns if c!="close_ms"})
         panel=pd.merge_asof(panel.sort_values("close_ms"),right.sort_values("close_ms"),
