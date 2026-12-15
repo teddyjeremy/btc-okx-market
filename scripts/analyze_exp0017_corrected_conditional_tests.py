@@ -67,7 +67,7 @@ def boot_mean(frame,dates,rng):
  if active<MIN_ACTIVE_DAYS:return (np.nan,np.nan,active)
  a=daily_sums(frame,dates)
  ix=rng.integers(0,len(dates),size=(BOOT,len(dates)))
- sums=a[ix,:,0].sum(axis=1); counts=a[ix,:,1].sum(axis=1)
+ sums=a[ix][:,:,0].sum(axis=1); counts=a[ix][:,:,1].sum(axis=1)
  vals=np.divide(sums,counts,out=np.full(BOOT,np.nan),where=counts>0)
  vals=vals[np.isfinite(vals)]
  if len(vals)==0:return (np.nan,np.nan,active)
@@ -81,7 +81,7 @@ def boot_contrast(frame,dates,rng):
  both=int(len(set(f.loc[f.quartile==1,"date"]) & set(f.loc[f.quartile==3,"date"])))
  if both<MIN_ACTIVE_DAYS:return (np.nan,np.nan,active1,active3,both)
  ix=rng.integers(0,len(dates),size=(BOOT,len(dates)))
- sums=a[ix,:,0].sum(axis=1); counts=a[ix,:,1].sum(axis=1)
+ sums=a[ix][:,:,:,0].sum(axis=1); counts=a[ix][:,:,:,1].sum(axis=1)
  means=np.divide(sums,counts,out=np.full((BOOT,2),np.nan),where=counts>0)
  d=means[:,1]-means[:,0]; d=d[np.isfinite(d)]
  if not len(d):return (np.nan,np.nan,active1,active3,both)
