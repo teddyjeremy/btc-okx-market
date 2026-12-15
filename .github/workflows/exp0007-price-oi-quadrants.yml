@@ -1,0 +1,60 @@
+name: EXP-0007 multi-horizon price OI and positioning quadrants
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0007_price_oi_quadrants.py"
+      - ".github/workflows/exp0007-price-oi-quadrants.yml"
+  workflow_dispatch:
+    inputs:
+      context_run_id:
+        description: "Completed expanded-book context enrichment run"
+        required: true
+        default: "49494053460"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0007-price-oi-quadrants
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected expanded-book context artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0007-expanded-context-${{ inputs.context_run_id || '49494053460' }}
+          path: research-output/5m-market-context
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.context_run_id || '49494053460' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Validate analysis script
+        run: python -m py_compile scripts/analyze_exp0007_price_oi_quadrants.py
+      - name: Build aligned price/OI quadrants and positioning divergence features
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_exp0007_price_oi_quadrants.py
+      - name: Upload price/OI and positioning analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0007-price-oi-positioning-${{ github.run_id }}
+          path: |
+            research-output/5m-market-context/price_oi_quadrants.csv
+            research-output/5m-market-context/positioning_divergence_correlations.csv
+            research-output/5m-market-context/positioning_divergence_quartiles.csv
+            research-output/5m-market-context/context_enriched_trade_ledger_price_oi_v4.csv
+            research-output/5m-market-context/price_oi_positioning_metadata.json
+          if-no-files-found: warn
+          retention-days: 30
