@@ -175,3 +175,16 @@ Events of the same family, direction and reference level that occur within the s
 ### Outcome path fields
 
 For every event, compute from the next executable observation onward: best favourable excursion, worst adverse excursion, time-to-first-touch of candidate structural invalidation and profit objectives, time-to-1R/2R/3R, maximum giveback after each MFE milestone, and the first observable behavioural invalidation. Keep mid-price path diagnostics separate from executable bid/ask or book-walk fills. If stop and target ordering is ambiguous at the sampling resolution, use conservative stop-first treatment or mark the event ambiguous.
+
+
+## Implementation dependency correction (15 December 2026)
+
+The first EXP-0024 workflow failed before analysis because it required the EXP-0023 profile artifact, which did not exist after the original four-hour profile job timed out. EXP-0024 is intended to be an independent behavioural event catalogue, so this dependency was removed.
+
+The catalogue now starts from the validated EXP-0014 full-market five-minute panel. It can therefore investigate prior-extreme sweeps/reclaims, failed breakouts, aggressive effort versus price progress, and top-of-book depth withdrawal/replenishment without waiting for volume-profile calculations. Profile cross/reclaim events are conditional: they are added when the causal profile columns are present in the input.
+
+Two additional descriptive state families are included when their source fields are available:
+- Price/OI quadrants using completed one-hour price return and one-hour OI contract-count change. Both long and short forward outcomes are recorded for each state so the data, not a preselected directional story, determines whether either side has an advantage.
+- Aggregate positioning divergence between the all-account long/short account ratio and top-trader long/short position ratio. Both trade directions are measured; these public aggregates do not identify institutions or individual traders.
+
+The independent workflow now downloads the EXP-0014 panel rather than the failed EXP-0023 artifact. Its updated code is committed, but it still needs a fresh successful workflow run before any results can be interpreted. Dynamic stop/target research remains a separate next stage: the first catalogue's fixed-horizon forward outcomes are diagnostics, not a trading strategy or time-based exit rule.
