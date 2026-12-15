@@ -441,11 +441,15 @@ def main():
             continue
         prev_close = merged.close.shift(1)
         prev_vah, prev_val = merged[vah].shift(1), merged[val].shift(1)
+        # Freeze the level from the prior completed decision row. Comparing
+        # the current close with the current rolling VAH/VAL would let the
+        # reference level move during the event and could create false crosses
+        # or reclaims unrelated to price trading through the level.
         event_defs = {
-            "cross_above_vah": (merged.close > merged[vah]) & (prev_close <= prev_vah),
-            "cross_below_val": (merged.close < merged[val]) & (prev_close >= prev_val),
-            "reclaim_inside_from_above": (prev_close > prev_vah) & (merged.close <= merged[vah]),
-            "reclaim_inside_from_below": (prev_close < prev_val) & (merged.close >= merged[val]),
+            "cross_above_prior_vah": (merged.close > prev_vah) & (prev_close <= prev_vah),
+            "cross_below_prior_val": (merged.close < prev_val) & (prev_close >= prev_val),
+            "reclaim_below_prior_vah": (prev_close > prev_vah) & (merged.close <= prev_vah),
+            "reclaim_above_prior_val": (prev_close < prev_val) & (merged.close >= prev_val),
         }
         for event_name, mask in event_defs.items():
             for h in HORIZONS:
