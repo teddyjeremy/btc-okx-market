@@ -225,3 +225,8 @@ A 20,000-resample paired UTC-day block bootstrap found wide intervals. At 60m th
 ## EXP-0022 — full-depth execution audit of indicator filters
 
 The next execution audit is implemented in [workflow definition](../.github/workflows/exp0022-full-depth-indicator-audit.yml). It takes the frozen EXP-0021 non-overlapping trades for the combined 5m OBV-high + ATR-low configuration and the simpler 4h-up-only comparator, at 60- and 120-minute exits. It reconstructs the 5,000-level order book at each exact entry and exit timestamp, then calculates sweep VWAP costs for 1–1,000 native exchange quantity units. Spread/depth impact is deducted once, followed by the existing 2 bps round-trip stress and 0/1/2 bps per-side fee sensitivity. Funding remains excluded; quantities remain native units pending verified contract conversion. See [EXP-0022 plan](EXP-0022-full-depth-indicator-execution-plan.md).
+
+
+## EXP-0023 — trade-print volume profile (schema verification first)
+
+The next market-structure study is based on the original individual OKX trade prints, not candle-volume approximations. The first step is [schema-probe run 49537826862](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49537826862), which inspects the monthly archive members and exact record fields before a parser is written. The planned study will build causal rolling 1h/4h/24h and UTC-session profiles, measure POC/VAH/VAL, HVN/LVN, profile concentration and aggressor delta, and test acceptance/rejection/reclaim/retest events. It will keep normal trades and RPI source separate, use only prints strictly before each completed 5m decision close, and retain native exchange quantity units. See [EXP-0023 plan](EXP-0023-trade-print-volume-profile-plan.md).
