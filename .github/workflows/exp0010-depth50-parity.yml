@@ -14,7 +14,7 @@ on:
       date:
         description: "UTC date to validate"
         required: true
-        default: "2026-10-22"
+        default: "2026-10-07"
 
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
         run: |
           DEPTH=$(find depth-input -name 'depth5000_reconstructed_events_*.csv' -print -quit)
           test -n "$DEPTH"
-          python scripts/validate_exp0010_depth50_parity.py --depth5000 "$DEPTH" --date "${{ inputs.date || '2026-10-22' }}" --output research-output/exp0010-parity
+          python scripts/validate_exp0010_depth50_parity.py --depth5000 "$DEPTH" --date "${{ inputs.date || '2026-10-07' }}" --output research-output/exp0010-parity
       - name: Upload parity report
         if: always()
         uses: actions/upload-artifact@v4
