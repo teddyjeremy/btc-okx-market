@@ -334,9 +334,9 @@ def main():
             new_minute = ts // 60_000 * 60_000
             if new_minute != minute_start:
                 finalize_minute(minute_start, minute_normal, minute_rpi, minute_all, minute_rpi_qty)
-                next_m = minute_start + 60_000
                 emit_until(new_minute)
                 # Fill any completed no-trade minutes after the last decision close.
+                next_m = (last_finalized + 60_000) if last_finalized is not None else minute_start + 60_000
                 while next_m < new_minute:
                     finalize_minute(next_m, {}, {}, {}, 0.0)
                     next_m += 60_000
