@@ -1,0 +1,58 @@
+name: EXP-0020 conventional technical indicator families
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0020_technical_indicator_families.py"
+      - ".github/workflows/exp0020-technical-indicator-family-screen.yml"
+      - "research/strategy-lab/EXP-0020-technical-indicator-family-research-plan.md"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0020-technical-indicator-family-screen
+  cancel-in-progress: false
+
+jobs:
+  indicator-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "duckdb>=1.2.0"
+      - name: Download EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49514424544
+          path: input
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49514424544
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download validated one-second source for raw timeframe bars
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate syntax and builder import
+        run: |
+          python -m py_compile scripts/analyze_exp0020_technical_indicator_families.py scripts/build_exp0014_full_market_time_panel.py
+          python -c "from scripts.build_exp0014_full_market_time_panel import make_bars; print('builder import OK')"
+      - name: Build causal 1m/5m/15m/1h/4h indicator panel and screen
+        run: python scripts/analyze_exp0020_technical_indicator_families.py
+      - name: Upload EXP-0020 indicator research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0020-technical-indicator-families-${{ github.run_id }}
+          path: research-output/exp0020-technical-indicator-families/
+          if-no-files-found: error
+          retention-days: 30
