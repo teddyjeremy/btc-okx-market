@@ -158,3 +158,7 @@ The corrected replay and expanded-book context are complete. EXP-0008 completed 
 ## Integrated market-mechanism synthesis
 
 The integrated evidence from price formation, flow persistence, multi-timeframe replay, liquidity, OI and positioning is consolidated in [EXP-0009 — Integrated BTC Perpetual Market Mechanism Synthesis](EXP-0009-integrated-market-mechanism-synthesis.md). It defines continuation/liquidity-vacuum, absorption/reversal and sweep/reclaim mechanisms and specifies the next frozen-entry ablation. This is a research synthesis, not a promoted strategy.
+
+### EXP-0009A frozen-entry context diagnostic
+
+The frozen Candidate A context diagnostic is documented in [EXP-0009A](EXP-0009A-frozen-candidateA-context-diagnostic.md). The reproducible script is `scripts/analyze_exp0009_frozen_context.py`, run by [workflow run 49498422010](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49498422010). The result did not promote any additional entry filter; the samples remain small and October 21–31 is previously inspected.
