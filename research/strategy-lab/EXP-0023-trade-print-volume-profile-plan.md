@@ -97,3 +97,20 @@ Volume-profile features remain descriptive until they show stable incremental in
 4. Join profile features causally to the completed 5m panel.
 5. Produce descriptive profile distributions and predeclared level-event studies.
 6. If a small number of effects survive, run frozen non-overlapping replay and full-depth execution audit.
+
+
+## Schema probe result (run 49537998264)
+
+The archive schema is now verified. The ZIP contains one plain CSV member, `BTC-USDT-SWAP-trades-2026-10.csv`, with 4,286,002,135 uncompressed bytes (about 4.29 GB). Its exact columns are:
+
+- `instrument_name`
+- `trade_id`
+- `side`
+- `price`
+- `size`
+- `created_time`
+- `source`
+
+The first sampled row is a BTC-USDT-SWAP sell at price 84,097.0, size 2.0 native units, timestamp 1790784000099 and source 0. The timestamp is Unix milliseconds. The first record is 2026-09-30 16:00:00.099 UTC, eight hours before the October in-window start; this is consistent with the previously identified pre-window records used for context. The second row is 140 ms later. The source values are strings in CSV and must be parsed explicitly.
+
+The profile builder must use CSV streaming from the ZIP member; it is not a JSONL or gzip member. Preserve `trade_id` for duplicate diagnostics, preserve `side` as aggressor side, and keep `source` separate. `size` remains native exchange quantity units.
