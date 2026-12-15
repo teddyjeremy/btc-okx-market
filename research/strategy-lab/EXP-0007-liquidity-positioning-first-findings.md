@@ -49,9 +49,9 @@ The most directly interpretable first comparison is Candidate A with no extra 1-
 
 This is a candidate worth investigating further, not a validated edge. Samples are small, entry events can overlap in time, the later segment is not pristine, and the replay does not yet establish realistic queue position, partial fills, latency or stop-market slippage.
 
-### 1-minute path filter
+### Completed 5-minute return/flow filters (previously mislabeled as 1-minute filters)
 
-The m1_path_agrees filter produced these small-sample results:
+The previous m1_path_agrees label actually meant that the completed 5-minute bar's return (reconstructed from its five 1-minute candles) agreed with the candidate direction. Likewise, m1_flow_agrees meant aggregate flow across that completed 5-minute bar. These are available at the 5-minute decision point, but they are not tests of the final 1-minute trigger. The results below therefore describe completed-5-minute confirmation, not independent 1-minute timing:
 
 | Segment | Hold | Trades | Win rate | Mean net bps | Median net bps | Profit factor |
 |---|---:|---:|---:|---:|---:|---:|
@@ -60,7 +60,7 @@ The m1_path_agrees filter produced these small-sample results:
 | Development | 60m | 20 | 65.0% | +14.07 | +10.28 | 3.43 |
 | Later, previously inspected | 60m | 20 | 65.0% | +18.43 | +12.91 | 3.17 |
 
-The filter is a research lead because it is directionally positive in both segments in this limited sample. It is not yet evidence that the filter generalises: trade counts are only 20–25 per cell, filters overlap with the unfiltered set, and the later segment has already been examined. It must be retested on a new chronological period before promotion.
+Completed-5-minute return agreement is a research lead because it is directionally positive in both segments in this limited sample. It is not yet evidence that the filter generalises: trade counts are only 20–25 per cell, filters overlap with the unfiltered set, and the later segment has already been examined. It must be retested on a new chronological period before promotion. A corrected replay is now being run with separate final-1-minute return, final-1-minute flow, and 1-minute path-consistency filters.
 
 ## 4. What the added market context says so far
 
@@ -125,4 +125,4 @@ The next analysis should build event windows around large aggressive-flow bursts
 
 ## Current decision
 
-**Do not promote Candidate A or any other candidate to a live strategy yet.** Candidate A with 1-minute path agreement is the clearest small-sample lead in this export, while broad grid results show instability. The next useful work is to verify replay mechanics and run event-based liquidity/OI/positioning tests on de-duplicated signal events, then validate on fresh data.
+**Do not promote Candidate A or any other candidate to a live strategy yet.** Candidate A with completed-5-minute return agreement is the clearest small-sample lead in this export, while broad grid results show instability. It is not yet a 1-minute trigger result. The next useful work is to verify replay mechanics and run event-based liquidity/OI/positioning tests on de-duplicated signal events, then validate on fresh data.
