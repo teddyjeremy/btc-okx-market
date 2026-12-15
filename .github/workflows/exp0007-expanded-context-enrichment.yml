@@ -10,7 +10,7 @@ on:
       q3_enriched_run_id:
         description: "Completed expanded 1–50-level Q3 liquidity rebuild run"
         required: true
-        default: "49492606057"
+        default: "49487211487"
       candidate_replay_run_id:
         description: "Completed corrected candidate replay run"
         required: true
@@ -36,10 +36,10 @@ jobs:
       - name: Download expanded 1–50-level Q3 liquidity artifact
         uses: actions/download-artifact@v4
         with:
-          name: btc-q3-liquidity-enriched-${{ inputs.q3_enriched_run_id || '49492606057' }}
+          name: btc-q3-liquidity-enriched-${{ inputs.q3_enriched_run_id || '49487211487' }}
           path: research-output
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.q3_enriched_run_id || '49492606057' }}
+          run-id: ${{ inputs.q3_enriched_run_id || '49487211487' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Download corrected candidate replay artifact
         uses: actions/download-artifact@v4
