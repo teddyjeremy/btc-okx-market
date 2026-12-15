@@ -19,6 +19,8 @@ For each horizon, the analysis classified the market into four states:
 
 Price returns were calculated from closed 1-minute mark-price candles. The candle's availability time was set to its close, then the return was joined using a conservative 1-hour lag to align with the OI observation's 1-hour availability lag. OI changes use contract counts, not USD notional, so price changes do not mechanically inflate the OI measure.
 
+The normalized hourly source did not provide a usable coin-denominated OI change series in this run, so the quadrant study uses contract-count changes only. USD-notional OI was deliberately not used for the primary quadrant because its value changes mechanically with price.
+
 The analysis also calculated 1-hour, 4-hour, 12-hour and 24-hour changes in:
 - all-account long/short account ratio;
 - top-trader long/short account ratio;
