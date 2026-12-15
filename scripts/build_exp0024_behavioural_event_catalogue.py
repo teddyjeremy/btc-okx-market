@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-IN = Path("input/btc_5m_panel_with_volume_profiles.parquet")
+IN = Path("input/btc_5m_full_market_time_panel.parquet")
 OUT = Path("research-output/exp0024-event-catalogue")
 HORIZONS = (5, 15, 30, 60, 180)
 SPLIT_MS = int(pd.Timestamp("2026-10-21T00:00:00Z").value // 1_000_000)
@@ -185,6 +185,44 @@ def main():
             add_event(rows,x,int(i),f"{book_side}_liquidity_replenishment",direction_replenish,
                       f"{book_side}_top10_depth_change",x.close.iloc[i],abs(change.iloc[i]),
                       {"depth_change_pct":change.iloc[i],"historical_q90":q90.iloc[i]})
+
+    # F. Price/OI quadrants and aggregate positioning divergence.
+    # These are observed states, not claims about trader identity or intent.
+    price_col = "5m_ret_12_bars_bps"
+    oi_col = "oi_1h_oi_contracts_pct_change_1"
+    if price_col in x.columns and oi_col in x.columns:
+        pr = pd.to_numeric(x[price_col], errors="coerce")
+        oi = pd.to_numeric(x[oi_col], errors="coerce")
+        states = [
+            ("price_down_oi_up", (pr < 0) & (oi > 0)),
+            ("price_up_oi_up", (pr > 0) & (oi > 0)),
+            ("price_down_oi_down", (pr < 0) & (oi < 0)),
+            ("price_up_oi_down", (pr > 0) & (oi < 0)),
+        ]
+        for state_name, state_mask in states:
+            for i in np.flatnonzero(state_mask.fillna(False).to_numpy()):
+                for direction in ("long", "short"):
+                    add_event(rows,x,int(i),"price_oi_state_"+state_name,direction,
+                              "completed_1h_price_and_oi_state",x.close.iloc[i],abs(float(oi.iloc[i])),
+                              {"price_return_1h_bps":float(pr.iloc[i]),"oi_contracts_pct_change_1h":float(oi.iloc[i])})
+
+    all_ratio = "ls_accounts_1h_long_short_account_ratio"
+    top_ratio = "top_positions_1h_top_trader_long_short_position_ratio"
+    if all_ratio in x.columns and top_ratio in x.columns:
+        ar = pd.to_numeric(x[all_ratio], errors="coerce")
+        tr = pd.to_numeric(x[top_ratio], errors="coerce")
+        divergence_defs = [
+            ("crowd_long_top_position_short", (ar > 1) & (tr < 1)),
+            ("crowd_short_top_position_long", (ar < 1) & (tr > 1)),
+        ]
+        for state_name, state_mask in divergence_defs:
+            for i in np.flatnonzero(state_mask.fillna(False).to_numpy()):
+                for direction in ("long", "short"):
+                    add_event(rows,x,int(i),"aggregate_positioning_"+state_name,direction,
+                              "all_account_vs_top_trader_position_ratio",x.close.iloc[i],
+                              abs(float(ar.iloc[i]-tr.iloc[i])),
+                              {"all_account_long_short_ratio":float(ar.iloc[i]),
+                               "top_trader_position_ratio":float(tr.iloc[i])})
 
     if not rows:
         raise ValueError("No event rows generated; check input schema and definitions")
