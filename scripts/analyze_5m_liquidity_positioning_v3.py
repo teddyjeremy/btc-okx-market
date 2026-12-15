@@ -1,5 +1,6 @@
 from __future__ import annotations
 # EXP-0007 v3: prior-second context, expanded-book source and duplicate-second exclusion.
+# Source artifact default: completed expanded Q3 rebuild run 49487211487.
 import json, os, zipfile, io
 from pathlib import Path
 import numpy as np
