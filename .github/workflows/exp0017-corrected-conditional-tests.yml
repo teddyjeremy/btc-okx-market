@@ -1,4 +1,5 @@
 name: EXP-0017 corrected conditional indicator tests
+# Corrected day-block bootstrap array dimensions and CI day-support checks.
 
 on:
   workflow_dispatch:
