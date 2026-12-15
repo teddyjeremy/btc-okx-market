@@ -1,6 +1,7 @@
 name: EXP-0011 taker-flow and book-footprint event pilot
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "scripts/analyze_exp0011_absorption_footprints.py"
