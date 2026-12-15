@@ -331,6 +331,43 @@ def main():
         panel,n=attach_asof(panel,funding,"funding",1,["rate"])
         coverage["funding"]={"source_rows":len(funding),"matched_panel_rows":n,"coverage":n/len(panel),
                              "semantics":schema.get("rate_semantics")}
+    # Explicit cross-cohort divergences and price/OI states are computed only
+    # after causal, lagged context feeds have been attached.
+    def first_existing(frame, candidates):
+        return next((c for c in candidates if c in frame.columns), None)
+    all_acct_h = first_existing(panel, ["ls_accounts_1h_long_short_account_ratio"])
+    top_acct_h = first_existing(panel, ["top_accounts_1h_top_trader_long_short_account_ratio"])
+    top_pos_h = first_existing(panel, ["top_positions_1h_top_trader_long_short_position_ratio"])
+    all_acct_d = first_existing(panel, ["ls_accounts_1d_long_short_account_ratio"])
+    top_acct_d = first_existing(panel, ["top_accounts_1d_top_trader_long_short_account_ratio"])
+    top_pos_d = first_existing(panel, ["top_positions_1d_top_trader_long_short_position_ratio"])
+    if all_acct_h and top_acct_h:
+        panel["positioning_top_vs_all_accounts_1h"] = panel[top_acct_h] - panel[all_acct_h]
+    if top_pos_h and top_acct_h:
+        panel["positioning_top_position_vs_top_account_1h"] = panel[top_pos_h] - panel[top_acct_h]
+    if all_acct_d and top_acct_d:
+        panel["positioning_top_vs_all_accounts_1d"] = panel[top_acct_d] - panel[all_acct_d]
+    if top_pos_d and top_acct_d:
+        panel["positioning_top_position_vs_top_account_1d"] = panel[top_pos_d] - panel[top_acct_d]
+    for oi_prefix in ("oi_1h", "oi_1d"):
+        for base in ("oi_contracts_pct_change_1", "oi_usd_pct_change_1"):
+            col=f"{oi_prefix}_{base}"
+            if col in panel:
+                panel[f"{col}_acceleration"] = panel[col].diff()
+    price_1h = "5m_ret_12_bars_bps"
+    oi_1h = "oi_1h_oi_contracts_pct_change_1"
+    if price_1h in panel and oi_1h in panel:
+        p_up=panel[price_1h] > 0
+        oi_up=panel[oi_1h] > 0
+        panel["price_oi_state_1h"] = np.select(
+            [p_up & oi_up, p_up & ~oi_up, ~p_up & oi_up, ~p_up & ~oi_up],
+            ["price_up_oi_up", "price_up_oi_down", "price_down_oi_up", "price_down_oi_down"],
+            default=None)
+    for prefix in ("taker_contract_1h", "taker_contract_1d"):
+        buy=f"{prefix}_buy_volume"; sell=f"{prefix}_sell_volume"
+        if buy in panel and sell in panel:
+            panel[f"{prefix}_buy_share"] = panel[buy] / (panel[buy]+panel[sell]).replace(0,np.nan)
+            panel[f"{prefix}_sell_share"] = panel[sell] / (panel[buy]+panel[sell]).replace(0,np.nan)
     # Keep the 5m market-time panel independent of any strategy candidate selection.
     panel=add_forward_outcomes(panel,bars["1m"])
     out=ROOT/"btc_5m_full_market_time_panel.parquet"
