@@ -370,7 +370,7 @@ def main():
                 left_on="close_ms",right_on=f"ti_{tf}_source_close_ms",
                 direction="backward",allow_exact_matches=True)
             panel[age_col]=(panel.close_ms-panel[f"ti_{tf}_source_close_ms"])/60000
-        features.extend([c for c in panel.columns if c.startswith(f"ti_{tf}_") and c not in features])
+        features.extend([c for c in panel.columns if c.startswith(f"ti_{tf}_") and not c.endswith("_source_close_ms") and not c.endswith("_bar_age_min") and c not in features])
     panel.to_parquet(OUT/"btc_5m_panel_with_technical_indicators.parquet",index=False,compression="zstd")
     res,cond=screen(panel,features)
     meta={
