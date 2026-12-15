@@ -73,7 +73,7 @@ At 4 and 12 hours the results were mixed. The 24-hour price-down / OI-up state w
 
 A notable detail emerged inside the 24-hour price-down / OI-up state.
 
-All 14 Candidate A baseline trades in this state had:
+All 14 Candidate A 60-minute baseline trades in this state had:
 - an all-account long/short account ratio above 1; and
 - a top-trader long/short position ratio below 1.
 
