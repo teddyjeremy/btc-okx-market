@@ -1,0 +1,52 @@
+name: EXP-0011 taker-flow and book-footprint event pilot
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0011_absorption_footprints.py"
+      - ".github/workflows/exp0011-absorption-footprints.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0011-absorption-footprints
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download frozen Candidate A event ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0009-frozen-context-49498422010
+          path: event-input
+          repository: ${{ github.repository }}
+          run-id: 49498422010
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install parser dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate script
+        run: python -m py_compile scripts/analyze_exp0011_absorption_footprints.py
+      - name: Extract trades and match 5000-level book changes
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          EVENTS=$(find event-input -name candidate_a_frozen_60m_trades.csv -print -quit)
+          test -n "$EVENTS"
+          python scripts/analyze_exp0011_absorption_footprints.py --events "$EVENTS" --dates "2026-10-07,2026-10-22" --output research-output/exp0011
+      - name: Upload event footprint diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0011-absorption-footprints-${{ github.run_id }}
+          path: research-output/exp0011/
+          if-no-files-found: warn
+          retention-days: 30
