@@ -245,7 +245,9 @@ def main():
 
     selected = trades[
         (trades["candidate"]=="CAND_A_downtrend_midvol_long_mom6_q1") &
-        (trades["entry_filter"].isin(["none","m1_flow_agrees","m1_path_agrees"])) &
+        (trades["entry_filter"].isin(["none","m1_5m_flow_agrees","m1_5m_return_agrees",
+            "m1_last_minute_flow_agrees","m1_last_minute_return_agrees",
+            "m1_path_consistency_ge_0_6","m1_path_consistency_ge_0_8"])) &
         (trades["exit_model"]=="time") &
         (pd.to_numeric(trades["max_hold_minutes"],errors="coerce").isin([30,60]))
     ].copy()
@@ -261,6 +263,9 @@ def main():
             "mean_net_bps_with_funding_estimate":float(pd.to_numeric(g["net_after_spread_cost_and_funding_estimate"],errors="coerce").mean()) if g["net_after_spread_cost_and_funding_estimate"].notna().any() else None})
     pd.DataFrame(summary_rows).to_csv(ROOT/"candidate_a_context_ablation.csv",index=False)
 
+    # Correlations use only the unfiltered Candidate A baseline so that the same
+    # signal is not repeated across overlapping entry filters.
+    correlation_selected = selected[selected["entry_filter"] == "none"].copy()
     metric_cols=[c for c in trades.columns if any(k in c for k in [
         "spread_bps","book_imbalance","bid_depth","ask_depth","microprice_basis","pressure_ratio",
         "oi_1h_","oi_1d_","ls_accounts","top_accounts","top_positions","funding_rate",
@@ -268,8 +273,8 @@ def main():
     ])]
     correlations=[]
     for metric in metric_cols:
-        x=pd.to_numeric(selected[metric],errors="coerce") if metric in selected.columns else pd.Series(dtype=float)
-        y=pd.to_numeric(selected["net_after_spread_plus_2bps"],errors="coerce")
+        x=pd.to_numeric(correlation_selected[metric],errors="coerce") if metric in correlation_selected.columns else pd.Series(dtype=float)
+        y=pd.to_numeric(correlation_selected["net_after_spread_plus_2bps"],errors="coerce")
         z=pd.DataFrame({"x":x,"y":y}).replace([np.inf,-np.inf],np.nan).dropna()
         if len(z)>=8 and z.x.nunique()>1:
             correlations.append({"metric":metric,"n":int(len(z)),"spearman":float(z.x.corr(z.y,method="spearman")),
