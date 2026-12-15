@@ -233,3 +233,6 @@ The next market-structure study is based on the original individual OKX trade pr
 
 
 EXP-0023's schema probe has now completed in [run 49537998264](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49537998264). It verified a single plain CSV member inside the monthly ZIP, 4.286 GB uncompressed, with columns `instrument_name, trade_id, side, price, size, created_time, source`. `created_time` is Unix milliseconds; `side` is the aggressor side; `source` is parsed separately; and `size` remains native quantity. The first sample begins at 2026-09-30 16:00 UTC, eight hours before the October window, providing pre-window context. The volume-profile implementation can now use a streaming CSV parser rather than assuming JSONL.
+
+
+The causal profile builder is now running in [workflow 49538836509](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49538836509). It streams the CSV member, builds rolling profiles from exact observed trade prices, keeps source 0/source 1/all-source profiles distinct, and joins only trades timestamped before each completed 5m close. Two early attempts caught implementation issues in session-state rollover and minute-gap handling; those fixes are included in the latest run. Earlier failed artifacts are not accepted as findings.
