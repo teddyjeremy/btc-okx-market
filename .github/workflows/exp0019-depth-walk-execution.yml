@@ -1,0 +1,81 @@
+name: EXP-0019 full-depth execution cost replay
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0019_depth_walk_execution.py"
+      - ".github/workflows/exp0019-depth-walk-execution.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0019-depth-walk-execution
+  cancel-in-progress: false
+
+jobs:
+  depth-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected EXP-0018 replay ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0018-candidate-short-replay-49526478989
+          path: replay-input
+          repository: ${{ github.repository }}
+          run-id: 49526478989
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install parser dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate script and prepare entry/exit events
+        run: |
+          python -m py_compile scripts/analyze_exp0019_depth_walk_execution.py
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          files=list(Path("replay-input").rglob("trade_ledger.csv"))
+          if not files: raise FileNotFoundError("EXP-0018 trade_ledger.csv missing")
+          t=pd.read_csv(files[0])
+          t=t[(t.config.isin(["candidate_mid_vol_4h_up","four_hour_up_only"])) &
+              (t.horizon_min==60) & t.stop_bps.isna()].copy()
+          t=t.sort_values(["config","split","entry_sec"]).reset_index(drop=True)
+          events=[]
+          eid=0
+          for i,r in t.iterrows():
+              trade_key=f"{r.config}|{r.split}|{int(r.entry_sec)}"
+              for leg,ts in (("entry",int(r.entry_sec)),("exit",int(r.exit_sec))):
+                  events.append({"event_id":eid,"entry_sec":ts,"trade_key":trade_key,
+                                 "leg":leg,"config":r.config,"split":r.split,
+                                 "decision_date":r.decision_date,"horizon_min":int(r.horizon_min),
+                                 "midpoint_entry_sec":int(r.entry_sec),"midpoint_exit_sec":int(r.exit_sec)})
+                  eid+=1
+          out=Path("research-output/exp0019"); out.mkdir(parents=True,exist_ok=True)
+          pd.DataFrame(events).to_csv(out/"event_map.csv",index=False)
+          print({"source_trades":len(t),"depth_events":len(events),
+                 "dates":sorted(pd.to_datetime(pd.Series([x["entry_sec"] for x in events]),unit="s",utc=True).dt.strftime("%Y-%m-%d").unique())})
+          PY
+      - name: Parse 5000-level book at each entry and exit
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          EVENTS="research-output/exp0019/event_map.csv"
+          DATES=$(python -c 'import pandas as pd; x=pd.read_csv("research-output/exp0019/event_map.csv"); print(",".join(sorted(pd.to_datetime(x.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d").unique())))')
+          IFS=',' read -ra DATE_LIST <<< "$DATES"
+          for DATE in "${DATE_LIST[@]}"; do
+            echo "Reconstructing full 5000-level book for $DATE"
+            python scripts/analyze_exp0019_depth_walk_execution.py --events "$EVENTS" --date "$DATE" --output research-output/exp0019
+          done
+      - name: Upload EXP-0019 full-depth execution results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0019-depth-walk-execution-${{ github.run_id }}
+          path: research-output/exp0019/
+          if-no-files-found: warn
+          retention-days: 30
