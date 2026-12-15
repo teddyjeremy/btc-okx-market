@@ -10,11 +10,11 @@ on:
       depth_run_id:
         description: "Successful reconstructed 5000-level pilot run"
         required: true
-        default: "49499532276"
+        default: "49500547402"
       date:
         description: "UTC date to validate"
         required: true
-        default: "2026-10-07"
+        default: "2026-10-22"
 
 permissions:
   contents: read
@@ -36,10 +36,10 @@ jobs:
       - name: Download reconstructed 5000-level event snapshots
         uses: actions/download-artifact@v4
         with:
-          name: exp0010-depth5000-pilot-${{ inputs.depth_run_id || '49499532276' }}
+          name: exp0010-depth5000-pilot-${{ inputs.depth_run_id || '49500547402' }}
           path: depth-input
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.depth_run_id || '49499532276' }}
+          run-id: ${{ inputs.depth_run_id || '49500547402' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install validation dependencies
         run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
@@ -51,7 +51,7 @@ jobs:
         run: |
           DEPTH=$(find depth-input -name 'depth5000_reconstructed_events_*.csv' -print -quit)
           test -n "$DEPTH"
-          python scripts/validate_exp0010_depth50_parity.py --depth5000 "$DEPTH" --date "${{ inputs.date || '2026-10-07' }}" --output research-output/exp0010-parity
+          python scripts/validate_exp0010_depth50_parity.py --depth5000 "$DEPTH" --date "${{ inputs.date || '2026-10-22' }}" --output research-output/exp0010-parity
       - name: Upload parity report
         if: always()
         uses: actions/upload-artifact@v4
