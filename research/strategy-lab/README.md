@@ -154,3 +154,7 @@ Important coverage limits:
 - 400/5,000-level archives are available but are not yet included in the first enriched replay; they require a separate deep-book sampling pass.
 
 The corrected replay and expanded-book context are complete. EXP-0008 completed in [run 49495411861](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49495411861). Its most promising state is a 24-hour price decline with rising OI contracts: Candidate A averaged +15.50/+11.99 bps at 30m and +27.16/+41.67 bps at 60m across development/later segments, but only 6–10 trades per cell. The 1-hour price/OI state reversed between segments. This remains a candidate for fresh-period validation, not a promoted filter. See [EXP-0008 findings](EXP-0008-price-oi-positioning-quadrants-49495411861.md). The next major study is the 400/5000-level book and event-based aggressive-flow footprints (absorption, replenishment, price impact and markouts).
+
+## Integrated market-mechanism synthesis
+
+The integrated evidence from price formation, flow persistence, multi-timeframe replay, liquidity, OI and positioning is consolidated in [EXP-0009 — Integrated BTC Perpetual Market Mechanism Synthesis](EXP-0009-integrated-market-mechanism-synthesis.md). It defines continuation/liquidity-vacuum, absorption/reversal and sweep/reclaim mechanisms and specifies the next frozen-entry ablation. This is a research synthesis, not a promoted strategy.
