@@ -1,0 +1,84 @@
+name: EXP-0022 full-depth execution audit of indicator-filter replay
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0019_depth_walk_execution.py"
+      - "scripts/summarize_exp0022_full_depth_execution.py"
+      - ".github/workflows/exp0022-full-depth-indicator-audit.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0022-full-depth-indicator-audit
+  cancel-in-progress: false
+
+jobs:
+  depth-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0021 non-overlapping replay
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0021-indicator-filter-replay-49536334613
+          path: replay-input
+          repository: ${{ github.repository }}
+          run-id: 49536334613
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install depth reconstruction dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Prepare frozen entry and exit events
+        run: |
+          mkdir -p research-output/exp0022
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          files=list(Path("replay-input").rglob("trade_ledger.csv"))
+          if not files: raise FileNotFoundError("EXP-0021 trade_ledger.csv missing")
+          t=pd.read_csv(files[0])
+          t=t[t.config.isin(["candidate_obv_high_and_atr_low","four_hour_up_only_comparator"]) &
+              t.horizon_min.isin([60,120])].copy()
+          t=t.sort_values(["config","horizon_min","split","entry_sec"]).reset_index(drop=True)
+          events=[]; eid=0
+          for _,r in t.iterrows():
+              key=f"{r.config}|{int(r.horizon_min)}|{r.split}|{int(r.entry_sec)}"
+              for leg,ts in (("entry",int(r.entry_sec)),("exit",int(r.exit_sec))):
+                  events.append({"event_id":eid,"entry_sec":ts,"trade_key":key,"leg":leg,
+                    "config":r.config,"split":r.split,"decision_date":r.decision_date,
+                    "horizon_min":int(r.horizon_min),"trade_entry_sec":int(r.entry_sec),
+                    "trade_exit_sec":int(r.exit_sec)})
+                  eid+=1
+          out=Path("research-output/exp0022")
+          pd.DataFrame(events).to_csv(out/"event_map.csv",index=False)
+          print({"selected_trades":len(t),"event_count":len(events),
+                 "dates":sorted(pd.to_datetime(pd.Series([e["entry_sec"] for e in events]),unit="s",utc=True).dt.strftime("%Y-%m-%d").unique())})
+          PY
+          python -m py_compile scripts/analyze_exp0019_depth_walk_execution.py scripts/summarize_exp0022_full_depth_execution.py
+      - name: Reconstruct 5000-level books at exact entry and exit seconds
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          EVENTS="research-output/exp0022/event_map.csv"
+          DATES=$(python -c 'import pandas as pd; x=pd.read_csv("research-output/exp0022/event_map.csv"); print(",".join(sorted(pd.to_datetime(x.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d").unique())))')
+          IFS=',' read -ra DATE_LIST <<< "$DATES"
+          for DATE in "${DATE_LIST[@]}"; do
+            echo "Reconstructing 5000-level book for $DATE"
+            python scripts/analyze_exp0019_depth_walk_execution.py --events "$EVENTS" --date "$DATE" --output research-output/exp0022/depth
+          done
+      - name: Calculate full-depth execution returns
+        run: python scripts/summarize_exp0022_full_depth_execution.py
+      - name: Upload EXP-0022 full-depth audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0022-full-depth-indicator-audit-${{ github.run_id }}
+          path: research-output/exp0022/
+          if-no-files-found: warn
+          retention-days: 30
