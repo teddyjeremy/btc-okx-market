@@ -168,7 +168,7 @@ def build_summaries(events,trades,book,mids,output_dir):
     # Match normal taker executions to the corresponding visible side of the book.
     normal=trades[trades.source==0].copy()
     normal["book_side"]=normal.taker_side.map({"buy":"ask","sell":"bid"})
-    match=book.merge(normal[["event_id","second_ms","price","taker_side","trade_qty","trade_count"]],
+    match=book.merge(normal[["event_id","second_ms","price","book_side","trade_qty","trade_count"]],
       left_on=["event_id","second_ms","price","book_side"],
       right_on=["event_id","second_ms","price","book_side"],how="left")
     match["trade_qty"]=match.trade_qty.fillna(0.0)
