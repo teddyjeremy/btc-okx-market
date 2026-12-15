@@ -24,7 +24,7 @@ def main():
     args=ap.parse_args()
     d5=pd.read_csv(args.depth5000)
     if d5.empty: raise ValueError("No reconstructed 5000-level snapshots")
-    targets=sorted([(int(r.target_ms),int(r.event_id),int(r.target_offset_seconds))
+    targets=sorted([(int(r.state_ms),int(r.event_id),int(r.target_offset_seconds),int(r.target_ms))
                     for r in d5.itertuples()])
     target_i=0
     last_line=None
