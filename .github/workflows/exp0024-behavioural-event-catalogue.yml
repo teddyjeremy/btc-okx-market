@@ -2,10 +2,6 @@ name: EXP-0024 independent behavioural event catalogue
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/build_exp0024_behavioural_event_catalogue.py"
-      - ".github/workflows/exp0024-behavioural-event-catalogue.yml"
 
 permissions:
   contents: read
