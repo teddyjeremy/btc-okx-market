@@ -1,4 +1,4 @@
-name: EXP-0010 targeted 5000-level depth event pilot
+name: EXP-0010 targeted 5000-level depth event study
 
 on:
   push:
@@ -11,10 +11,10 @@ on:
         description: "Successful EXP-0009 frozen-entry diagnostic run"
         required: true
         default: "49498422010"
-      date:
-        description: "UTC date to parse; first pilot is 2026-10-22"
+      dates:
+        description: "Comma-separated UTC event dates to parse"
         required: true
-        default: "2026-10-22"
+        default: "2026-10-07,2026-10-08,2026-10-09,2026-10-12,2026-10-13,2026-10-14,2026-10-15,2026-10-16,2026-10-18,2026-10-19,2026-10-20,2026-10-22,2026-10-23,2026-10-24,2026-10-25,2026-10-26,2026-10-27,2026-10-28,2026-10-29,2026-10-30,2026-10-31"
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   parse:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,18 +45,23 @@ jobs:
         run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
       - name: Validate parser
         run: python -m py_compile scripts/analyze_exp0010_depth5000_events.py
-      - name: Parse selected event windows from 5000-level archive
+      - name: Parse selected event windows from all 5000-level archives
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           EVENTS=$(find event-input -name candidate_a_frozen_60m_trades.csv -print -quit)
           test -n "$EVENTS"
-          python scripts/analyze_exp0010_depth5000_events.py --events "$EVENTS" --date "${{ inputs.date || '2026-10-22' }}" --output research-output/exp0010
+          DATES="${{ inputs.dates || '2026-10-07,2026-10-08,2026-10-09,2026-10-12,2026-10-13,2026-10-14,2026-10-15,2026-10-16,2026-10-18,2026-10-19,2026-10-20,2026-10-22,2026-10-23,2026-10-24,2026-10-25,2026-10-26,2026-10-27,2026-10-28,2026-10-29,2026-10-30,2026-10-31'}"
+          IFS=',' read -ra DATE_LIST <<< "$DATES"
+          for DATE in "${DATE_LIST[@]}"; do
+            echo "Processing $DATE"
+            python scripts/analyze_exp0010_depth5000_events.py --events "$EVENTS" --date "$DATE" --output research-output/exp0010
+          done
       - name: Upload targeted depth event results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp0010-depth5000-pilot-${{ github.run_id }}
+          name: exp0010-depth5000-events-${{ github.run_id }}
           path: research-output/exp0010/
           if-no-files-found: warn
           retention-days: 30
