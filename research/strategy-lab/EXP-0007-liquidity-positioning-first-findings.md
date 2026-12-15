@@ -6,6 +6,8 @@
 **Compact export:** https://github.com/teddyjeremy/btc-okx-market/actions/runs/49491353935  
 **Status:** Exploratory findings; no strategy promotion.
 
+> **Superseded first-pass note:** the initial 46,760-row ledger and its pooled results below came from the earlier candidate replay and same-second context join. They are retained as an audit trail, not as the current result. Use [the corrected replay findings](EXP-0006-corrected-1m-replay-49492631277.md) and [the corrected 1–50-level context findings](EXP-0007-corrected-context-49494053460.md) as the current evidence. The corrected context contains 85,545 rows, 1,272 signal events, prior-second book/flow features and no row inflation.
+
 ## 1. What was actually analysed
 
 The compact export contains 46,760 candidate trade-ledger rows across four candidate families and multiple entry/exit configurations; 1,272 signal-event rows; 1,269 distinct candidate/split/entry-time events; and 294 rows in the focused Candidate A ablation table.
