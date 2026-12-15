@@ -141,3 +141,23 @@ A new first stage has been added:
 The stage emits a reusable Parquet aggregate and a metadata audit with archive row counts, in-window/pre-window counts, timestamp bounds, and represented trade count. It uses two DuckDB threads and a 6GB memory limit to keep memory bounded. The next stage must consume this Parquet file and must not reread the raw CSV. Profile construction and event analysis are to remain separate so the intermediate can be reused.
 
 The first aggregation run is not yet considered validated until its artifact confirms the expected source counts, time coverage, and represented trade totals. No profile conclusions are accepted from the timed-out monolithic run.
+
+
+## EXP-0023A completed: raw archive aggregation validated
+
+Run [49593893269](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49593893269) completed successfully. The raw scan took approximately 33 seconds in the aggregation step and uploaded artifact `exp0023a-trade-aggregates-49593893269` (artifact ID `16905403423`, about 82 MB).
+
+The audit reported:
+- 72,065,031 archive rows.
+- 649,725 pre-window rows and 71,415,306 October rows; zero post-window rows.
+- First timestamp 2026-09-30 16:00:00.099 UTC; last timestamp 2026-10-31 15:59:59.878 UTC.
+- Zero other-instrument rows and zero invalid price/size rows.
+- 12,250,798 minute/exact-price/source aggregate rows representing exactly 72,065,031 trades.
+
+This validates that the compact aggregate preserves the entire archive row count, including pre-window context, while keeping source 0 and source 1 separate. The artifact is now the reusable input for profile work; the raw archive should not be reparsed for subsequent EXP-0023 analysis.
+
+## EXP-0023B: causal profiles from compact aggregates
+
+The profile stage is implemented in `scripts/build_exp0023_profiles_from_aggregates.py` and workflow [49595331571](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49595331571). It consumes the EXP-0023A artifact plus the EXP-0014 five-minute panel. It builds rolling 1h/4h/24h and UTC session/previous-day profiles, retaining normal source 0, RPI source 1 and combined sensitivity separately.
+
+The builder uses exact observed trade-price levels, a contiguous 70% value-area expansion from POC, and only completed minute aggregates strictly before each five-minute close. It emits a reusable causal profile panel and coverage metadata. It must be considered provisional until the workflow completes and row counts, represented trade totals, panel close coverage, and boundary timing are checked.
