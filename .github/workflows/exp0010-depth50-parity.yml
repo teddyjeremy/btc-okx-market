@@ -10,7 +10,7 @@ on:
       depth_run_id:
         description: "Successful reconstructed 5000-level pilot run"
         required: true
-        default: "49499234822"
+        default: "49499532276"
       date:
         description: "UTC date to validate"
         required: true
@@ -36,10 +36,10 @@ jobs:
       - name: Download reconstructed 5000-level event snapshots
         uses: actions/download-artifact@v4
         with:
-          name: exp0010-depth5000-pilot-${{ inputs.depth_run_id || '49499234822' }}
+          name: exp0010-depth5000-pilot-${{ inputs.depth_run_id || '49499532276' }}
           path: depth-input
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.depth_run_id || '49499234822' }}
+          run-id: ${{ inputs.depth_run_id || '49499532276' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install validation dependencies
         run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0"
