@@ -37,10 +37,10 @@ jobs:
       - name: Download causal EXP-0023B profiles
         uses: actions/download-artifact@v4
         with:
-          name: exp0023b-corrected
+          name: exp0023b-causal-volume-profiles-49595331571
           path: profile-artifact
           repository: ${{ github.repository }}
-          run-id: 49742033250
+          run-id: 49595331571
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Prepare inputs
         run: |
