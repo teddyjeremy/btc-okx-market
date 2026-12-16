@@ -24,6 +24,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Download verified EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Download de-duplicated EXP-0031 full bar-state catalogue
         uses: actions/download-artifact@v4
         with:
@@ -45,8 +53,10 @@ jobs:
       - name: Prepare and validate inputs
         run: |
           mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
           find state-artifact -name "bar_state_catalogue.parquet" -print -quit | xargs -I{} cp "{}" input/bar_state_catalogue.parquet
           find reference-artifact -name "reference_events.csv" -print -quit | xargs -I{} cp "{}" input/reference_events.csv
+          test -s input/btc_5m_full_market_time_panel.parquet
           test -s input/bar_state_catalogue.parquet
           test -s input/reference_events.csv
           python -m py_compile scripts/analyze_exp0033_integrated_reference_participant_sequence.py
