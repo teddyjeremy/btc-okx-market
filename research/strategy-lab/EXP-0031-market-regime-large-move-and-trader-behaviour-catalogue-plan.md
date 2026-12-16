@@ -63,7 +63,36 @@ For each event, assemble:
 
 For every feature/event publish row count, first/last timestamp, cadence, gap distribution, missingness and exact overlap with the outcome path. Join only on observed timestamps and known publication availability. Never zero-fill or interpolate.
 
-## 5. Opponent behaviour and mistake hypotheses
+## 5. Participant-role identification and behaviour attribution
+
+Build a participant-role catalogue. The task is to infer role-like behaviour from observable footprints, not to name private entities or assert identity.
+
+### Participant groups to investigate
+
+1. **Liquidity providers / market makers:** two-sided quote provision, spread management, inventory-sensitive quote changes, replenishment, quote withdrawal, adverse-selection avoidance and possible hedging. Test book behaviour alongside executed trades and subsequent price impact; visible depth alone is not proof of intent.
+2. **Directional large traders / whales:** unusually large executed flow, persistent one-sided activity, price impact, repeated participation and possible iceberg-like replenishment. Separate observed large prints from claims about a single beneficial owner.
+3. **Trend-following and systematic momentum participants:** response around EMA structures, MACD/momentum changes, swing breaks, volatility filters and sustained flow. Infer likely rule families from repeated conditional behaviour, not from indicator coincidence.
+4. **Breakout traders:** activity around prior highs/lows, range boundaries, session/day levels and volatility expansion; test genuine acceptance versus failed breakout and trapped-side unwind.
+5. **Mean-reversion / liquidity-taking participants:** activity around VWAP, Bollinger extremes, RSI/Stochastic extremes, profile edges and deviations from recent value; test whether fading is rewarded or run over by trend.
+6. **Retail/crowd positioning:** account long/short ratios, top-trader account ratios and funding extremes as aggregate proxies. These do not provide a clean retail identity or individual account positions.
+7. **Arbitrage / basis traders:** mark/index/perpetual basis, funding, spot-perpetual divergence and rapid convergence. Public BTC perpetual-only data may be insufficient to identify cross-venue or spot legs; label such interpretations low-confidence unless corroborated.
+8. **Forced liquidations / stop-driven flow:** distinguish actual liquidation records (none in the current dedicated historical feed) from proxies such as abrupt OI contraction, high aggressive volume, fast price displacement and book thinning. Do not label every fast move a liquidation cascade.
+9. **Hedgers / inventory managers:** possible non-directional or risk-transfer flow, including price/flow patterns inconsistent with simple directional speculation. Public data usually cannot identify hedger status; keep as alternative explanations.
+
+### Required attribution discipline
+
+For each participant-role hypothesis, record:
+- Observable evidence and exact timestamps.
+- Which data sources support it and their coverage.
+- Expected footprint if the hypothesis is true.
+- At least one competing explanation.
+- What observation would falsify or weaken it.
+- Confidence grade: high only for directly observed mechanics, medium for repeated multi-source role-like footprints, low for inferred motive or identity.
+- Whether the same footprint occurs in controls and other market regimes.
+
+Use language such as "consistent with liquidity provision" or "possible crowded breakout positioning", not "the market maker did X" or "institutions are hunting stops". Never claim an individual player was identified from aggregate public data.
+
+## 6. Opponent behaviour and mistake hypotheses
 
 For each event family test, separately and with controls:
 
@@ -79,7 +108,7 @@ For each event family test, separately and with controls:
 
 For each proposed explanation include at least one competing explanation and the evidence that could falsify it. Do not infer institutional intent from a single book change, ratio or price wick.
 
-## 6. Outcomes and execution-aware measures
+## 7. Outcomes and execution-aware measures
 
 At 1m, 5m, 15m, 30m, 60m and 180m, measure:
 
@@ -94,7 +123,7 @@ At 1m, 5m, 15m, 30m, 60m and 180m, measure:
 
 For candidate replay, use exact bid/ask side, explicit fee tiers, funding cashflows when a position crosses funding timestamps, latency/staleness, depth-walk/size stress and conservative stop/target ordering. A one-second sampled quote is not proof of queue position or fill. Keep the 180m maximum as a safety cap only, not the strategy thesis.
 
-## 7. Statistical discipline
+## 8. Statistical discipline
 
 - October is discovery only. October 21–31 was already inspected and is not a pristine holdout.
 - Freeze a small primary hypothesis family before inferential comparisons.
@@ -103,7 +132,7 @@ For candidate replay, use exact bid/ask side, explicit fee tiers, funding cashfl
 - Avoid selecting a setup on win rate alone. Require net expectancy, payoff ratio, profit factor, drawdown, adverse tails and stable results across distinct regimes.
 - No strategy promotion from discovery results. Reserve later untouched OKX dates for final validation.
 
-## 8. Strategy construction gate
+## 9. Strategy construction gate
 
 A candidate strategy must be a causal, understandable sequence:
 
@@ -118,7 +147,7 @@ A candidate strategy must be a causal, understandable sequence:
 
 Prefer a few exceptional setups over maximising signal count. A high win rate is not sufficient; the payoff distribution must be attractive after realistic costs. The goal of >3:1 reward/risk is a research objective, not a forced constraint or guaranteed outcome.
 
-## 9. Deliverables
+## 10. Deliverables
 
 - Full-month event catalogue and market-regime timeline.
 - Large-move and reversal event tables with precise coverage.
@@ -128,7 +157,7 @@ Prefer a few exceptional setups over maximising signal count. A high win rate is
 - Experiment register entry for every run, including failed runs.
 - Detailed learner-friendly report and reproducible artifacts.
 
-## 10. Explicit non-goals
+## 11. Explicit non-goals
 
 - No news or narrative-based explanations.
 - No assumption that all visible liquidity is real or executable.
