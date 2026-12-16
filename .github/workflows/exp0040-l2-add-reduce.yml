@@ -1,0 +1,41 @@
+name: EXP-0040 October L2 displayed quantity additions and reductions
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0040_l2_add_reduce.py"
+      - ".github/workflows/exp0040-l2-add-reduce.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0040-l2-add-reduce
+  cancel-in-progress: false
+
+jobs:
+  october-l2-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Validate script
+        run: python -m py_compile scripts/analyze_exp0040_l2_add_reduce.py
+      - name: Replay October 5000-level L2 archives
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_exp0040_l2_add_reduce.py --start 2026-10-01 --end 2026-10-31
+      - name: Upload October L2 study
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0040-october-l2-add-reduce-${{ github.run_id }}
+          path: research-output/exp0040/
+          if-no-files-found: warn
+          retention-days: 30
