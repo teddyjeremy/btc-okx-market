@@ -1,0 +1,52 @@
+name: EXP-0027A one-second liquidity contraction event study
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0027a_liquidity_contraction.py"
+      - ".github/workflows/exp0027a-liquidity-contraction.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0027a-liquidity-contraction
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one-second 50-level book and trade source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate source
+        run: |
+          mkdir -p input
+          find source-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/q3_joined.parquet
+          test -s input/q3_joined.parquet
+          python -m py_compile scripts/analyze_exp0027a_liquidity_contraction.py
+      - name: Detect depth contraction and measure forward response
+        run: python scripts/analyze_exp0027a_liquidity_contraction.py
+      - name: Upload EXP-0027A event study
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0027a-liquidity-contraction-${{ github.run_id }}
+          path: research-output/exp0027a-liquidity-contraction/
+          if-no-files-found: warn
+          retention-days: 30
