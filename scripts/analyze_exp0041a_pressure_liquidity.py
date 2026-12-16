@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 BOOK_DIR = Path("book-artifact")
-FLOW_FILE = Path("flow-artifact/q3_joined.parquet")
+FLOW_ROOT = Path("flow-artifact")
 OUT = Path("research-output/exp0041a")
 BAND = 10
 HORIZONS = (5, 15, 30, 60, 300)
@@ -41,9 +41,18 @@ def load_book():
     return d
 
 def load_flow():
-    if not FLOW_FILE.exists():
-        raise FileNotFoundError(f"Missing second-level flow panel {FLOW_FILE}")
-    x=pd.read_parquet(FLOW_FILE)
+    # Q3 artifact preserves the original research-output directory tree.
+    # Discover the joined panel rather than assuming it is at the ZIP root.
+    matches=sorted(FLOW_ROOT.rglob("q3_joined.parquet"))
+    if len(matches)!=1:
+        found=[str(p.relative_to(FLOW_ROOT)) for p in FLOW_ROOT.rglob("*.parquet")]
+        raise FileNotFoundError(
+            f"Expected exactly one q3_joined.parquet under {FLOW_ROOT}; "
+            f"found {len(matches)}. Parquet files present: {found[:40]}"
+        )
+    flow_file=matches[0]
+    print(f"Using second-level flow panel: {flow_file}",flush=True)
+    x=pd.read_parquet(flow_file)
     required={"sec","mid","spread_bps","signed_flow","total_flow","bid_depth_10","ask_depth_10"}
     if not required.issubset(x.columns):
         raise RuntimeError(f"Flow panel missing columns: {sorted(required-set(x.columns))}")
@@ -215,7 +224,7 @@ def main():
               "join_coverage_vs_book_pct":len(d)/len(book)*100,
               "first_utc":d.dt.min().isoformat(),"last_utc":d.dt.max().isoformat(),
               "active_dates":int(d.date.nunique()),"events":len(events),"matched_outcome_rows":len(od),
-              "event_counts":events.groupby(["event_type","split"]).size().to_dict() if len(events) else {},
+              "event_counts":[{"event_type":str(k[0]),"split":str(k[1]),"events":int(v)} for k,v in events.groupby(["event_type","split"]).size().items()] if len(events) else [],
               "method_limit":"10bps cumulative band-level changes only; no exact price-level trade matching or individual order identity",
               "control_method":"nearest standardized pre-event spread, trailing 5m return, trailing 5m volatility and bid/ask depth among low-pressure seconds in same UTC date and 30m bucket; all event seconds excluded",
               "bootstrap":"date-cluster bootstrap; 2000 replicates; BH correction across event family x split x horizon rows",
