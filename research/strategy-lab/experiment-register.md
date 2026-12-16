@@ -144,3 +144,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - Third execution: [run 49757113445](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49757113445), job 153282567224. Both source artifacts downloaded and input preparation plus bytecode compilation passed. Analysis failed in matched-control distance calculation: mixed pandas/Arrow numeric values produced an object array, so NumPy's square-root ufunc raised a TypeError. No results artifact was produced; this is a technical failure, not a market finding. Corrected matching to coerce all five matching features and event values to explicit float64 NumPy arrays before distance calculation; correction committed as `9cddedd6cdb75abe3dee646746625763a1953e89`. The push triggers a fresh run. Next run must be inspected; do not infer market outcomes.
+
+
+### EXP-0029A completed results — run 49758720605
+
+- Corrected run [49758720605](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49758720605) completed successfully; artifact [16980208118](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49758720605/artifacts/16980208118). Processed 44,160 one-minute book bars; final eight hours of October are absent, not zero activity.
+- 887 deduplicated events: long 305 development / 146 later; short 282 / 154. Matched-control sets exist for 277 / 134 long and 262 / 142 short events, with 2,445 control rows total. Later October 21–31 was previously inspected, not pristine holdout.
+- Mean paired event-minus-control net bps at 60m: long -5.97 development / +1.43 later; short -4.84 / -4.75. At 180m: long -4.68 / +0.07; short -5.32 / -7.41. At 30m: long -3.41 / -0.97; short -4.87 / -6.33. Values are midpoint diagnostics with endpoint spread-crossing estimate plus 2bps, not executable trade returns.
+- Independent daily-cluster bootstrap (10,000 resamples) found development long paired differences negative at 30/60/180m and development short negative at 15/30/60/180m; later-segment intervals crossed zero at all horizons. These descriptive intervals are not multiple-testing adjusted.
+- **Decision: no promotion; do not tune this exact event family on October.** High effort + weak price progress + non-decreasing opposing depth did not provide a stable directional advantage over matched controls. This does not prove the opposite side is tradable or identify institutional intent.
+- Key limitations: observational matching; overlapping horizons; no queue/latency/partial-fill/market-impact/funding/account-fee model; event close midpoint as reference; hourly/daily OI excluded from intraminute claims; October 21–31 is previously inspected. Full audit: [EXP-0029A results](EXP-0029A-quiet-position-building-matched-control-results-49758720605.md).
+- The preceding technical failures are retained above; only run 49758720605 produced valid analysis output. No failed run is counted as a market result.
