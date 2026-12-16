@@ -109,13 +109,17 @@ def main():
  event_cols=[c for c in event_cols if c in ev]
  ev[event_cols].to_csv(OUT/"integrated_reference_events.csv",index=False)
  event_times=set(ev.close_ms.astype(int))
- # Match to non-event controls only, same UTC date and half-hour, using pre-event features.
+ candidate_groups={(d,h):g for (d,h),g in x.groupby(["utc_date","half_hour"],sort=False)}
+ distance_by_ref={r:g[["close_ms","pre_distance_bps"]] for r,g in distances.groupby("reference",sort=False)}
+ # Match to non-event controls only, same UTC date, half-hour and exact reference.
  pairs=[];skipped=[]
  for e in ev.itertuples(index=False):
   event_ms=int(e.close_ms)
-  candidates=x[(x.utc_date==e.utc_date)&(x.half_hour==e.half_hour)&(~x.close_ms.isin(event_times))
-   &((x.close_ms-event_ms).abs()>=600000)].copy()
-  same_ref_dist=distances[distances.reference==e.reference][["close_ms","pre_distance_bps"]]
+  base=candidate_groups.get((e.utc_date,e.half_hour))
+  if base is None:
+   skipped.append({"close_ms":event_ms,"event_group":e.event_group,"reason":"no_same_date_half_hour_control_pool"});continue
+  candidates=base[(~base.close_ms.isin(event_times))&((base.close_ms-event_ms).abs()>=600000)].copy()
+  same_ref_dist=distance_by_ref.get(e.reference)
   candidates=candidates.merge(same_ref_dist,on="close_ms",how="inner")
   pre=pd.Series({c:getattr(e,c) for c in PRE},dtype=float)
   pre["pre_distance_bps"]=float(e.pre_distance_bps)
