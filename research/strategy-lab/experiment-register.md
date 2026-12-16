@@ -377,3 +377,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 - EXP-0033 first execution [49828788442](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49828788442) failed at input validation because the reduced EXP-0031 event/state export does not contain the full spread/depth matching feature set. This was an input-design issue, not a data finding.
 - Corrected workflow now joins the complete EXP-0014 panel (for all pre-event matching features and forward outcomes) with only the EXP-0031 regime-label columns, plus the EXP-0030A reference-event catalogue. It is running as [49829247511](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49829247511). No EXP-0033 results claimed until it finishes.
+
+## EXP-0033A — preliminary integrated reference/participant study (superseded for event timing)
+
+- Run [49829247511](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49829247511) succeeded; artifact 17014688839. 8,800 panel rows, 7,597 selected event timestamps, 2,139 matched event timestamps, 8,302 matched event/horizon rows; 5,423 event timestamps skipped for missing pre-features/control support.
+- Preliminary 1h VAL failed-up short events had negative estimated short returns in development at 15/30/60/180m and at 15/30m in later October. 1h VAL touch-long relative advantage in development did not reproduce later. No promotion.
+- Audit found event classification compared each candle's high/low with the profile level at that same candle close. Even though profile values were causal at close, they can move within the candle and can incorporate the candle under test. EXP-0033A is retained for audit only and superseded for profile/swing event conclusions. See `EXP-0033A-preliminary-integrated-reference-participant-results-superseded.md`.
+
+## EXP-0033B — frozen prior-bar reference rerun
+
+- Added `scripts/build_exp0033b_frozen_reference_events.py`; all sweep/touch/cross events use the level from the preceding completed 5m bar, known before the event candle starts. Current-close level drift is recorded separately.
+- EXP-0033 workflow updated to download the EXP-0023B causal profile feature artifact, build frozen reference events, then rerun the integrated matched analysis. This is the current active run path. The current matcher still does not match controls on distance to the same reference; this limitation is explicitly retained for the next robustness stage.
