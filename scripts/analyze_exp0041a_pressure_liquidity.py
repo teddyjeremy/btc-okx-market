@@ -19,7 +19,7 @@ FLOW_ROOT = Path("flow-artifact")
 OUT = Path("research-output/exp0041a")
 BAND = 10
 HORIZONS = (5, 15, 30, 60, 300)
-SPLIT_MS = int(pd.Timestamp("2026-10-21", tz="UTC").timestamp())
+SPLIT_SEC = int(pd.Timestamp("2026-10-21", tz="UTC").timestamp())
 BOOT = 2000
 SEED = 41041
 
@@ -128,7 +128,7 @@ def main():
             raw.append({"event_type":name,"direction":direction,"mechanism":mechanism,
                         "book_side":side,"change_type":kind,
                         "i":i,"sec":sec,"date":row.date,"bucket30":int(row.bucket30),
-                        "split":"development_oct01_20" if sec*1000<SPLIT_MS else "later_oct21_31_previously_inspected",
+                        "split":"development_oct01_20" if sec<SPLIT_SEC else "later_oct21_31_previously_inspected",
                         "flow":float(row.buy_flow if direction=="long" else row.sell_flow),
                         "book_change_native":float(row[f"{side}_{kind}_{BAND}bps"]),
                         "spread":float(row.spread_bps),
