@@ -1,4 +1,5 @@
 name: EXP-0040 October L2 displayed quantity additions and reductions
+# Re-run after gross month/day accounting was added to the analysis script.
 
 on:
   push:
