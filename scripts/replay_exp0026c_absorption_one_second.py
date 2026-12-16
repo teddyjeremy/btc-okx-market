@@ -55,7 +55,7 @@ def replay_one(events,sec,mid,spread,cfg):
         em=float(mid[ei]); es=float(spread[ei])
         if not np.isfinite(em) or not np.isfinite(es): skipped["no_entry"]+=1; continue
         entry_ask=em*(1+es/20000)
-        buffer_bps=float(r.setup_range_bps)*cfg["buffer_fraction"]
+        buffer_bps=max(1.0,float(r.setup_range_bps)*cfg["buffer_fraction"])
         stop=float(r.setup_5m_low)*(1-buffer_bps/10000)
         risk=(entry_ask-stop)/entry_ask*10000
         if not np.isfinite(risk) or risk<=0:
