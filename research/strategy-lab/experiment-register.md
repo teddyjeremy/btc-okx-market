@@ -317,3 +317,22 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Follow-up code fix committed in fa84b3450155c2db6fc74d15e58fb089bf7468cd: hourly OI/positioning labels now emit at most once per UTC hour/continuous segment; depth labels use neutral bid/ask depth replenishment/withdrawal proxy names; event exports now include flow, OI, positioning, depth, basis, funding and indicator diagnostics; outcome fields are explicitly named spread-crossed +2bps stress estimates, not net returns.
 - Corrected rerun was triggered by that commit and is pending audit. Do not use the original run-4 event counts as final after the de-duplication change.
 
+
+### EXP-0031A de-duplication rerun — completed
+
+- Run [49819308065](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49819308065) succeeded; artifact 17010082219. Corrected labels emit hourly OI/positioning context at most once per UTC hour/continuous segment, and event exports include flow, progress, OI, ratios, depth changes, basis and funding diagnostics.
+- Corrected counts: price-down/OI-up 120; price-up/OI-up 100; top-trader accounts vs all accounts divergence 35; top-trader positions vs top accounts divergence 414; all-account-long/top-position-short 425; opposite state 0; forced-flow candidate only 5. Failed upside breakout remains 17, failed downside 4, aggressive-flow/low-progress 76.
+- Forced-flow candidate now only five events; the earlier run-4 count of 57 was inflated by repeated held hourly OI values and is superseded. Do not use run-4 OI-dependent counts/outcomes.
+- Source metadata explicitly distinguishes 441 underlying hourly OI observations and 440 hourly account/top-trader observations from 5,151 non-null 5m panel rows. OI/positioning are not intraminute data.
+- Corrected interpretation: [EXP-0031A first-pass findings](EXP-0031A-first-pass-regime-participant-catalogue-findings.md).
+
+### EXP-0031B matched controls — completed; no promotion
+
+- Run [49820030795](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49820030795) succeeded; artifact 17011035649. Five de-duplicated event families tested with up to three same-date/same-half-hour controls, matched only on one-bar-lagged volatility, spread, depth, returns, ATR, range and EMA features.
+- 235 unique matched event episodes; 1,820 event/control outcome rows; 16 episodes lacked control support. Daily UTC bootstrap and 180m non-overlap sensitivity included.
+- Failed-upside-breakout short had a development relative advantage over controls (15 events/3 dates: +10.56bps at 30m, +7.59 at 60m, +9.14 at 180m), but only the 30m event mean was positive; later diagnostic had only 2 events on 1 date. Small, no promotion.
+- Price-down/OI-up showed no stable advantage over controls. Forced-flow remained only five cases. Top-trader account divergence had too few active dates.
+- Aggressive-flow/low-progress showed a later-segment long advantage vs controls (+15.91bps at 30m, +12.26 at 60m) but no development effect. Seller aggression + little progress + no bid-depth replenishment proxy had only 7 later events/4 dates; CI was wide. This is a path-inspection hypothesis, not proof of absorption or institutional buying.
+- Full report: [EXP-0031B matched-control participant-footprint results](EXP-0031B-matched-control-participant-footprint-results.md).
+- Decision: no strategy promotion. Next tests: full-panel continuous/quantile interaction study of aggressor side × price progress × opposing depth response, and manual/exact-quote path replay of failed-upside-breakout short episodes.
+
