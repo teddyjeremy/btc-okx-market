@@ -99,17 +99,17 @@ def main():
     d["sell_pressure"]=d.sell_flow.gt(d.sell_flow_q90)&d.exact_prev
     # Book add/reduce totals are within cumulative 10bps of pre-update midpoint.
     specs=[
-      ("buy_pressure_ask_reduce","buy_pressure","ask_reduce","long","consumption_proxy"),
-      ("buy_pressure_ask_add","buy_pressure","ask_add","long","replenishment_proxy"),
-      ("sell_pressure_bid_reduce","sell_pressure","bid_reduce","short","consumption_proxy"),
-      ("sell_pressure_bid_add","sell_pressure","bid_add","short","replenishment_proxy"),
+      ("buy_pressure_ask_reduce","buy_pressure","ask","reduce","long","consumption_proxy"),
+      ("buy_pressure_ask_add","buy_pressure","ask","add","long","replenishment_proxy"),
+      ("sell_pressure_bid_reduce","sell_pressure","bid","reduce","short","consumption_proxy"),
+      ("sell_pressure_bid_add","sell_pressure","bid","add","short","replenishment_proxy"),
     ]
-    for _,p,kind,_,_ in specs:
-        d[f"{p}_{kind}"]=d[p]&d[f"{'ask' if p=='buy_pressure' else 'bid'}_{kind}_{BAND}bps"].gt(0)
+    for name,p,side,kind,direction,mechanism in specs:
+        d[name]=d[p]&d[f"{side}_{kind}_{BAND}bps"].gt(0)
     # Require minimum separation to avoid overlapping event clusters.
     raw=[]
-    for name,p,kind,direction,mechanism in specs:
-        flag=d[f"{p}_{kind}"].to_numpy(bool)
+    for name,p,side,kind,direction,mechanism in specs:
+        flag=d[name].to_numpy(bool)
         ix=np.flatnonzero(flag); last=-10**18
         for i in ix:
             sec=int(d.sec.iloc[i])
@@ -117,10 +117,11 @@ def main():
             row=d.iloc[i]
             if not np.isfinite(row.mid) or row.mid<=0: continue
             raw.append({"event_type":name,"direction":direction,"mechanism":mechanism,
+                        "book_side":side,"change_type":kind,
                         "i":i,"sec":sec,"date":row.date,"bucket30":int(row.bucket30),
                         "split":"development_oct01_20" if sec*1000<SPLIT_MS else "later_oct21_31_previously_inspected",
                         "flow":float(row.buy_flow if direction=="long" else row.sell_flow),
-                        "book_change_native":float(row[f"{'ask' if direction=='long' else 'bid'}_{kind}_{BAND}bps"]),
+                        "book_change_native":float(row[f"{side}_{kind}_{BAND}bps"]),
                         "spread":float(row.spread_bps),
                         "depth":float(row.ask_depth_10 if direction=="long" else row.bid_depth_10),
                         "mid":float(row.mid)})
