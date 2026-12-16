@@ -37,7 +37,7 @@ def main():
   for i in np.flatnonzero(d[flag].fillna(False).to_numpy()):
    t=int(d.minute_sec.iloc[i])
    if t-last<300: continue
-   r=d.iloc[i]; ev.append(dict(event_id=f"{di}_{t}",i=int(i),minute_sec=t,direction=di,effort=float(r[eff]),impact=float(r[imp]),split="dev_oct01_20" if r.dt<pd.Timestamp("2026-10-21",tz="UTC") else "later_previously_inspected_oct21_31")); last=t
+   r=d.iloc[i]; ev.append(dict(event_id=f"{di}_{t}",i=int(i),minute_sec=t,direction=di,effort=float(r[eff]),impact=float(r[imp]),split="dev_oct01_20" if r["dt"]<pd.Timestamp("2026-10-21",tz="UTC") else "later_previously_inspected_oct21_31")); last=t
  ev=pd.DataFrame(ev); blocked=set()
  for t in ev.minute_sec.astype(int) if len(ev) else []: blocked.update(range(t-240,t+241,60))
  d["event_free"]=~d.minute_sec.isin(blocked)
