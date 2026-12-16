@@ -184,3 +184,16 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Job `synthetic-preflight` completed with conclusion `success`. Checkout, Python 3.12 setup, bytecode compilation and the synthetic boundary/direction/gap test step all completed successfully.
 - This closes only the first synthetic preflight gate. The current test file contains event-label primitives; it does not yet validate indicator formulas, causal pivots/profile cutoffs, event-time no-lookahead, deduplication, matched-control selection or footprint aggregation.
 - No market-data analysis or full October run was launched. Next implementation gate remains a tested causal reference/event builder followed by matching tests, schema/coverage audit and a small representative data sample.
+
+
+### EXP-0030A reference-event catalogue — first full run and audit
+
+- Builder: `scripts/build_exp0030a_reference_events.py`; synthetic tests: `scripts/test_exp0030a_causal_builder.py`; workflow: `.github/workflows/exp0030a-reference-event-builder.yml`.
+- Full run [49767043286](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49767043286) completed successfully; artifact ID 16981579957. Synthetic tests passed 5/5. Both frozen EXP-0014 panel and EXP-0023B profile artifact downloads succeeded.
+- Input audit: 8,800 5m bars, 30 gaps, zero duplicate timestamps; 8,800 profile rows/392 columns joined; first/last 2026-10-01 00:05 UTC to 2026-10-31 16:00 UTC.
+- Catalogue: 58,629 event/reference rows at 8,418 distinct timestamps. Touches 25,182; failed-up 8,556; failed-down 8,204; cross-up 4,947; cross-down 4,902; RSI/Stochastic up/down crosses 2,922/2,925; MACD crosses 991.
+- Preliminary unadjusted 60m outcomes after spread-crossing estimate plus 2bps stress are weak across broad event families: median -2.27 to -3.67bps and positive-outcome rates ~42–43%. These are overlapping event labels, not independent trades or matched effects. No promotion.
+- Audit found pivot highs/lows were emitted only on the confirmation bar, not carried forward. The first run's pivot counts are invalid. Corrected implementation now forward-carries confirmed pivots within each contiguous segment and has a synthetic persistence test. A corrected rerun is pending.
+- Technical failures recorded: initial builder runs failed from test-file syntax (accidental duplicated assertions) and incorrect synthetic expectations for zero-based segment labels and UTC close-time day assignment. Fixed; the latest full run passed the tests. The final builder workflow also requires actions:read for cross-run artifact downloads.
+- Next: complete corrected pivot rerun, then matched-control comparison and source-0/source-1 footprint analysis. No October tuning or signal promotion before those checks.
+- Full preliminary report: `research/strategy-lab/EXP-0030A-preliminary-reference-event-catalogue-results-49767043286.md`.
