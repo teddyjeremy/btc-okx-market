@@ -476,3 +476,15 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - At 1bp fee/side +1bp extra round-trip slippage, means are -3.780/-3.538/-3.825bps for target/trail/flow; PF 0.541/0.525/0.528. No profitability. Oct21–31 is previously inspected, not pristine holdout.
 - Artifact summary CSV initially omitted fee/slippage labels; all reported cost results were recomputed from the trade-level ledger. Script patched at commit eb6e31605f1d19aaf67f2c51066f90131314442c to label cost dimensions in future summaries.
 - **Decision: reject all three exits for promotion and retire the EXP-0035 failed-reclaim entry family from further exit tuning.** Report: `EXP-0039B-paired-flow-exits-results.md`. Next work returns to a small preregistered entry hypothesis set and genuinely unseen validation data.
+
+
+## EXP-0040 — gross displayed L2 additions and reductions (October only)
+
+- Plan: `EXP-0040-gross-l2-add-reduce-plan.md`; implementation: `scripts/analyze_exp0040_l2_add_reduce.py`; workflow: `.github/workflows/exp0040-l2-add-reduce.yml`.
+- Research question: measure whether displayed bid/ask quantity is being added or reduced, where relative to mid those changes occur, and how price responds afterwards.
+- Method: replay October 1–31 5,000-level L2 snapshots and absolute-quantity incremental updates. For every touched price level, calculate positive quantity delta (displayed quantity added) and negative quantity delta (displayed quantity reduced), independently by side and within 1/2/5/10/25/50 bps of pre-update mid. Aggregate gross additions/reductions into exchange-time seconds.
+- Primary event families: 10-bps bid additions, bid reductions, ask additions and ask reductions exceeding a past-only rolling 1h q99; 60-second event de-duplication. Measure next-exact-second book-mid response over 5/15/30/60/300 seconds and subtract observed spread-crossing estimate plus a further 2bps stress.
+- Units remain native contract quantity. Quantity added/reduced is not individual order count. Reductions are not automatically cancellations; they can include executions, cancellations, amendments or other state changes. No order IDs, owner, queue priority, hidden reserve or intent is observable.
+- Prior evidence not to repeat: EXP-0027A already tested extreme one-second top-10 depth contractions and found no directional edge after spread plus 2bps stress; its event contractions were often near-total reductions from tiny residual depth and potentially included price-level migration/feed-state effects.
+- Status: workflow [49863486945](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49863486945) was created by the EXP-0040 workflow commit and is queued at the time of this register update. **No EXP-0040 market result or edge is claimed until the run and artifact are audited.**
+- Decision pending. No strategy promotion authorised. October 21–31 was previously inspected and is not a pristine holdout. November is excluded from this experiment.
