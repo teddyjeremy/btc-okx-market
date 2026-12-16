@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""EXP-0030B: matched non-event controls and source-separated pre-event trade footprints."""
+from pathlib import Path
+import json
+import numpy as np
+import pandas as pd
+
+PANEL = Path("input/btc_5m_full_market_time_panel.parquet")
+EVENTS = Path("input/reference_events.csv")
+TRADES = Path("input/minute_price_source_aggregates.parquet")
+OUT = Path("research-output/exp0030b-matched-source")
+FEATURES = ["5m_realized_vol_12_bars_bps", "spread_bps", "bid_depth_10_avg",
+            "ask_depth_10_avg", "5m_ret_1_bps", "5m_ret_6_bars_bps",
+            "5m_range_position_12"]
+HORIZONS = [5, 15, 30, 60, 180]
+N_CONTROLS = 3
+SEED = 30030
+
+def family(ref):
+    s=str(ref)
+    if s.startswith("vp_"): return "volume_profile"
+    if "pivot" in s: return "swing_pivot"
+    if s.startswith("ema"): return "moving_average"
+    if s.startswith("bb_"): return "bollinger"
+    if s == "session_vwap": return "vwap"
+    if s.startswith("prev_day"): return "previous_day"
+    if s.startswith(("rsi", "stoch", "macd")): return "oscillator_or_macd"
+    return "other"
+
+def add_clock(d):
+    d=d.copy()
+    dt=pd.to_datetime(d.close_ms,unit="ms",utc=True)
+    d["utc_date"]=dt.dt.strftime("%Y-%m-%d")
+    d["bucket_30m"]=(dt.dt.hour*60+dt.dt.minute)//30
+    return d
+
+def robust_scale(a):
+    med=np.nanmedian(a,axis=0)
+    mad=np.nanmedian(np.abs(a-med),axis=0)*1.4826
+    mad=np.where(np.isfinite(mad)&(mad>1e-9),mad,1.0)
+    return med,mad
+
+def day_bootstrap(g, value, reps=10000, seed=30030):
+    x=g.dropna(subset=[value]).copy()
+    days=x.utc_date.unique()
+    if len(days)<2: return {"days":int(len(days)),"ci_low":None,"ci_high":None}
+    rng=np.random.default_rng(seed)
+    vals=[]
+    groups={d:x.loc[x.utc_date.eq(d),value].to_numpy(float) for d in days}
+    for _ in range(reps):
+        chosen=rng.choice(days,size=len(days),replace=True)
+        z=np.concatenate([groups[d] for d in chosen])
+        if len(z): vals.append(float(np.mean(z)))
+    return {"days":int(len(days)),"ci_low":float(np.quantile(vals,.025)),
+            "ci_high":float(np.quantile(vals,.975))}
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    panel=pd.read_parquet(PANEL).sort_values("close_ms").reset_index(drop=True)
+    events=pd.read_csv(EVENTS,low_memory=False)
+    trades=pd.read_parquet(TRADES)
+    required={"close_ms","close","high","low","spread_bps","bid_depth_10_avg","ask_depth_10_avg"}
+    missing=required-set(panel.columns)
+    if missing: raise ValueError(f"Panel missing required fields: {sorted(missing)}")
+    if events.close_ms.duplicated().all(): pass
+    panel["close_ms"]=pd.to_numeric(panel.close_ms,errors="raise").astype("int64")
+    events["close_ms"]=pd.to_numeric(events.close_ms,errors="raise").astype("int64")
+    panel=add_clock(panel)
+    events=add_clock(events)
+    # Match strictly pre-event market state: the previous completed 5m row only.
+    p=panel.copy()
+    p["prev_close_ms"]=p.close_ms.shift(1)
+    for c in FEATURES:
+        if c in p: p["pre_"+c]=p[c].shift(1)
+    p["pre_return_5m_bps"]=np.log(p.close.astype(float)/p.close.shift(1).astype(float))*10000
+    p["pre_range_5m_bps"]=(p.high.astype(float)-p.low.astype(float))/p.close.astype(float)*10000
+    feature_cols=["pre_"+c for c in FEATURES if c in p]
+    feature_cols += ["pre_return_5m_bps","pre_range_5m_bps"]
+    # A candidate control bar cannot be an event bar or within five bars of any event.
+    event_times=np.sort(events.close_ms.unique())
+    t=p.close_ms.to_numpy()
+    pos=np.searchsorted(event_times,t)
+    near=np.zeros(len(p),dtype=bool)
+    for delta in (-5,-4,-3,-2,-1,0,1,2,3,4,5):
+        ix=pos+delta
+        valid=(ix>=0)&(ix<len(event_times))
+        near[valid] |= np.abs(event_times[ix[valid]]-t[valid])<=5*300000
+    p["contaminated"]=near
+    # Event candidates and controls must have identical UTC date and 30m bucket.
+    event_rows=events.drop_duplicates(["close_ms","reference","event","direction"]).copy()
+    event_rows["family"]=event_rows.reference.map(family)
+    merged=event_rows.merge(p[["close_ms","utc_date","bucket_30m"]+feature_cols],
+                            on=["close_ms","utc_date","bucket_30m"],how="left",validate="many_to_one")
+    controls=p.loc[~p.contaminated & p[feature_cols].notna().all(axis=1)].copy()
+    rng=np.random.default_rng(SEED)
+    matches=[]
+    # Match within same UTC date and 30-minute bucket, without using event-bar flow/outcomes.
+    for _,e in merged.iterrows():
+        pool=controls[(controls.utc_date==e.utc_date)&(controls.bucket_30m==e.bucket_30m)]
+        if pool.empty: continue
+        # Exclude controls close to the event itself.
+        pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
+        if pool.empty: continue
+        cols=feature_cols
+        evv=e[cols].to_numpy(dtype=float)
+        arr=pool[cols].to_numpy(dtype=float)
+        med,mad=robust_scale(np.vstack([arr,evv]))
+        dist=np.sqrt(np.nanmean(((arr-evv)/mad)**2,axis=1))
+        order=np.argsort(dist)[:N_CONTROLS]
+        for rank,j in enumerate(order,1):
+            c=pool.iloc[int(j)]
+            matches.append({"event_close_ms":int(e.close_ms),"control_close_ms":int(c.close_ms),
+                "reference":e.reference,"family":e.family,"event":e.event,"direction":e.direction,
+                "control_rank":rank,"match_distance":float(dist[j]),"utc_date":e.utc_date,
+                "bucket_30m":int(e.bucket_30m)})
+    m=pd.DataFrame(matches)
+    if m.empty: raise RuntimeError("No matched controls; do not relax matching after observing outcomes.")
+    # Attach directional event and control outcomes from the same full-market panel.
+    outcomes={}
+    for h in HORIZONS:
+        for side in ("long","short"):
+            col=f"{side}_exec_plus_2bps_stress_{h}m_bps"
+            if col in panel: outcomes[col]=panel.set_index("close_ms")[col]
+    for col,s in outcomes.items():
+        m["event_"+col]=m.event_close_ms.map(s)
+        m["control_"+col]=m.control_close_ms.map(s)
+        m["diff_"+col]=m["event_"+col]-m["control_"+col]
+    # Source-separated normal public trades and RPI. Aggregate the five completed minutes before each close.
+    need={"minute_ms","source","trade_count","qty_native","buy_qty_native","sell_qty_native"}
+    if not need.issubset(trades.columns): raise ValueError(f"Trade aggregate schema mismatch: {list(trades.columns)}")
+    trades=trades[trades.source.astype(str).isin(["0","1"])].copy()
+    trades["source"]=trades.source.astype(str)
+    trades=trades.groupby(["minute_ms","source"],as_index=False)[["trade_count","qty_native","buy_qty_native","sell_qty_native"]].sum()
+    src_rows=[]
+    for label, frame, timecol in (("event",m,"event_close_ms"),("control",m,"control_close_ms")):
+        unique=np.sort(frame[timecol].dropna().astype("int64").unique())
+        for ts in unique:
+            w=trades[(trades.minute_ms>=ts-300000)&(trades.minute_ms<ts)]
+            for source in ("0","1"):
+                z=w[w.source==source]
+                buy=float(z.buy_qty_native.sum()); sell=float(z.sell_qty_native.sum())
+                src_rows.append({"kind":label,"close_ms":int(ts),"source":source,
+                    "trade_count":int(z.trade_count.sum()),"qty_native":float(z.qty_native.sum()),
+                    "buy_qty_native":buy,"sell_qty_native":sell,"delta_native":buy-sell,
+                    "delta_fraction":(buy-sell)/(buy+sell) if buy+sell>0 else np.nan})
+    src=pd.DataFrame(src_rows)
+    # Pair source footprints by event/control pair; controls may be reused, retain pair-level weighting.
+    src.to_csv(OUT/"source_separated_5m_windows.csv",index=False)
+    m.to_csv(OUT/"matched_event_control_pairs.csv",index=False)
+    summary=[]
+    for (fam,evtype,direction),g in m.groupby(["family","event","direction"]):
+        for h in HORIZONS:
+            col=f"diff_{direction}_exec_plus_2bps_stress_{h}m_bps"
+            if col not in g: continue
+            z=g.dropna(subset=[col])
+            if z.empty: continue
+            summary.append({"family":fam,"event":evtype,"direction":direction,"horizon_min":h,
+                "matched_pairs":len(z),"mean_event_minus_control_bps":float(z[col].mean()),
+                "median_event_minus_control_bps":float(z[col].median()),
+                "positive_fraction":float((z[col]>0).mean()),
+                "daily_bootstrap":day_bootstrap(z,col,seed=SEED+h)})
+    pd.DataFrame(summary).to_csv(OUT/"matched_outcome_summary.csv",index=False)
+    # Footprint summary by source and matched/unmatched status. RPI is never merged into source 0.
+    src_summary=src.groupby(["kind","source"],as_index=False).agg(
+        windows=("close_ms","nunique"),trade_count=("trade_count","mean"),
+        qty_native_mean=("qty_native","mean"),delta_native_mean=("delta_native","mean"),
+        delta_fraction_median=("delta_fraction","median"))
+    src_summary.to_csv(OUT/"source_separated_summary.csv",index=False)
+    meta={"experiment":"EXP-0030B","panel_rows":len(panel),"event_rows":len(event_rows),
+        "matched_pairs":len(m),"unique_event_times_matched":int(m.event_close_ms.nunique()),
+        "control_unique_times":int(m.control_close_ms.nunique()),
+        "panel_first_close_utc":str(pd.to_datetime(panel.close_ms.min(),unit="ms",utc=True)),
+        "panel_last_close_utc":str(pd.to_datetime(panel.close_ms.max(),unit="ms",utc=True)),
+        "features_used_strictly_before_event":feature_cols,
+        "matching":"same UTC date and 30-minute bucket; up to 3 nearest non-event controls; control bars excluded within 5 bars of any reference event; standardized distance on strictly prior 5m features; no event-bar flow or outcome used",
+        "trade_window":"five completed one-minute buckets immediately before the 5m close; source 0 normal public trades and source 1 RPI kept separate; native quantities",
+        "caveats":["Observational matching cannot remove unobserved confounding.",
+          "Events overlap and multiple labels may share a timestamp; pair-level rows are not independent.",
+          "The outcome columns are spread-crossing estimates plus 2bps stress, not actual fills; no fees, funding, queue, latency, partial fills, or market impact.",
+          "Do not interpret source 1 as ordinary public taker flow or infer participant identity.",
+          "October 21-31 is not an untouched holdout; final eight hours of October are absent.",
+          "If match support is inadequate, retain the reported low match rate; do not loosen matching post hoc."]}
+    (OUT/"coverage_and_method.json").write_text(json.dumps(meta,indent=2))
+    print(json.dumps(meta,indent=2),flush=True)
+    print("SOURCE SUMMARY\n",src_summary.to_string(index=False),flush=True)
+    print("MATCHED SUMMARY ROWS",len(summary),flush=True)
+
+if __name__=="__main__": main()
