@@ -24,3 +24,13 @@ Additional audit requirements:
 ## Decision
 
 **EXP-0041C remains uncompleted.** The first attempt also failed without an artifact; this second attempt likewise produced no artifact and has no retrievable logs. Fix the price-key precision and one-day trade extraction path, then run a small schema/record-count validation before the full-day replay. Do not scale to all October dates until the pilot passes.
+
+## Corrective implementation committed
+
+After this audit, the pilot script was updated in commits `30d306a94777978b32efe4e8e91e7b1ab2236e77` and `a77ccf0dd8d86876d57062779331ef9136859f1f`:
+- Book price levels are now keyed by canonical Decimal strings rather than float keys.
+- L2 JSON floating-point numbers are parsed as Decimal, preserving decimal price text through matching.
+- The October ZIP CSV is streamed and only requested-day source-0 rows are written to the day-level intermediate file; the entire monthly CSV is no longer extracted to disk.
+- Trade price is read as VARCHAR and canonicalized using Decimal.
+
+This removes the two identified blockers in the implementation, but the corrected script has not yet produced a verified workflow result. The commit-triggered workflow run lookup returned no run at the time of this update. **Do not treat code changes as a successful pilot.** Before scaling, require a successful one-day run, inspect its artifact, and verify price-key joins and unit compatibility.
