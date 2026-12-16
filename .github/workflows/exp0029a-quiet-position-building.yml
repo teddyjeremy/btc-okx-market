@@ -1,0 +1,58 @@
+name: EXP-0029A quiet position-building matched-control study
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0029a_quiet_position_building.py"
+      - ".github/workflows/exp0029a-quiet-position-building.yml"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0029a-quiet-position-building
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one-second book and trade source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: q3-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download source-separated minute aggregates
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023a-trade-aggregates-49593893269
+          path: aggregate-artifact
+          repository: ${{ github.repository }}
+          run-id: 49593893269
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "duckdb>=1.2.0"
+      - name: Prepare inputs
+        run: |
+          mkdir -p input
+          find q3-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/q3_joined.parquet
+          find aggregate-artifact -name "minute_price_source_aggregates.parquet" -print -quit | xargs -I{} cp "{}" input/minute_price_source_aggregates.parquet
+          test -s input/q3_joined.parquet
+          test -s input/minute_price_source_aggregates.parquet
+          python -m py_compile scripts/analyze_exp0029a_quiet_position_building.py
+      - name: Run matched-control study
+        run: python scripts/analyze_exp0029a_quiet_position_building.py
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0029a-quiet-position-building-${{ github.run_id }}
+          path: research-output/exp0029a-quiet-position-building/
+          if-no-files-found: warn
+          retention-days: 30
