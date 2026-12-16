@@ -63,6 +63,8 @@ jobs:
           python -m py_compile scripts/analyze_exp0033_integrated_reference_participant_sequence.py
       - name: Build frozen prior-bar structural/profile event catalogue
         run: python scripts/build_exp0033b_frozen_reference_events.py
+      - name: Pass frozen event catalogue to integrated matcher
+        run: cp research-output/exp0033b-frozen-reference-events/reference_events.csv input/reference_events.csv
       - name: Match structural/profile events with participant context
         run: python scripts/analyze_exp0033_integrated_reference_participant_sequence.py
       - name: Upload EXP-0033 results
