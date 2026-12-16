@@ -122,3 +122,10 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - OI and positioning are explicitly not used to claim minute-level position building because their October coverage is hourly/daily. Normal public trade flow defines events; RPI is retained separately; quantities remain native.
 - Script: `scripts/analyze_exp0029a_quiet_position_building.py`; workflow: `.github/workflows/exp0029a-quiet-position-building.yml`; plan: `research/strategy-lab/EXP-0029A-quiet-position-building-matched-control-plan.md`.
 - Run status: workflow was triggered by the script push; results must be inspected before any market conclusion. October 21–31 is previously inspected, not a pristine holdout.
+
+
+### EXP-0029A technical run audit — 16 December 2026
+
+- First execution: [run 49754680893](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49754680893), job 153274442574. Both source artifacts downloaded successfully and input preparation plus Python compilation passed. The analysis failed before producing results because a pandas row field was accessed as `r.dt`; pandas interpreted `.dt` as a datetime accessor on a non-datetimelike Series. No output artifact was produced. This is a technical failure, not a negative market finding.
+- Corrected script to use explicit row-key access `r["dt"]`; correction committed as `196093fc4e9df130cff4bbeb4ccb3e549134b3d2`. A new workflow run should execute from this commit. Do not report any EXP-0029A event counts or market outcomes until that run completes and its artifact is inspected.
+- Coverage guard: minute-level book/trade event analysis uses only valid overlapping one-minute observations. OI/positioning are excluded from intraminute event definitions; if added in a later experiment, hourly OI starts 13 Oct 15:00 UTC and daily OI covers 1–31 Oct. October 21–31 remains previously inspected, not holdout.
