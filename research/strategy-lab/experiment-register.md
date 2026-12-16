@@ -173,6 +173,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 - Added `scripts/test_exp0030a_reference_event_logic.py` and workflow `.github/workflows/exp0030a-synthetic-preflight.yml`.
 - Synthetic cases cover exact boundary touch, close-through tolerance, failed-break/re-entry in both directions, indicator threshold-cross direction, missing prior indicator values, timestamp-gap exclusion and rejection of negative tolerance.
-- Local execution of the same nine cases passed (9/9). The GitHub Actions workflow was added and is expected to run on the push; its hosted run status has not yet been independently confirmed.
+- Local execution of the same nine cases passed (9/9). Hosted GitHub Actions run [49763618285](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49763618285) completed successfully; its `synthetic-preflight` job passed compilation and all synthetic tests.
 - This is code-semantic preflight only. It is **not** a market-data result and does not validate the full EXP-0030A pipeline, indicator calculation, causal reference construction, event matching, footprint aggregation or execution.
 - No full-data workflow has been launched. Next gates: run hosted synthetic workflow; implement the event builder; add synthetic tests for causal pivot confirmation, rolling volume-profile cutoffs, no-lookahead matching, deduplication and multi-event overlap; then schema/coverage audit and small-sample run before full October processing.
+
+
+### EXP-0030A hosted synthetic preflight verification — 16 Dec 2026
+
+- Independently inspected GitHub Actions run [49763618285](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49763618285), triggered by workflow commit `a68118054ad912aad66a5ded14ddc6a1ef223926`.
+- Job `synthetic-preflight` completed with conclusion `success`. Checkout, Python 3.12 setup, bytecode compilation and the synthetic boundary/direction/gap test step all completed successfully.
+- This closes only the first synthetic preflight gate. The current test file contains event-label primitives; it does not yet validate indicator formulas, causal pivots/profile cutoffs, event-time no-lookahead, deduplication, matched-control selection or footprint aggregation.
+- No market-data analysis or full October run was launched. Next implementation gate remains a tested causal reference/event builder followed by matching tests, schema/coverage audit and a small representative data sample.
