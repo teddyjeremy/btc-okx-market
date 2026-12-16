@@ -245,3 +245,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Critical execution-source audit: the Q3 joined artifact retains only `sec`, `mid`, and `spread_bps` for this path file; it does not retain exact best bid/ask. Midpoint +/- half-spread is an estimate, not an observed executable quote.
 - Added exact top-of-book extraction from the original OKX 50-level archive: `scripts/build_exp0030c_topbook.py`; workflow `.github/workflows/exp0030c-topbook-extraction.yml`. Run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was queued. Await this artifact and audit its gaps/quote validity before actual trade replay.
 - No strategy performance result or promotion from this coverage experiment.
+
+
+### EXP-0030C matched profile-touch dynamic replay — implementation registered
+
+- Added `scripts/replay_exp0030c_profile_touch_dynamic_exits.py` and workflow `.github/workflows/exp0030c-profile-touch-replay.yml`, triggered only after exact top-of-book extraction succeeds.
+- Scope: normal-source 1h/4h/24h POC/VAH/VAL touches; event and matched-control cases; both directions. No other indicator/event families are added to this replay.
+- Frozen structural buffer: 0.25/0.50/1.00 × completed 5m candle range beyond event/control candle low (long) or high (short). Frozen exit styles: profile target only; trailing only after +1R with 0.5R trail; target-or-trail. 180m is safety cap only.
+- First quote after completed 5m close (<=5s), long ask/exit bid and short bid/exit ask; full 180m path and max gap <=2s. Cost sensitivity 0/1/2bps per-side fee and 0/1/2bps extra round-trip slippage.
+- Limitations: sampled top-of-book does not guarantee queue/fill size/latency/market impact; funding cashflows and account-specific fee tiers absent. No promotion; October 21–31 previously inspected.
+- Extraction run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was still in progress at registration. No strategy results claimed.
