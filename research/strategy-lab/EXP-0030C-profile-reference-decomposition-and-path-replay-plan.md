@@ -105,3 +105,12 @@ No single average-return statistic is sufficient. A strategy candidate must demo
 **Research lead only:** a profile touch may encode whether price is holding above or below a completed value-area boundary, and this state may contain directional information beyond matched pre-event volatility/spread/depth/return conditions.
 
 **Not established:** institutional positioning, stop clusters, liquidation magnets, a causal indicator effect, or an executable trading edge.
+
+
+## 9. Implementation status — 2026-12-16
+
+- Added `scripts/preflight_exp0030c_path_coverage.py` and workflow `.github/workflows/exp0030c-path-coverage-preflight.yml`.
+- The preflight uses the corrected EXP-0030A event catalogue (run 49767730234) and the original Q3 one-second joined book/trade artifact (run 49487211487).
+- It audits each exact normal-source 1h/4h/24h profile event for next-quote delay, full 180-minute forward coverage, and path gaps. The initial eligibility rule is frozen at a next quote within 5 seconds, full 180-minute path, and no gap greater than 2 seconds. It is a coverage gate, not a performance filter tuned on returns.
+- GitHub Actions run 49780814016 was created by the workflow push and was queued at the time of this update. No path-coverage result is claimed until the run completes.
+- The recovered Q3 artifact is 2,201,987,984 bytes; the workflow downloads it directly in Actions rather than relying on a partial local copy.
