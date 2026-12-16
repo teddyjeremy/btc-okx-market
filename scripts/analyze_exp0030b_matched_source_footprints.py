@@ -76,29 +76,34 @@ def main():
     p["pre_range_5m_bps"]=(p.high.shift(1).astype(float)-p.low.shift(1).astype(float))/p.close.shift(1).astype(float)*10000
     feature_cols=["pre_"+c for c in FEATURES if c in p]
     feature_cols += ["pre_return_5m_bps","pre_range_5m_bps"]
-    # A candidate control bar cannot be an event bar or within five bars of any event.
-    event_times=np.sort(events.close_ms.unique())
-    t=p.close_ms.to_numpy()
-    pos=np.searchsorted(event_times,t)
-    near=np.zeros(len(p),dtype=bool)
-    for delta in (-5,-4,-3,-2,-1,0,1,2,3,4,5):
-        ix=pos+delta
-        valid=(ix>=0)&(ix<len(event_times))
-        near[valid] |= np.abs(event_times[ix[valid]]-t[valid])<=5*300000
-    p["contaminated"]=near
+    # Exclude only nearby events of the same exact reference. Other reference
+    # families may be active at a control time; a global exclusion removes nearly every bar.
+    t=p.close_ms.to_numpy(dtype=np.int64)
+    near_by_ref={}
+    for ref, group in events.groupby("reference"):
+        event_times=np.sort(group.close_ms.astype("int64").unique())
+        pos=np.searchsorted(event_times,t)
+        near=np.zeros(len(p),dtype=bool)
+        for delta in (-5,-4,-3,-2,-1,0,1,2,3,4,5):
+            ix=pos+delta
+            valid=(ix>=0)&(ix<len(event_times))
+            near[valid] |= np.abs(event_times[ix[valid]]-t[valid])<=5*300000
+        near_by_ref[str(ref)]=near
     # Event candidates and controls must have identical UTC date and 30m bucket.
     event_rows=events.drop_duplicates(["close_ms","reference","event","direction"]).copy()
     event_rows["family"]=event_rows.reference.map(family)
     merged=event_rows.merge(p[["close_ms","utc_date","bucket_30m"]+feature_cols],
                             on=["close_ms","utc_date","bucket_30m"],how="left",validate="many_to_one")
-    controls=p.loc[~p.contaminated & p[feature_cols].notna().all(axis=1)].copy()
-    rng=np.random.default_rng(SEED)
+    valid_features=p[feature_cols].notna().all(axis=1).to_numpy()
     matches=[]
     # Match within same UTC date and 30-minute bucket, without using event-bar flow/outcomes.
     for _,e in merged.iterrows():
+        ref_near=near_by_ref.get(str(e.reference))
+        if ref_near is None: continue
+        controls=p.loc[(~ref_near)&valid_features]
         pool=controls[(controls.utc_date==e.utc_date)&(controls.bucket_30m==e.bucket_30m)]
         if pool.empty: continue
-        # Exclude controls close to the event itself and skip events lacking complete pre-event context.
+        # Exclude controls close to the event itself and skip incomplete pre-event context.
         pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
         if pool.empty: continue
         cols=feature_cols
@@ -183,7 +188,7 @@ def main():
         "panel_first_close_utc":str(pd.to_datetime(panel.close_ms.min(),unit="ms",utc=True)),
         "panel_last_close_utc":str(pd.to_datetime(panel.close_ms.max(),unit="ms",utc=True)),
         "features_used_strictly_before_event":feature_cols,
-        "matching":"same UTC date and 30-minute bucket; up to 3 nearest non-event controls; control bars excluded within 5 bars of any reference event; standardized distance on strictly prior 5m features; no event-bar flow or outcome used",
+        "matching":"same UTC date and 30-minute bucket; up to 3 nearest non-event controls; control bars excluded within 5 bars of the same exact reference; standardized distance on strictly prior 5m features; no event-bar flow or outcome used",
         "trade_window":"five completed one-minute buckets immediately before the 5m close; source 0 normal public trades and source 1 RPI kept separate; native quantities",
         "caveats":["Observational matching cannot remove unobserved confounding.",
           "Events overlap and multiple labels may share a timestamp; pair-level rows are not independent.",
