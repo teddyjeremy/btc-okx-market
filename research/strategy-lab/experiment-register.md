@@ -281,3 +281,11 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Status: planned; no EXP-0031 results claimed.
 
 - Participant-role work explicitly covers liquidity providers/market makers, directional large traders, trend/momentum systems, breakout traders, mean-reversion traders, aggregate crowd/retail proxies, basis/arbitrage participants, forced-flow/liquidation proxies and possible hedgers/inventory managers. These are role hypotheses from footprints, not identified private entities. Each attribution must include evidence, coverage, competing explanations, falsification tests and confidence; no claims of known institutional intent.
+
+### EXP-0031 implementation update — 16 December 2026
+
+- Added `scripts/build_exp0031_participant_regime_catalogue.py` and `.github/workflows/exp0031-participant-regime-catalogue.yml`.
+- The builder creates a causal 5m bar-state catalogue and long-form event labels for strong trend, range/compression, upside/downside breakouts, failed breakouts, reversals after extended trends, 4h sweep/reclaims, aggressive-flow/low-progress footprints, trend-following context, RSI attention zones, depth replenishment/withdrawal proxies, price/OI quadrants, cohort-ratio divergences, funding/basis extremes and forced-flow candidates.
+- All rolling thresholds use past-only observations; forward outcome columns are attached only after labels are constructed. Outputs include a row-level parquet catalogue, event CSV, label outcome summaries and coverage/definitions JSON.
+- Input is the verified EXP-0014 panel artifact from run 49522104151. The workflow file is active on GitHub. A corresponding run/result has not yet been confirmed, so no EXP-0031 findings are claimed.
+- Attribution remains role-like and probabilistic: no individual trader or institution identity can be inferred from these aggregate data.
