@@ -491,3 +491,11 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - **Important artifact-audit limitation:** the artifact contains the daily/monthly gross accounting CSV, but its 518.9MB ZIP exceeds the available materialization limit in this review environment. The month-wide native-quantity additions/reductions, net changes and reduction/addition ratios by side/band have not yet been inspected. Do not claim that the book was net adding or net reducing liquidity until this CSV is audited. The report records this explicitly.
 - **Decision:** no standalone add/reduce event edge; no strategy promotion. These are descriptive forward midpoint responses, not matched-control causal effects or queue-aware fills. No participant identity, spoofing, cancellation intent or institution activity is inferred. Full first-results report: `EXP-0040-gross-l2-add-reduce-results.md`.
 - Next: audit the gross accounting output; then perform date/time/pre-event-state matched controls, trade-to-reduction matching, migration-consistent nearby-level analysis, replenishment/absorption tests, date-cluster bootstrap and BH/FDR. Keep October-only discovery; November remains reserved for later validation. October 21–31 is previously inspected, not a pristine holdout.
+
+
+## EXP-0040 audited accounting addendum
+
+- Gross accounting audit workflow [49896323919](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49896323919) succeeded; artifact 17045821413. It extracted 384 rows (12 monthly + 372 daily) from the original EXP-0040 artifact and all 12 side/band daily sums reconciled to monthly totals.
+- Cumulative 1–2bps bands: displayed additions exceeded reductions on both bid and ask sides. At 5bps the totals were near balanced; at 10bps reductions modestly exceeded additions; 25–50bps were near balanced.
+- These are cumulative, overlapping distance bands and gross repeated quantity changes in native contract units. They are not net beginning-to-ending depth, participant inventory, or cancellation counts. No tradable edge follows from this accounting alone.
+- Full audited table and caveats: [EXP-0040 results](EXP-0040-gross-l2-add-reduce-results.md). Next preregistered question: [EXP-0041 liquidity under aggressive pressure](EXP-0041-liquidity-under-aggressive-pressure-plan.md).
