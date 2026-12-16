@@ -128,7 +128,7 @@ def run_config(events,sec,mid,spread,cfg):
         mfe=float((np.nanmax(path_mid)/entry_mid-1)*10000)
         mae=float((np.nanmin(path_mid)/entry_mid-1)*10000)
         rows.append({
-          "config":cfg["name"],"event_id":r.episode_id,"reference":r.reference,
+          "config":cfg["name"],"event_id":r.episode_id,"reference":r.reference,"coincident_references":r.coincident_references,
           "decision_ms":int(r.trigger_close_ms),
           "decision_date":pd.to_datetime(r.trigger_close_ms,unit="ms",utc=True).strftime("%Y-%m-%d"),
           "entry_sec":int(sec[ei]),"exit_sec":int(sec[exit_idx]),"entry_delay_sec":delay,
@@ -157,6 +157,16 @@ def main():
     ev=events[events.event_family.eq("sweep_reclaim_low")].merge(
         profiles,left_on="trigger_close_ms",right_on="close_ms",how="left",validate="many_to_one")
     ev=ev[ev.reference.isin(["prior_4h_low","prior_utc_session_low","prior_24h_low"])].copy()
+    raw_event_count=len(ev)
+    # One completed candle can sweep multiple reference lows. Treat simultaneous
+    # labels as ONE market episode; prefer the broadest reference and retain all labels.
+    priority={"prior_24h_low":0,"prior_utc_session_low":1,"prior_4h_low":2}
+    ev["_ref_priority"]=ev.reference.map(priority)
+    coincident=ev.groupby("trigger_close_ms").reference.agg(
+        lambda x:";".join(sorted(set(x),key=lambda v:priority[v]))).rename("coincident_references")
+    ev=ev.sort_values(["trigger_close_ms","_ref_priority"]).drop_duplicates("trigger_close_ms",keep="first")
+    ev=ev.merge(coincident,on="trigger_close_ms",how="left",validate="one_to_one")
+    ev=ev.drop(columns=["_ref_priority"])
     source=source.dropna(subset=["sec","mid","spread_bps"]).sort_values("sec").drop_duplicates("sec").reset_index(drop=True)
     sec=source.sec.to_numpy(np.int64); mid=source.mid.to_numpy(float); spread=source.spread_bps.to_numpy(float)
     if len(ev)==0 or len(sec)<100000: raise RuntimeError("Insufficient event or one-second source rows")
@@ -198,7 +208,7 @@ def main():
     pd.DataFrame(gap).to_csv(OUT/"path_gap_audit.csv",index=False)
     meta={
       "experiment":"EXP-0025B prior-low sweep/reclaim one-second dynamic exit replay",
-      "events":"Frozen EXP-0024A sweep_reclaim_low episodes; prior 4h/session/24h lows",
+      "events":"Frozen EXP-0024A sweep_reclaim_low episodes; simultaneous triggers at one 5m close are merged, preferring 24h then session then 4h reference; all coincident references retained.",
       "entry":"First observed one-second snapshot strictly after completed 5m reclaim close; buy at estimated ask; maximum delay 5s",
       "initial_invalidation":"Trigger-candle sweep low minus a buffer frozen from trigger 5m ATR(14): 0.25/0.50/1.00 ATR",
       "behavioural_invalidation":"For one configuration, three consecutive observed one-second bids below the reclaimed reference",
@@ -213,7 +223,7 @@ def main():
       "limitations":"One venue, one month, no actual queue, exact partial fills, liquidation feed or validated funding cashflows. No strategy promotion."
     }
     (OUT/"metadata.json").write_text(json.dumps(meta,indent=2))
-    print(json.dumps({"events":len(ev),"source_snapshots":len(source),"trades":len(trades),
+    print(json.dumps({"raw_event_labels":raw_event_count,"deduplicated_event_episodes":len(ev),"source_snapshots":len(source),"trades":len(trades),
        "configs":trades.config.value_counts().to_dict(),"skipped":skip_rows},indent=2),flush=True)
 
 if __name__=="__main__": main()
