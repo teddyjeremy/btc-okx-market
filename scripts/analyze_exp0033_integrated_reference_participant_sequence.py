@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pandas as pd
 
-PANEL=Path("input/btc_5m_full_market_time_panel.parquet")
+PANEL=Path("input/bar_state_catalogue.parquet")
 REFS=Path("input/reference_events.csv")
 OUT=Path("research-output/exp0033-integrated-sequence")
 HORIZONS=(15,30,60,180)
