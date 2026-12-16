@@ -1,0 +1,68 @@
+name: EXP-0039B paired dynamic flow exit ablation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0039b_paired_flow_exits.py"
+      - ".github/workflows/exp0039b-paired-flow-exits.yml"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0039b-paired-flow-exits
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0014 panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0023B causal profiles
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download exact 1s topbook
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030c-topbook-1s-49783281977
+          path: book-artifact
+          repository: ${{ github.repository }}
+          run-id: 49783281977
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          find book-artifact -name "topbook_1s.parquet" -print -quit | xargs -I{} cp "{}" input/topbook_1s.parquet
+      - name: Build frozen event catalogue
+        run: |
+          python -m py_compile scripts/replay_exp0039b_paired_flow_exits.py scripts/build_exp0033b_frozen_reference_events.py
+          python scripts/build_exp0033b_frozen_reference_events.py
+          cp research-output/exp0033b-frozen-reference-events/reference_events.csv input/reference_events.csv
+      - name: Run exit-policy replay
+        run: python scripts/replay_exp0039b_paired_flow_exits.py
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0039b-paired-flow-exits-${{ github.run_id }}
+          path: research-output/exp0039b-paired-flow-exits/
+          if-no-files-found: error
+          retention-days: 30
