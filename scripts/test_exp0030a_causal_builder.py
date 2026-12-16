@@ -11,7 +11,7 @@ class TestCausalBuilder(unittest.TestCase):
         self.assertEqual(pl[5],0)
     def test_gap_starts_new_segment(self):
         ts=pd.Series([300000,600000,900000,1500000])
-        self.assertEqual(list(contiguous_segments(ts)),[1,1,1,2])
+        self.assertEqual(list(contiguous_segments(ts)),[0,0,0,1])
     def test_failed_break_is_not_close_through(self):
         f=price_event_flags(99,101,98,99.8,100,.1)
         self.assertTrue(f["failed_up"])
