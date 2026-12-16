@@ -35,6 +35,9 @@ def main():
     x["utc_date"] = x.utc.dt.strftime("%Y-%m-%d")
     x["split"] = np.where(x.close_ms < SPLIT_MS,"development_oct01_20","later_previously_inspected_oct21_31")
     x["segment"] = x.close_ms.diff().fillna(300000).ne(300000).cumsum()
+    # Hourly OI/positioning values are held across 5m bars. Emit at most one
+    # context event per UTC hour/continuous segment to avoid pseudo-replication.
+    x["hourly_context_first_bar"] = x.groupby(["segment", x["utc"].dt.floor("h")]).cumcount().eq(0)
 
     # Causal price and flow measurements.
     ret6, ret12, ret48 = (num(x,f"5m_ret_{n}_bars_bps") for n in (6,12,48))
@@ -92,10 +95,10 @@ def main():
     rsi=num(x,"5m_rsi_14")
     x["footprint_mean_reversion_attention_low_rsi"] = rsi <= 30
     x["footprint_mean_reversion_attention_high_rsi"] = rsi >= 70
-    x["footprint_market_maker_bid_replenishment_proxy"] = num(x,"5m_bid_depth_10_avg_change_1_bars") > 0
-    x["footprint_market_maker_ask_replenishment_proxy"] = num(x,"5m_ask_depth_10_avg_change_1_bars") > 0
-    x["footprint_bid_withdrawal_proxy"] = num(x,"5m_bid_depth_10_avg_change_1_bars") < 0
-    x["footprint_ask_withdrawal_proxy"] = num(x,"5m_ask_depth_10_avg_change_1_bars") < 0
+    x["footprint_bid_depth_replenishment_proxy"] = num(x,"5m_bid_depth_10_avg_change_1_bars") > 0
+    x["footprint_ask_depth_replenishment_proxy"] = num(x,"5m_ask_depth_10_avg_change_1_bars") > 0
+    x["footprint_bid_depth_withdrawal_proxy"] = num(x,"5m_bid_depth_10_avg_change_1_bars") < 0
+    x["footprint_ask_depth_withdrawal_proxy"] = num(x,"5m_ask_depth_10_avg_change_1_bars") < 0
 
     oi=num(x,"oi_1h_oi_contracts_pct_change_1")
     oi_usd=num(x,"oi_1h_oi_usd_pct_change_1")
@@ -104,12 +107,12 @@ def main():
     top_pos=num(x,"top_positions_1h_top_trader_long_short_position_ratio")
     funding=num(x,"funding_rate")
     basis=num(x,"mark_index_mark_index_premium_bps")
-    x["footprint_price_up_oi_up"]=(ret12>0)&(oi>0)
-    x["footprint_price_down_oi_up"]=(ret12<0)&(oi>0)
-    x["footprint_price_up_oi_down"]=(ret12>0)&(oi<0)
-    x["footprint_price_down_oi_down"]=(ret12<0)&(oi<0)
-    x["footprint_top_trader_accounts_vs_all_accounts_divergence"]=(top_acc>1)&(all_ratio<1) | (top_acc<1)&(all_ratio>1)
-    x["footprint_top_trader_positions_vs_top_accounts_divergence"]=(top_pos>1)&(top_acc<1) | (top_pos<1)&(top_acc>1)
+    x["footprint_price_up_oi_up"]=(ret12>0)&(oi>0)&x["hourly_context_first_bar"]
+    x["footprint_price_down_oi_up"]=(ret12<0)&(oi>0)&x["hourly_context_first_bar"]
+    x["footprint_price_up_oi_down"]=(ret12>0)&(oi<0)&x["hourly_context_first_bar"]
+    x["footprint_price_down_oi_down"]=(ret12<0)&(oi<0)&x["hourly_context_first_bar"]
+    x["footprint_top_trader_accounts_vs_all_accounts_divergence"]=((top_acc>1)&(all_ratio<1) | (top_acc<1)&(all_ratio>1)) & x["hourly_context_first_bar"]
+    x["footprint_top_trader_positions_vs_top_accounts_divergence"]=((top_pos>1)&(top_acc<1) | (top_pos<1)&(top_acc>1)) & x["hourly_context_first_bar"]
     x["footprint_all_accounts_long_top_positions_short"]=(all_ratio>1)&(top_pos<1)
     x["footprint_all_accounts_short_top_positions_long"]=(all_ratio<1)&(top_pos>1)
     # Forced-flow proxy deliberately requires several coincident footprints; still not liquidation proof.
@@ -120,10 +123,20 @@ def main():
 
     # Output all rows and a long event table for each active label.
     labels=[c for c in x.columns if c.startswith("regime_") or c.startswith("footprint_")]
-    x[["close_ms","utc","utc_date","split","open","high","low","close"]+labels].to_parquet(OUT/"bar_state_catalogue.parquet",index=False)
+    diagnostic_cols = ["hourly_context_first_bar","5m_ret_6_bars_bps","5m_ret_12_bars_bps","5m_ret_48_bars_bps",
+        "5m_realized_vol_12_bars_bps","5m_atr_14_bps","5m_rsi_14","signed_flow","total_flow","trade_count",
+        "flow_imbalance","directional_progress_bps","flow_efficiency","oi_1h_oi_contracts_pct_change_1",
+        "oi_1h_oi_usd_pct_change_1","ls_accounts_1h_long_short_account_ratio",
+        "top_accounts_1h_top_trader_long_short_account_ratio",
+        "top_positions_1h_top_trader_long_short_position_ratio","funding_rate",
+        "mark_index_mark_index_premium_bps","5m_bid_depth_10_avg_change_1_bars",
+        "5m_ask_depth_10_avg_change_1_bars","prior_24h_high","prior_24h_low"]
+    diagnostic_cols = [c for c in diagnostic_cols if c in x.columns]
+    output_cols = ["close_ms","utc","utc_date","split","open","high","low","close"] + diagnostic_cols + labels
+    x[output_cols].to_parquet(OUT/"bar_state_catalogue.parquet",index=False)
     event_frames=[]
     for label in labels:
-        g=x.loc[x[label].fillna(False),["close_ms","utc","utc_date","split","close","open","high","low"]].copy()
+        g=x.loc[x[label].fillna(False),output_cols].copy()
         if g.empty: continue
         g["label"]=label
         event_frames.append(g)
@@ -143,8 +156,8 @@ def main():
                 y=pd.to_numeric(g[col],errors="coerce").dropna()
                 summaries.append({"label":label,"direction":direction,"horizon_min":h,
                   "episodes":len(g),"valid_outcomes":len(y),"active_dates":g.loc[y.index,"utc_date"].nunique() if len(y) else 0,
-                  "mean_net_bps":y.mean() if len(y) else np.nan,"median_net_bps":y.median() if len(y) else np.nan,
-                  "win_rate_pct":(y>0).mean()*100 if len(y) else np.nan,"p10_net_bps":y.quantile(.10) if len(y) else np.nan})
+                  "mean_spread_crossed_plus_2bps_stress_bps":y.mean() if len(y) else np.nan,"median_spread_crossed_plus_2bps_stress_bps":y.median() if len(y) else np.nan,
+                  "win_rate_pct":(y>0).mean()*100 if len(y) else np.nan,"p10_spread_crossed_plus_2bps_stress_bps":y.quantile(.10) if len(y) else np.nan})
     pd.DataFrame(summaries).to_csv(OUT/"label_outcome_summary.csv",index=False)
 
     coverage={}
