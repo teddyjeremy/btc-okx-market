@@ -98,11 +98,12 @@ def main():
     for _,e in merged.iterrows():
         pool=controls[(controls.utc_date==e.utc_date)&(controls.bucket_30m==e.bucket_30m)]
         if pool.empty: continue
-        # Exclude controls close to the event itself.
+        # Exclude controls close to the event itself and skip events lacking complete pre-event context.
         pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
         if pool.empty: continue
         cols=feature_cols
         evv=e[cols].to_numpy(dtype=float)
+        if not np.isfinite(evv).all(): continue
         arr=pool[cols].to_numpy(dtype=float)
         med,mad=robust_scale(np.vstack([arr,evv]))
         dist=np.sqrt(np.nanmean(((arr-evv)/mad)**2,axis=1))
@@ -131,16 +132,26 @@ def main():
     trades=trades[trades.source.astype(str).isin(["0","1"])].copy()
     trades["source"]=trades.source.astype(str)
     trades=trades.groupby(["minute_ms","source"],as_index=False)[["trade_count","qty_native","buy_qty_native","sell_qty_native"]].sum()
+    # Prefix sums make every rolling five-minute query O(log n), not a full 12.25m-row rescan.
+    src_arrays={}
+    for source in ("0","1"):
+        z=trades[trades.source.eq(source)].sort_values("minute_ms").reset_index(drop=True)
+        times=z.minute_ms.to_numpy(dtype=np.int64)
+        pref={col:np.r_[0.0,z[col].to_numpy(dtype=float).cumsum()] for col in
+              ("trade_count","qty_native","buy_qty_native","sell_qty_native")}
+        src_arrays[source]=(times,pref)
     src_rows=[]
     for label, frame, timecol in (("event",m,"event_close_ms"),("control",m,"control_close_ms")):
         unique=np.sort(frame[timecol].dropna().astype("int64").unique())
         for ts in unique:
-            w=trades[(trades.minute_ms>=ts-300000)&(trades.minute_ms<ts)]
             for source in ("0","1"):
-                z=w[w.source==source]
-                buy=float(z.buy_qty_native.sum()); sell=float(z.sell_qty_native.sum())
+                times,pref=src_arrays[source]
+                left=int(np.searchsorted(times,ts-300000,side="left"))
+                right=int(np.searchsorted(times,ts,side="left"))
+                sums={col:float(pref[col][right]-pref[col][left]) for col in pref}
+                buy=sums["buy_qty_native"]; sell=sums["sell_qty_native"]
                 src_rows.append({"kind":label,"close_ms":int(ts),"source":source,
-                    "trade_count":int(z.trade_count.sum()),"qty_native":float(z.qty_native.sum()),
+                    "trade_count":int(sums["trade_count"]),"qty_native":sums["qty_native"],
                     "buy_qty_native":buy,"sell_qty_native":sell,"delta_native":buy-sell,
                     "delta_fraction":(buy-sell)/(buy+sell) if buy+sell>0 else np.nan})
     src=pd.DataFrame(src_rows)
