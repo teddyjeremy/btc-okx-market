@@ -396,3 +396,11 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - **EXP-0033B final run:** [49830979435](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49830979435) succeeded; artifact 17016032359. Frozen previous-completed-5m-bar reference levels; 28,190 raw labels, 7,281 unique timestamps, 2,451 matched event timestamps, 9,485 event/horizon rows; 4,795 skipped for missing pre-feature/control support and 35 without valid forward outcomes.
 - Across 178 matched comparisons, only two BH q-values <0.05: failed-breakout short at confirmed swing, 30m in Oct21–31 (n60; event -3.93bps vs control +7.34bps; difference -11.27bps; q=.0416); failed-breakout short at 1h VAL, 60m in Oct1–20 (n183; event -5.26bps vs control -1.00bps; difference -4.25bps; q=.0416). Neither replicates in the other split/horizon; both are negative for the labelled short. No promotion.
 - Report: `EXP-0033B-frozen-reference-participant-context-results.md`. Next EXP-0034 adds same-reference pre-event distance matching and sequence/exact-quote entry tests. October 21–31 remains previously inspected diagnostic, not holdout.
+
+## EXP-0034 — same-reference pre-distance matched sequence
+
+- Added `scripts/analyze_exp0034_distance_matched_sequence.py` and `.github/workflows/exp0034-distance-matched-sequence.yml`.
+- Controls must now use the exact same frozen reference as the event, same UTC date and 30m bucket, at least 10m away, and be within max(10bps, 0.25 × pre-event ATR) of the event's pre-event distance to that reference. The nearest three controls are then selected using prior-bar volatility, spread, depth, prior returns, range, trend and distance.
+- The builder exports a timestamp × reference pre-distance panel so controls are compared against the same reference, not just general market state.
+- UTC date and half-hour matching are aligned to the 5m bar start (close_ms − 5m), avoiding boundary misclassification at midnight and half-hour boundaries.
+- Run queued after implementation; no EXP-0034 findings claimed yet.
