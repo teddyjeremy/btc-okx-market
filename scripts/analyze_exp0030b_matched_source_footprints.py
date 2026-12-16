@@ -112,7 +112,7 @@ def main():
         if pool is None or pool.empty:
             support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":0,"status":"no_pool"})
             continue
-        pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
+        pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>1*300000]
         if pool.empty:
             support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":0,"status":"excluded_nearby"})
             continue
