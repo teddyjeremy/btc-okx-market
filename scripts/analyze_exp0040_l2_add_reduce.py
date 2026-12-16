@@ -165,6 +165,28 @@ def main():
     if (np.diff(d.sec.to_numpy(dtype=np.int64)) <= 0).any():
         raise ValueError("Second buckets are not strictly increasing after concatenation")
     d["dt"] = pd.to_datetime(d.sec, unit="s", utc=True)
+    # Month-wide gross flow accounting: directly compare displayed quantity
+    # added and reduced, by side and distance band, for October and each UTC day.
+    d["utc_date"] = d.dt.dt.strftime("%Y-%m-%d")
+    gross_rows = []
+    for band in BANDS:
+        for side in ("bid", "ask"):
+            add_col = f"{side}_add_{band}bps"
+            reduce_col = f"{side}_reduce_{band}bps"
+            periods = [("October", d)] + [(day, g) for day, g in d.groupby("utc_date", sort=True)]
+            for label, frame in periods:
+                added = float(frame[add_col].sum())
+                reduced = float(frame[reduce_col].sum())
+                gross_rows.append({
+                    "period": label, "band_bps": band, "side": side,
+                    "gross_displayed_qty_added_native": added,
+                    "gross_displayed_qty_reduced_native": reduced,
+                    "net_displayed_qty_change_native": added-reduced,
+                    "reduction_to_addition_ratio": reduced/added if added > 0 else np.nan,
+                    "seconds_with_additions": int((frame[add_col] > 0).sum()),
+                    "seconds_with_reductions": int((frame[reduce_col] > 0).sum())
+                })
+    pd.DataFrame(gross_rows).to_csv(out/"gross_add_reduce_by_day_and_band.csv", index=False)
     # Primary event threshold is a past-only rolling 1h 99th percentile.
     families = [
         ("bid_add_10bps","long","bid_addition"),
@@ -243,6 +265,8 @@ def main():
             "A missing exact second outcome is omitted, never interpolated or zero-filled.",
             "October 21-31 was previously inspected and is not a pristine holdout."],
           "daily_coverage":coverage,"seconds_with_book_updates":len(d),
+          "gross_add_reduce_summary_file":"gross_add_reduce_by_day_and_band.csv",
+          "gross_add_reduce_interpretation":"Month/day totals compare displayed quantity increases and decreases at touched price levels. These are not individual order counts; reductions are not proven cancellations and price-level migration can affect interpretation.",
           "event_counts":ev.groupby("event_type").size().to_dict() if len(ev) else {},
           "outcome_rows":len(od)}
     (out/"metadata.json").write_text(json.dumps(meta,indent=2,default=str))
