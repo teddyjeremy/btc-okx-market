@@ -6,7 +6,7 @@ same-price, same-second and same-millisecond reductions with public source-0
 taker prints. Unmatched reductions remain ambiguous, never labelled cancels.
 """
 from __future__ import annotations
-import argparse, csv, json, os, shutil, tarfile, zipfile
+import argparse, csv, json, os, tarfile, zipfile
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
@@ -25,8 +25,8 @@ def price_key(v):
 def apply_snapshot(book, levels):
     book.clear()
     for p,q,*_ in levels:
-        p=float(p); q=float(q)
-        if q>0: book[p]=q
+        pk=price_key(p); q=float(q)
+        if q>0: book[pk]=q
 
 def main():
     ap=argparse.ArgumentParser()
@@ -44,14 +44,32 @@ def main():
     print(f"Book archive ready ({Path(book_archive).stat().st_size:,} bytes). Downloading October trades archive.",flush=True)
     trade_archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=TRADE_ARCHIVE,
       cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
-    print(f"Trade archive ready ({Path(trade_archive).stat().st_size:,} bytes). Extracting CSV.",flush=True)
-    extracted=Path("work/exp0041c-trades.csv"); extracted.parent.mkdir(parents=True,exist_ok=True)
+    print(f"Trade archive ready ({Path(trade_archive).stat().st_size:,} bytes). Streaming only {args.date} source-0 rows.",flush=True)
+    extracted=Path("work/exp0041c-trades-day.csv"); extracted.parent.mkdir(parents=True,exist_ok=True)
+    kept=0; scanned=0
     with zipfile.ZipFile(trade_archive) as z:
         members=[n for n in z.namelist() if n.lower().endswith(".csv")]
         if len(members)!=1: raise RuntimeError(f"Expected one trade CSV member, found {members}")
-        with z.open(members[0]) as src, extracted.open("wb") as dst:
-            shutil.copyfileobj(src,dst,8*1024*1024)
-    print(f"Trade CSV extracted ({extracted.stat().st_size:,} bytes). Filtering source-0 trades for {args.date}.",flush=True)
+        with z.open(members[0]) as raw, extracted.open("w",newline="",encoding="utf-8") as dst:
+            import io
+            src=io.TextIOWrapper(raw,encoding="utf-8",newline="")
+            reader=csv.DictReader(src)
+            required={"instrument_name","trade_id","side","price","size","created_time","source"}
+            if not required.issubset(set(reader.fieldnames or [])):
+                raise RuntimeError(f"Unexpected trade CSV header: {reader.fieldnames}")
+            writer=csv.DictWriter(dst,fieldnames=reader.fieldnames)
+            writer.writeheader()
+            for row in reader:
+                scanned+=1
+                try: ts=int(row["created_time"])
+                except (TypeError,ValueError): continue
+                if (row["instrument_name"]=="BTC-USDT-SWAP" and row["source"]=="0"
+                    and start_ms<=ts<end_ms and row["side"].lower() in ("buy","sell")
+                    and row["price"] and row["size"] and float(row["price"])>0 and float(row["size"])>0):
+                    writer.writerow(row); kept+=1
+                if scanned % 5_000_000 == 0:
+                    print(f"Trade CSV scan: {scanned:,} rows; retained {kept:,} pilot-day rows.",flush=True)
+    print(f"Trade day extraction complete: scanned {scanned:,}, retained {kept:,}; reading exact decimal prices.",flush=True)
     db=duckdb.connect("work/exp0041c.duckdb")
     db.execute("SET threads TO 2")
     db.execute("SET memory_limit='6GB'")
@@ -59,16 +77,13 @@ def main():
     db.execute(f"""
       CREATE OR REPLACE VIEW trades AS
       SELECT CAST(created_time AS BIGINT) ts_ms,
-             CAST(price AS DOUBLE) price,
-             lower(side) side, CAST(size AS DOUBLE) qty
+             price, lower(side) side, CAST(size AS DOUBLE) qty
       FROM read_csv('{cp}',header=true,auto_detect=false,
         columns={{'instrument_name':'VARCHAR','trade_id':'VARCHAR','side':'VARCHAR',
-        'price':'DOUBLE','size':'DOUBLE','created_time':'BIGINT','source':'VARCHAR'}},
+        'price':'VARCHAR','size':'VARCHAR','created_time':'BIGINT','source':'VARCHAR'}},
         parallel=true,ignore_errors=false)
-      WHERE instrument_name='BTC-USDT-SWAP' AND source='0'
-        AND created_time >= {start_ms} AND created_time < {end_ms}
-        AND price>0 AND size>0 AND lower(side) IN ('buy','sell')
-    """)
+      WHERE price<>'' AND qty>0
+    """.replace("AND qty>0","AND CAST(size AS DOUBLE)>0"))
     trade_df=db.execute("""
       SELECT ts_ms,price,side,sum(qty) qty,count(*) trade_count
       FROM trades GROUP BY 1,2,3 ORDER BY 1,2,3
@@ -105,15 +120,15 @@ def main():
                     for side,book,levels in (("ask",asks,obj.get("asks",[])),("bid",bids,obj.get("bids",[]))):
                         for item in levels:
                             if len(item)<2: continue
-                            p=float(item[0]); new=float(item[1]); old=float(book.get(p,0.0))
-                            if new>old: changes[(ts,side,price_key(p))][0]+=new-old
-                            elif new<old: changes[(ts,side,price_key(p))][1]+=old-new
-                            if new>0: book[p]=new
-                            else: book.pop(p,None)
-                            changes[(ts,side,price_key(p))][2]+=1
+                            pk=price_key(item[0]); new=float(item[1]); old=float(book.get(pk,0.0))
+                            if new>old: changes[(ts,side,pk)][0]+=new-old
+                            elif new<old: changes[(ts,side,pk)][1]+=old-new
+                            if new>0: book[pk]=new
+                            else: book.pop(pk,None)
+                            changes[(ts,side,pk)][2]+=1
                 else: raise RuntimeError(f"Unexpected L2 action {action!r}")
                 if asks and bids:
-                    mid_by_sec[ts//1000]=(min(asks)+max(bids))/2.0
+                    mid_by_sec[ts//1000]=(float(min(Decimal(p) for p in asks))+float(max(Decimal(p) for p in bids)))/2.0
                 previous_ts=ts
     print(f"Book replay complete: {records:,} records, {snaps:,} snapshots, {updates:,} updates. Matching price levels.",flush=True)
     # Aggregate millisecond updates to second/price/side and compute two matching strictness levels.
