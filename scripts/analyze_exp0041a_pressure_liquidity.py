@@ -136,6 +136,7 @@ def main():
     feature_cols=["spread_bps","ret5m","vol5m","bid_depth_10","ask_depth_10"]
     d[feature_cols]=d[feature_cols].replace([np.inf,-np.inf],np.nan)
     event_secs=set(events.sec.astype(int)) if len(events) else set()
+    used_control_secs=set()
     control_pool={}
     for (date,bucket),g in d.groupby(["date","bucket30"],sort=False):
         control_pool[(date,int(bucket))]=g
@@ -148,10 +149,12 @@ def main():
         g=control_pool.get((e.date,e.bucket30))
         if g is None: continue
         pressure_col="buy_pressure" if e.direction=="long" else "sell_pressure"
-        g=g.loc[~g.sec.isin(event_secs)&~g[pressure_col]]
+        g=g.loc[~g.sec.isin(event_secs)&~g.sec.isin(used_control_secs)&~g[pressure_col]]
         if len(g)==0: continue
-        candidates=g.copy()
         base=d.iloc[i][feature_cols].to_numpy(float)
+        if not np.isfinite(base).all(): continue
+        candidates=g.dropna(subset=feature_cols).copy()
+        if len(candidates)==0: continue
         cand=candidates[feature_cols].to_numpy(float)
         scales=np.nanmedian(np.abs(cand-np.nanmedian(cand,axis=0)),axis=0)*1.4826
         scales=np.where(np.isfinite(scales)&(scales>1e-9),scales,1.0)
@@ -165,6 +168,7 @@ def main():
             chosen=(ci,csec); break
         if chosen is None: continue
         ci,csec=chosen
+        used_control_secs.add(csec)
         for h in HORIZONS:
             ei=i+1+h; ce=ci+1+h
             if ei>=len(d) or ce>=len(d): continue
