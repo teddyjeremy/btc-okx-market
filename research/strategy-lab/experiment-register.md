@@ -167,3 +167,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Controls are same-date/time-bucket and same-family/distance-band matched; exclude nearby events; do not match on event-defining flow or post-event variables. Require balance diagnostics and daily-cluster bootstrap.
 - Strict test gates require schema/coverage audit, synthetic unit tests for indicators/events/causality/matching, compilation and small-sample run before any full-data workflow. October 21–31 remains previously inspected, not holdout; final eight hours of October are missing.
 - Status: **pre-registration only**. Do not claim any EXP-0030A result or trigger a full run until implementation passes all test gates.
+
+
+### EXP-0030A implementation preflight — synthetic tests added (16 Dec 2026)
+
+- Added `scripts/test_exp0030a_reference_event_logic.py` and workflow `.github/workflows/exp0030a-synthetic-preflight.yml`.
+- Synthetic cases cover exact boundary touch, close-through tolerance, failed-break/re-entry in both directions, indicator threshold-cross direction, missing prior indicator values, timestamp-gap exclusion and rejection of negative tolerance.
+- Local execution of the same nine cases passed (9/9). The GitHub Actions workflow was added and is expected to run on the push; its hosted run status has not yet been independently confirmed.
+- This is code-semantic preflight only. It is **not** a market-data result and does not validate the full EXP-0030A pipeline, indicator calculation, causal reference construction, event matching, footprint aggregation or execution.
+- No full-data workflow has been launched. Next gates: run hosted synthetic workflow; implement the event builder; add synthetic tests for causal pivot confirmation, rolling volume-profile cutoffs, no-lookahead matching, deduplication and multi-event overlap; then schema/coverage audit and small-sample run before full October processing.
