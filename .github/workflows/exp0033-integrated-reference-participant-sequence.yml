@@ -40,6 +40,14 @@ jobs:
           repository: ${{ github.repository }}
           run-id: 49819308065
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0023B causal profile features
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Download EXP-0030A causal reference event catalogue
         uses: actions/download-artifact@v4
         with:
@@ -55,11 +63,14 @@ jobs:
           mkdir -p input
           find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
           find state-artifact -name "bar_state_catalogue.parquet" -print -quit | xargs -I{} cp "{}" input/bar_state_catalogue.parquet
-          find reference-artifact -name "reference_events.csv" -print -quit | xargs -I{} cp "{}" input/reference_events.csv
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
           test -s input/btc_5m_full_market_time_panel.parquet
+          test -s input/volume_profile_features.csv
           test -s input/bar_state_catalogue.parquet
           test -s input/reference_events.csv
           python -m py_compile scripts/analyze_exp0033_integrated_reference_participant_sequence.py
+      - name: Build frozen prior-bar structural/profile event catalogue
+        run: python scripts/build_exp0033b_frozen_reference_events.py
       - name: Match structural/profile events with participant context
         run: python scripts/analyze_exp0033_integrated_reference_participant_sequence.py
       - name: Upload EXP-0033 results
