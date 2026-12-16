@@ -1,0 +1,64 @@
+name: EXP-0030C one-second profile-event path coverage preflight
+on:
+  push:
+    paths:
+      - "scripts/preflight_exp0030c_path_coverage.py"
+      - ".github/workflows/exp0030c-path-coverage-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0030c-path-coverage-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected causal profile-event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030a-reference-events-49767730234
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49767730234
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download Q3 one-second joined book/trade source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find event-artifact -name "reference_events.csv" -print -quit | xargs -r -I{} cp "{}" input/reference_events.csv
+          find source-artifact -name "q3_joined.parquet" -print -quit | xargs -r -I{} cp "{}" input/q3_joined.parquet
+          test -s input/reference_events.csv
+          test -s input/q3_joined.parquet
+          python - <<'PY'
+          import pandas as pd
+          e=pd.read_csv("input/reference_events.csv",nrows=5)
+          s=pd.read_parquet("input/q3_joined.parquet",columns=["sec","mid","spread_bps"])
+          print("event columns",list(e.columns))
+          print("source rows",len(s),"columns",list(s.columns))
+          assert {"sec","mid","spread_bps"}.issubset(s.columns)
+          PY
+      - name: Audit path completeness before strategy replay
+        run: python scripts/preflight_exp0030c_path_coverage.py
+      - name: Upload path coverage audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0030c-path-coverage-${{ github.run_id }}
+          path: research-output/exp0030c-path-preflight/
+          if-no-files-found: error
+          retention-days: 30
