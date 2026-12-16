@@ -51,10 +51,11 @@ def main():
  if not regime_cols:raise RuntimeError("EXP-0031 state file has no regime labels")
  x=x.merge(state[["close_ms"]+regime_cols],on="close_ms",how="left",validate="one_to_one")
  x["utc"]=pd.to_datetime(x.close_ms,unit="ms",utc=True)
- x["utc_date"]=x.utc.dt.strftime("%Y-%m-%d")
- x["split"]=np.where(x.close_ms<int(pd.Timestamp("2026-10-21",tz="UTC").timestamp()*1000),
+ x["bar_start_utc"]=pd.to_datetime(x.close_ms-300000,unit="ms",utc=True)
+ x["utc_date"]=x.bar_start_utc.dt.strftime("%Y-%m-%d")
+ x["split"]=np.where((x.close_ms-300000)<int(pd.Timestamp("2026-10-21",tz="UTC").timestamp()*1000),
   "oct01_20_development","oct21_31_previously_inspected")
- x["half_hour"]=x.utc.dt.hour*2+(x.utc.dt.minute>=30).astype(int)
+ x["half_hour"]=x.bar_start_utc.dt.hour*2+(x.bar_start_utc.dt.minute>=30).astype(int)
  x["segment"]=x.close_ms.diff().fillna(300000).ne(300000).cumsum()
  for c,src in PRE_SOURCE.items():
   if src not in x:raise RuntimeError(f"Missing pre-match feature {src}")
