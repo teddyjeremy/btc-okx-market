@@ -269,3 +269,11 @@ The event builder uses prior completed bars for rolling thresholds, resets calcu
 ### EXP-0040 — October L2 displayed additions/reductions: first results
 
 The 5,000-level October replay completed in [run 49865725608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49865725608): all 31 daily archives, 2,678,400 one-second states, 55,772 extreme add/reduce events and 278,850 forward outcome rows. All 20 unconditional event-family/horizon summaries were negative after the observed spread-crossing estimate plus an additional 2bps stress (approximately -1.74 to -1.99bps). The event labels do not distinguish a standalone directional edge. The artifact includes daily/monthly gross quantity accounting, but those CSV totals still require direct audit before saying whether displayed liquidity was net added or reduced. No cancellations, spoofing or participant identity are inferred from aggregate L2 changes. See [EXP-0040 first results](EXP-0040-gross-l2-add-reduce-results.md) and the [experiment register](experiment-register.md).
+
+
+
+### EXP-0041A — corrected-run audit: no mechanism or edge promoted
+
+The corrected October-only run [49902195327](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49902195327) completed with 98.92% book/flow overlap across all 31 dates. The audit then found that ask additions and reductions occurred in the same selected seconds 99.997% of the time under the cumulative 10bps band definition; bid additions and reductions overlapped 99.981%. The current proxy cannot distinguish replenishment from consumption.
+
+The run also mislabeled a positive-difference share as a win-rate difference and used an uncentred bootstrap for p-values. Those p/q values are invalid and must not be used. Descriptive midpoint differences were mostly positive, but they are not a tradable edge and do not establish participant intent. **No edge is promoted.** Next step is a mutually exclusive add-only / reduce-only / mixed-state test with corrected null inference and event-overlap reporting. See [EXP-0041A corrected-run audit](EXP-0041A-corrected-run-audit.md) and the [experiment register](experiment-register.md). October remains the only discovery data; November stays reserved.
