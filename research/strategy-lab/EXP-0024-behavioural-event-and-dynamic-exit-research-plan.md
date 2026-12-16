@@ -126,9 +126,9 @@ No setup is guaranteed. The final shortlist may contain fewer than ten.
 ## Immediate dependencies
 
 1. Correct and validate EXP-0022's date-local event-ID join before interpreting any depth execution result.
-2. Complete and validate EXP-0023 causal trade-print volume profiles (including row counts, timestamps, source separation and coverage).
-3. Combine those verified profiles with EXP-0011 absorption footprints and the EXP-0014 full-market panel to define the first behavioural event catalogue.
-4. Build a dynamic exit replay using event-specific invalidation and profit objectives; retain time exits only as comparison/safety cap.
+2. Completed EXP-0023A/B: all 72,065,031 trades represented; 8,800 causal profile rows validated, with source separation, additive quantity reconciliation, 70% value-area checks and explicit incomplete-window invalidation. See [EXP-0025A findings](EXP-0025A-volume-profile-behavioural-event-interactions-49741439781.md).
+3. Completed first profile/event join in EXP-0025A: all 3,500 EXP-0024A episodes matched to profiles. No profile-conditioned entry filter replicated; 1h POC is retained only as a candidate first profit reference for prior-low sweep/reclaim events.
+4. Next: replay the prior-low sweep/reclaim events against the one-second bid/ask path. Compare structural stops below the sweep low with entry-time volatility buffers, behavioural reclaim-loss exits, 1h POC/VAH objectives, and a causal trailing stop activated only after favourable movement. The 180m horizon is a safety cap, not the exit signal.
 5. Record every rejected as well as retained event family in the experiment register.
 
 ## Explicit non-goals
@@ -188,3 +188,14 @@ Two additional descriptive state families are included when their source fields 
 - Aggregate positioning divergence between the all-account long/short account ratio and top-trader long/short position ratio. Both trade directions are measured; these public aggregates do not identify institutions or individual traders.
 
 The independent workflow now downloads the EXP-0014 panel rather than the failed EXP-0023 artifact. It completed successfully in [run 49595663044](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49595663044), producing 22,931 raw triggers and 3,500 same-family episodes. The first findings are recorded in [EXP-0024A findings](EXP-0024A-first-behavioural-event-catalogue-findings-49595663044.md). No setup is promoted. The only candidate carried to path reconstruction is the prior-low sweep/reclaim long; its 60m mean was positive in both October segments but tails were severe, prior-session-low strength was concentrated on October 26, and 180m outcomes reversed in the later segment. The prior-high short did not reproduce. The first run had no profile event families because profile columns were not present in the independent input. Dynamic stop/target research remains a separate next stage: fixed-horizon forward outcomes are diagnostics, not a trading strategy or time-based exit rule.
+
+
+## EXP-0025A completed profile interaction update (16 December 2026)
+
+The causal trade-print profile panel is complete and validated in [EXP-0023B run 49595331571](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49595331571). The profile/event join and interaction analysis completed in [EXP-0025A run 49741439781](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49741439781). All 3,500 event episodes joined with zero unmatched timestamps. Normal/RPI/combined quantities reconcile; 70% value areas pass integrity checks.
+
+For prior-low sweep/reclaim long episodes, the 1h POC above the trigger close was reached by the 60m 5m-MFE path in 64.6% of development cases and 59.1% of the previously inspected later cases (median distance 14.51/11.76bps). 1h VAH was reached in about 49% in both. These are target-reach diagnostics, not executable fills or target-before-stop proof.
+
+Profile quartiles and normal-vs-RPI delta divergence did not provide stable entry filters. Example: the normal-selling/RPI-buying 1h delta state averaged +11.78bps in development (n31) but -17.07bps later (n17). Do not promote this divergence.
+
+The next stage is a one-second event replay with the frozen sweep/reclaim event set. Test event-low structural invalidation with a volatility buffer, loss-of-reclaim behavioural invalidation, 1h POC/VAH objectives and a causal trailing stop. Use observed ask for long entry and bid for exit; one position per configuration; fee sensitivity and path-gap audit. Fixed 60m/180m exits are comparison and safety-cap diagnostics only.
