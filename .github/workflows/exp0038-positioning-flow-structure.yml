@@ -1,0 +1,48 @@
+name: EXP-0038 positioning flow structure interaction
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0038_positioning_flow_structure.py"
+      - ".github/workflows/exp0038-positioning-flow-structure.yml"
+      - "research/strategy-lab/EXP-0038-positioning-flow-structure-plan.md"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0038-positioning-flow-structure
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0014 full panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare panel
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          test -s input/btc_5m_full_market_time_panel.parquet
+          python -m py_compile scripts/analyze_exp0038_positioning_flow_structure.py
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=18.0.0"
+      - name: Run EXP-0038
+        run: python scripts/analyze_exp0038_positioning_flow_structure.py
+      - name: Upload audit and results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0038-positioning-flow-structure-${{ github.run_id }}
+          path: research-output/exp0038-positioning-flow-structure/
+          if-no-files-found: error
+          retention-days: 30
