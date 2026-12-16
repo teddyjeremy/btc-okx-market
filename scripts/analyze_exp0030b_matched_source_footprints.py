@@ -72,8 +72,8 @@ def main():
     p["prev_close_ms"]=p.close_ms.shift(1)
     for c in FEATURES:
         if c in p: p["pre_"+c]=p[c].shift(1)
-    p["pre_return_5m_bps"]=np.log(p.close.astype(float)/p.close.shift(1).astype(float))*10000
-    p["pre_range_5m_bps"]=(p.high.astype(float)-p.low.astype(float))/p.close.astype(float)*10000
+    p["pre_return_5m_bps"]=np.log(p.close.shift(1).astype(float)/p.close.shift(2).astype(float))*10000
+    p["pre_range_5m_bps"]=(p.high.shift(1).astype(float)-p.low.shift(1).astype(float))/p.close.shift(1).astype(float)*10000
     feature_cols=["pre_"+c for c in FEATURES if c in p]
     feature_cols += ["pre_return_5m_bps","pre_range_5m_bps"]
     # A candidate control bar cannot be an event bar or within five bars of any event.
