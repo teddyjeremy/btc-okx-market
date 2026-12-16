@@ -8,7 +8,7 @@ class TestCausalBuilder(unittest.TestCase):
         ph,pl=confirmed_pivots([1,2,5,3,2,1,2,3],[3,2,0,2,3,4,5,6],2,3)
         self.assertTrue(np.isnan(ph[4]))
         self.assertEqual(ph[5],5)
-        self.assertEqual(pl[5],0)
+        self.assertEqual(pl[5],0)\n        self.assertEqual(ph[6],5)\n        self.assertEqual(pl[6],0)
     def test_gap_starts_new_segment(self):
         ts=pd.Series([300000,600000,900000,1500000])
         self.assertEqual(list(contiguous_segments(ts)),[0,0,0,1])
