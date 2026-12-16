@@ -1,0 +1,76 @@
+name: EXP-0035 failed reclaim counter-side exact quote replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0035_failed_reclaim_counter_side.py"
+      - "scripts/build_exp0033b_frozen_reference_events.py"
+      - ".github/workflows/exp0035-failed-reclaim-counter-side.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0035-failed-reclaim-counter-side
+  cancel-in-progress: false
+
+jobs:
+  exact-quote-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0023B causal profile features
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download exact one-second top-of-book archive
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030c-topbook-1s-49783281977
+          path: book-artifact
+          repository: ${{ github.repository }}
+          run-id: 49783281977
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          find book-artifact -name "topbook_1s.parquet" -print -quit | xargs -I{} cp "{}" input/topbook_1s.parquet
+          test -s input/btc_5m_full_market_time_panel.parquet
+          test -s input/volume_profile_features.csv
+          test -s input/topbook_1s.parquet
+          python -m py_compile scripts/build_exp0033b_frozen_reference_events.py scripts/replay_exp0035_failed_reclaim_counter_side.py
+      - name: Build frozen prior-bar event catalogue
+        run: python scripts/build_exp0033b_frozen_reference_events.py
+      - name: Prepare event input
+        run: cp research-output/exp0033b-frozen-reference-events/reference_events.csv input/reference_events.csv
+      - name: Replay labelled and counter directions
+        run: python scripts/replay_exp0035_failed_reclaim_counter_side.py
+      - name: Upload EXP-0035 replay
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0035-failed-reclaim-counter-side-${{ github.run_id }}
+          path: research-output/exp0035-failed-reclaim-counter-side/
+          if-no-files-found: error
+          retention-days: 30
