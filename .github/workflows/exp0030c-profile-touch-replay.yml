@@ -1,0 +1,88 @@
+name: EXP-0030C matched profile-touch dynamic exit replay
+on:
+  workflow_run:
+    workflows: ["EXP-0030C exact top-of-book extraction"]
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0030c-profile-touch-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download exact top-of-book output from completed extraction
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030c-topbook-1s-${{ github.event.workflow_run.id }}
+          path: topbook-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download corrected causal profile event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030a-reference-events-49767730234
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49767730234
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download causal profiles and 5m panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0030B matched controls
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030b-matched-source-49775480668
+          path: control-artifact
+          repository: ${{ github.repository }}
+          run-id: 49775480668
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install replay dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find topbook-artifact -name "topbook_1s.parquet" -print -quit | xargs -r -I{} cp "{}" input/topbook_1s.parquet
+          find event-artifact -name "reference_events.csv" -print -quit | xargs -r -I{} cp "{}" input/reference_events.csv
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -r -I{} cp "{}" input/volume_profile_features.csv
+          find profile-artifact -name "btc_5m_panel_with_volume_profiles.parquet" -print -quit | xargs -r -I{} cp "{}" input/btc_5m_panel_with_volume_profiles.parquet
+          find control-artifact -name "matched_event_control_pairs.csv" -print -quit | xargs -r -I{} cp "{}" input/matched_event_control_pairs.csv
+          test -s input/topbook_1s.parquet
+          test -s input/reference_events.csv
+          test -s input/volume_profile_features.csv
+          test -s input/btc_5m_panel_with_volume_profiles.parquet
+          test -s input/matched_event_control_pairs.csv
+          python -m py_compile scripts/replay_exp0030c_profile_touch_dynamic_exits.py
+          python - <<'PY'
+          import pandas as pd
+          b=pd.read_parquet("input/topbook_1s.parquet")
+          p=pd.read_parquet("input/btc_5m_panel_with_volume_profiles.parquet")
+          print("topbook",len(b),list(b.columns))
+          print("panel",len(p),list(p.columns)[:20])
+          assert {"sec","bid_1_px","ask_1_px","bid_depth_5","ask_depth_5"}.issubset(b.columns)
+          assert {"close_ms","open","high","low","close"}.issubset(p.columns)
+          PY
+      - name: Replay profile-touch events and matched controls
+        run: python scripts/replay_exp0030c_profile_touch_dynamic_exits.py
+      - name: Upload EXP-0030C replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0030c-profile-touch-replay-${{ github.run_id }}
+          path: research-output/exp0030c-profile-replay/
+          if-no-files-found: warn
+          retention-days: 30
