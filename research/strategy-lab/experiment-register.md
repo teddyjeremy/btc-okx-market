@@ -155,3 +155,15 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - **Decision: no promotion; do not tune this exact event family on October.** High effort + weak price progress + non-decreasing opposing depth did not provide a stable directional advantage over matched controls. This does not prove the opposite side is tradable or identify institutional intent.
 - Key limitations: observational matching; overlapping horizons; no queue/latency/partial-fill/market-impact/funding/account-fee model; event close midpoint as reference; hourly/daily OI excluded from intraminute claims; October 21–31 is previously inspected. Full audit: [EXP-0029A results](EXP-0029A-quiet-position-building-matched-control-results-49758720605.md).
 - The preceding technical failures are retained above; only run 49758720605 produced valid analysis output. No failed run is counted as a market result.
+
+
+### EXP-0030A — reference-level reaction × participant-footprint test (pre-registration)
+
+- Added a separate pre-registration: [EXP-0030A reference-level footprint test](EXP-0030A-reference-level-footprint-preregistration.md). No market run has started and no result is claimed.
+- Reuse EXP-0014's full-market feature panel and the prior EXP-0015/0020/0021/0022 indicator work; do not repeat a generic indicator correlation screen.
+- Frozen references: 5m EMA20/50/200, UTC session VWAP, causal 1h/4h/24h POC/VAH/VAL, previous UTC-day high/low, confirmed 1h/4h swing pivots, RSI14 30/50/70, Stochastic 14/3/3 20/50/80, MACD 12/26/9 crosses and Bollinger 20/2 events.
+- Events timestamp only after the confirming 5m close; price-level references must be known before the bar. The pre-registration defines touch, close-through, failed break/re-entry, sweep/reclaim and repeated-test labels, plus separate oscillator/band state transitions.
+- Footprints: source-separated normal/RPI effort, delta/CVD, price impact, spread, top-1/5/10 depth, microprice, replenishment/depletion and price-level migration. OI/positioning remain hourly/daily context only.
+- Controls are same-date/time-bucket and same-family/distance-band matched; exclude nearby events; do not match on event-defining flow or post-event variables. Require balance diagnostics and daily-cluster bootstrap.
+- Strict test gates require schema/coverage audit, synthetic unit tests for indicators/events/causality/matching, compilation and small-sample run before any full-data workflow. October 21–31 remains previously inspected, not holdout; final eight hours of October are missing.
+- Status: **pre-registration only**. Do not claim any EXP-0030A result or trigger a full run until implementation passes all test gates.
