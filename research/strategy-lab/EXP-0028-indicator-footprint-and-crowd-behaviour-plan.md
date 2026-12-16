@@ -2,7 +2,13 @@
 
 ## Purpose
 
-Investigate whether widely followed technical-indicator conditions are associated with repeatable, observable changes in BTC-USDT-SWAP price, aggressive flow, open interest, positioning, and displayed liquidity. The objective is not to add a stack of indicators to our own strategy. It is to understand the likely behaviour of traders who react to commonly watched indicator states, identify where their entries may become crowded or vulnerable, and test whether those situations create a measurable opportunity for a patient counterparty.
+Investigate whether widely followed technical-indicator conditions are associated with repeatable, observable changes in BTC-USDT-SWAP price, aggressive flow, open interest, positioning, and displayed liquidity. The objective is exclusively opponent-behaviour research. We will NOT use indicator values, thresholds, crosses, or agreement as entry signals, exit signals, strategy filters, or reasons to hold a position. We calculate them only to locate moments when other market participants may pay attention, then study the market footprints left by their possible reactions. The eventual trading rules must be based on independently verified price, order-flow, liquidity, positioning and risk behaviour—not on an indicator telling us to buy or sell.
+
+## Non-negotiable separation: research instruments are not trading signals
+
+Indicators are labels for locating potentially crowded decision points in the market. They are not inputs to our final strategy. A finding such as 'RSI crossed 30' is only the timestamp and context for an investigation. The actual questions are whether aggressive flow changed, whether open interest expanded, whether price progress failed, whether opposing liquidity absorbed or replenished, whether late participants were trapped, and where their likely invalidation or forced exit may occur. A strategy may eventually exploit a demonstrated behavioural consequence, but it must not require RSI, MACD, EMA, or another indicator to trigger the trade.
+
+We must never describe a high RSI as proof that traders are buying, or a low RSI as proof that traders are selling. We need independent market-data evidence. If the data cannot distinguish indicator-related behaviour from ordinary market conditions, we record that limitation and move on.
 
 ## Critical interpretation boundary
 
@@ -38,7 +44,7 @@ Calculate causal, reproducible versions on 1m and 5m bars, with completed 15m/1h
 4. Compare each event with matched non-event observations from the same UTC day, volatility regime, time-of-day and similar recent return/volume conditions. Prevent overlapping events from inflating the effective sample size.
 5. Measure the next 1/5/30/60/300 seconds and 1/5/15/30/60/180 minutes where coverage permits: midpoint return, MFE/MAE, spread, aggressive flow, CVD/delta, volume, OI, funding/basis, depth withdrawal/replenishment and profile-level interaction.
 6. Report long and short separately. Report event counts, active dates, medians, tails, daily-cluster bootstrap intervals and matched-control differences, not just means or win rates.
-7. For only the strongest predeclared behaviours, conduct one-position-at-a-time one-second replay with next-available bid/ask, structural invalidation, dynamic targets/trailing rules, fees, spread, funding where known, and depth/size stress. Time may be a maximum safety cap, not the primary exit logic.
+7. For only the strongest predeclared behavioural findings (not indicator signals or indicator filters), conduct one-position-at-a-time one-second replay with next-available bid/ask, structural invalidation, dynamic targets/trailing rules, fees, spread, funding where known, and depth/size stress. Time may be a maximum safety cap, not the primary exit logic.
 8. October 21–31 is already inspected and is not a pristine holdout. Any positive discovery must remain provisional until collected on genuinely new dates. Do not promote or tune a rule on the basis of October alone.
 
 ## Priority first tests
@@ -53,8 +59,8 @@ Calculate causal, reproducible versions on 1m and 5m bars, with completed 15m/1h
 
 ## Required output
 
-Publish a readable report with definitions, examples, coverage, charts, event counts, matched-control tables, failure cases and limitations. Update the experiment register for every run, including failed and rejected tests. Keep the strategy status unchanged unless a rule passes the existing promotion standard.
+Publish a readable report with definitions, examples, coverage, charts, event counts, matched-control tables, failure cases and limitations. Update the experiment register for every run, including failed and rejected tests. Keep the strategy status unchanged unless a behaviour-derived rule—defined from observable market structure, order flow, liquidity and risk rather than indicator triggers—passes the existing promotion standard.
 
 ## Success criterion
 
-Success is not finding an indicator with a high historical win rate. Success is identifying a reproducible market behaviour around a widely watched condition, showing what price, flow, positioning and liquidity do around it, and then proving that a specific entry and dynamic exit can capture the behaviour after realistic costs on genuinely new data.
+Success is not finding an indicator with a high historical win rate or adding indicators to a trading system. Success is identifying a reproducible behaviour of other market participants around widely watched chart conditions, showing with independent market data what price, flow, positioning and liquidity do, locating where those participants become vulnerable, and then proving that a strategy based on that behaviour—not the indicator itself—can capture the opportunity after realistic costs on genuinely new data.
