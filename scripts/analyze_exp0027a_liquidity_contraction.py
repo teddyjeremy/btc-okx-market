@@ -71,7 +71,7 @@ def main():
             raw.append({
               "event_type":name,"direction":direction,"trigger_sec":t,
               "trigger_ms":t*1000,"split":"development_oct01_20" if t*1000<pd.Timestamp("2026-10-21",tz="UTC").value//1_000_000 else "later_period_previously_inspected_oct21_31",
-              "trigger_date":row.dt.date().isoformat(),"mid":float(row.mid),
+              "trigger_date":pd.Timestamp(row["dt"]).date().isoformat(),"mid":float(row.mid),
               "spread_bps":float(row.spread_bps),"sell_flow":float(row.sell_flow),
               "buy_flow":float(row.buy_flow),"signed_flow":float(row.signed_flow),
               "book_imbalance_10":float(row.book_imbalance_10),
