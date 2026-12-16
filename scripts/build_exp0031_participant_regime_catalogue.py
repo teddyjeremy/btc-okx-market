@@ -72,8 +72,9 @@ def main():
     # Past-only volatility cutoffs; never use the current/future distribution.
     vol_hi = vol12.groupby(x.segment).transform(lambda s: past_q(s,.75))
     vol_lo = vol12.groupby(x.segment).transform(lambda s: past_q(s,.25))
-    x["regime_strong_up"] = (ret48 > 0) & (ret12 > 0) & (x.close > x.open) & (vol12 >= vol_lo)
-    x["regime_strong_down"] = (ret48 < 0) & (ret12 < 0) & (x.close < x.open) & (vol12 >= vol_lo)
+    trend_strength = ret48.abs().groupby(x.segment).transform(lambda z: past_q(z,.75))
+    x["regime_strong_up"] = (ret48 > trend_strength) & (ret12 > 0)
+    x["regime_strong_down"] = (ret48 < -trend_strength) & (ret12 < 0)
     x["regime_range_compression"] = (vol12 <= vol_lo) & (ret12.abs() <= ret12.abs().groupby(x.segment).transform(lambda s: past_q(s,.50)))
     x["regime_high_volatility"] = vol12 >= vol_hi
     x["regime_upside_breakout"] = x.breakout_up
