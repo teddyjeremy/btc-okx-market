@@ -1,0 +1,50 @@
+name: EXP-0036 exact funding cashflow audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0036_funding_cashflows.py"
+      - ".github/workflows/exp0036-funding-cashflow-audit.yml"
+      - "research/strategy-lab/EXP-0036-funding-cashflow-audit-plan.md"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0036-funding-cashflow-audit
+  cancel-in-progress: false
+jobs:
+  funding-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download corrected EXP-0035 trade artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0035-failed-reclaim-counter-side-49833610447
+          path: trade-artifact
+          repository: ${{ github.repository }}
+          run-id: 49833610447
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare verified ledger
+        run: |
+          mkdir -p input
+          find trade-artifact -name "trade_ledger.csv" -print -quit | xargs -I{} cp "{}" input/trade_ledger.csv
+          test -s input/trade_ledger.csv
+          python -m py_compile scripts/analyze_exp0036_funding_cashflows.py
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "huggingface_hub>=0.27.0"
+      - name: Apply exact settlement cashflows
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_exp0036_funding_cashflows.py
+      - name: Upload funding-adjusted ledger and audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0036-funding-cashflow-audit-${{ github.run_id }}
+          path: research-output/exp0036-funding-cashflow-audit/
+          if-no-files-found: error
+          retention-days: 30
