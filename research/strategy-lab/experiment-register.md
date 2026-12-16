@@ -235,3 +235,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 | EXP-0030C-PREFLIGHT | Is the Q3 one-second joined book/trade series sufficiently complete to support profile-event path replay? | Coverage audit only; normal-source 1h/4h/24h POC/VAH/VAL touch, cross and failed-break events; deduplicate exact timestamp/reference/event/direction | Event direction retained; long and short reported separately | First observed quote strictly after completed 5m event; measure delay and full 180m path availability | No trading outcome or stop/target result in preflight; eligibility gate frozen at delay <=5s, full 180m path, max inter-observation gap <=2s | October 2026 discovery | None; October 21–31 already inspected | 30,990 event labels before path-coverage exclusions | Not applicable | Not applicable | Not applicable | Coverage audit only. GitHub run 49780814016 was queued when registered; no result or strategy promotion claimed. Script: `scripts/preflight_exp0030c_path_coverage.py`. |
+
+
+### EXP-0030C path preflight — completed
+
+- Run [49780814016](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49780814016) succeeded; artifact 16991176151.
+- Q3 one-second midpoint/spread source: 2,649,552 unique seconds, 2026-10-01 00:00:00 to 2026-10-31 15:59:59 UTC. Median gap 1s, p95/p99 1s, max 21s; 8 gaps >1s, 7 >2s, 4 >5s, none >60s.
+- 30,990 event labels at 7,385 unique timestamps; 30,861 full 180m paths; 30,220 passed the frozen gate (next quote <=5s, full 180m, no gap >2s). This is 97.5% of labels, not 30,220 independent trades.
+- Critical execution-source audit: the Q3 joined artifact retains only `sec`, `mid`, and `spread_bps` for this path file; it does not retain exact best bid/ask. Midpoint +/- half-spread is an estimate, not an observed executable quote.
+- Added exact top-of-book extraction from the original OKX 50-level archive: `scripts/build_exp0030c_topbook.py`; workflow `.github/workflows/exp0030c-topbook-extraction.yml`. Run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was queued. Await this artifact and audit its gaps/quote validity before actual trade replay.
+- No strategy performance result or promotion from this coverage experiment.
