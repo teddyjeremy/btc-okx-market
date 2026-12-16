@@ -260,8 +260,8 @@ def make_event(setup,conf,direction):
       "ask_depth_change_5m_pct":float(setup.ask_depth_change_5m_pct),
       "book_imbalance_5m":float(setup.book_imbalance_5m),
       "normal_delta_ratio_5m":float(setup.normal_signed_flow_5m/setup.normal_total_flow_5m) if setup.normal_total_flow_5m else np.nan,
-      "rpi_delta_ratio_5m":float((conf.buy_qty_rpi-conf.sell_qty_rpi)/(conf.buy_qty_rpi+conf.sell_qty_rpi)) if conf.buy_qty_rpi+conf.sell_qty_rpi else np.nan,
-      "rpi_share_5m":float((conf.buy_qty_rpi+conf.sell_qty_rpi)/(conf.buy_qty_rpi+conf.sell_qty_rpi+conf.buy_qty_normal+conf.sell_qty_normal)) if (conf.buy_qty_rpi+conf.sell_qty_rpi+conf.buy_qty_normal+conf.sell_qty_normal)>0 else np.nan,
+      "rpi_delta_ratio_confirmation_1m":float((conf.buy_qty_rpi-conf.sell_qty_rpi)/(conf.buy_qty_rpi+conf.sell_qty_rpi)) if conf.buy_qty_rpi+conf.sell_qty_rpi else np.nan,
+      "rpi_share_confirmation_1m":float((conf.buy_qty_rpi+conf.sell_qty_rpi)/(conf.buy_qty_rpi+conf.sell_qty_rpi+conf.buy_qty_normal+conf.sell_qty_normal)) if (conf.buy_qty_rpi+conf.sell_qty_rpi+conf.buy_qty_normal+conf.sell_qty_normal)>0 else np.nan,
       "confirmation_normal_signed_flow":float(conf.normal_signed_flow),
       "confirmation_rpi_signed_flow":float(conf.rpi_signed_flow),
     }
