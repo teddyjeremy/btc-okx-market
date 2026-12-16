@@ -79,7 +79,7 @@ def main():
      # Map each completed 5m bar to the first quote at/after its close. No intrabar feature leakage.
      bar_ix=np.flatnonzero((panel.close_ms.to_numpy()>=int(sec[i]*1000+300000))&
                            (panel.close_ms.to_numpy()<=int(end*1000)))
-     bar_quote={int(k):int(np.searchsorted(sec,int(panel.iloc[k].close_ms//1000),side="left")) for k in bar_ix}
+     quote_to_bar={int(np.searchsorted(sec,int(panel.iloc[k].close_ms//1000),side="left")):int(k) for k in bar_ix}
      for k in range(i,j+1):
       px=float(bid[k] if side=="long" else ask[k])
       best=max(best,px) if side=="long" else min(best,px)
@@ -96,16 +96,18 @@ def main():
       if style=="target_or_flow_invalidation":
        # Evaluate only after a full 5m bar closes and only after +0.5R favourable excursion.
        if (best>=entry+.5*risk if side=="long" else best<=entry-.5*risk):
-        for bi,bq in list(bar_quote.items()):
-         if bq==k and bq<len(sec):
-          br=panel.iloc[bi];f=float(br.flow) if pd.notna(br.flow) else np.nan
+        bi=quote_to_bar.get(k)
+        if bi is not None:
+          br=panel.iloc[bi]
+          f=float(br.flow) if pd.notna(br.flow) else np.nan
           q=float(br.flow_q75) if pd.notna(br.flow_q75) else np.nan
           pr=float(br.aggressor_progress) if pd.notna(br.aggressor_progress) else np.nan
           pq=float(br.progress_q25) if pd.notna(br.progress_q25) else np.nan
           opposing=(f<0 if side=="long" else f>0)
           if opposing and np.isfinite(q) and np.isfinite(pq) and abs(f)>=q and pr<=pq:
-           exit_idx=k;reason="opposing_flow_invalidation";flow_trigger_ms=int(br.close_ms);break
-         if exit_idx is not None:break
+           exit_idx=k;reason="opposing_flow_invalidation";flow_trigger_ms=int(br.close_ms)
+        if exit_idx is not None:break
+
         if exit_idx is not None:break
      if exit_idx is None:exit_idx=j;reason="safety_cap"
      xp=float(bid[exit_idx] if side=="long" else ask[exit_idx])
