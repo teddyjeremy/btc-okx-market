@@ -65,7 +65,7 @@ def run_config(events,sec,mid,spread,cfg):
         if not np.isfinite(mid[ei]) or not np.isfinite(spread[ei]): continue
         entry_mid=float(mid[ei]); entry_spread=float(spread[ei])
         entry_ask=entry_mid*(1+entry_spread/20000)
-        atr=float(getattr(r,"5m_atr_14_bps"))
+        atr=float(r.atr_14_bps)
         if not np.isfinite(atr) or atr<=0: skipped["invalid_risk"]+=1; continue
         buffer_bps=max(1.0,atr*cfg["buffer_atr"])
         # The sweep low is the structural failure point; the volatility buffer is
@@ -149,7 +149,7 @@ def run_config(events,sec,mid,spread,cfg):
     return pd.DataFrame(rows),skipped
 
 def main():
-    events=pd.read_csv(EVENTS)
+    events=pd.read_csv(EVENTS).rename(columns={"5m_atr_14_bps":"atr_14_bps"})
     profiles=pd.read_csv(PROFILES)
     source=pd.read_parquet(SOURCE,columns=["sec","mid","spread_bps"])
     events["trigger_close_ms"]=events.trigger_close_ms.astype("int64")
