@@ -199,3 +199,23 @@ For prior-low sweep/reclaim long episodes, the 1h POC above the trigger close wa
 Profile quartiles and normal-vs-RPI delta divergence did not provide stable entry filters. Example: the normal-selling/RPI-buying 1h delta state averaged +11.78bps in development (n31) but -17.07bps later (n17). Do not promote this divergence.
 
 The next stage is a one-second event replay with the frozen sweep/reclaim event set. Test event-low structural invalidation with a volatility buffer, loss-of-reclaim behavioural invalidation, 1h POC/VAH objectives and a causal trailing stop. Use observed ask for long entry and bid for exit; one position per configuration; fee sensitivity and path-gap audit. Fixed 60m/180m exits are comparison and safety-cap diagnostics only.
+
+
+## EXP-0025B completed dynamic-exit replay decision (16 December 2026)
+
+The corrected one-second replay is complete in [run 49742033250](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49742033250); findings are in [EXP-0025B](EXP-0025B-sweep-reclaim-dynamic-exit-replay-49742033250.md).
+
+The prior-low sweep/reclaim set contained 187 reference labels but only 176 unique completed-5m trigger timestamps. Simultaneous 4h/session/24h reference labels were merged into one market episode, preferring the broadest reference, to prevent counting the same candle as multiple trades. The replay produced 854 configuration-trade rows across seven predeclared exit families. All completed trades entered one second after the signal and had complete sampled one-second paths with maximum observed gap of one second.
+
+Every tested exit family had negative mean net results in both October segments after observed spread crossing plus 2bps round-trip stress, before exchange fees. The three-second loss-of-reclaim exit triggered on 50/73 development trades and 32/40 later trades. For the 0.25 ATR stop / 1h POC objective, the POC was reached before the structural stop in only 29/68 development and 17/39 later trades. The +1R / 0.5R trailing stop did not rescue the setup. No exit is promoted.
+
+**Interpretation:** the immediate next-second entry after a 5m close-back-above reference is not a valid rule. The event frequently fails to establish sustained acceptance. The next experiment should focus on the sequence *after* the reclaim and test entry timing, not search more stop multipliers or profile filters.
+
+## Next experiment: EXP-0025C post-reclaim acceptance and retest entry
+
+Use the same frozen 176-episode cohort and one-second path. Compare only a small, predeclared set:
+1. Immediate entry baseline (already measured in EXP-0025B).
+2. Sustained acceptance: require a fixed, predeclared run of consecutive one-second bids above the reclaimed reference before entering; set a maximum wait and record events that never qualify.
+3. Retest-and-hold: require price to revisit a narrow zone above the reclaimed reference, avoid acceptance below it, then recover above a predeclared confirmation threshold before entry.
+
+For each entry rule, record entry distance from the reference, delay, risk to the sweep-low invalidation, missed events, subsequent retest failures, and target distance to the entry-time 1h POC/VAH. Reuse the same structural invalidation and target logic from EXP-0025B so entry timing is the only changing dimension. Replay one position at a time, preserve the 180m safety cap, report path gaps and the same cost sensitivities. Freeze thresholds before evaluating results; do not optimize a wide grid. If neither acceptance nor retest improves net expectancy and downside tails, reject the event family rather than keep tuning it.
