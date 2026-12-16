@@ -83,3 +83,12 @@ Aggregate L2 does not identify owners or order IDs. Quantity reductions can aris
 - BH/FDR table;
 - candidate-only quote-side replay and cost sensitivity;
 - complete report and experiment-register entry, including null/failed tests.
+
+
+## Implementation staging clarification (2026-12-16)
+
+EXP-0041A is the first-stage, October-only aggregate response study implemented in `scripts/analyze_exp0041a_pressure_liquidity.py` and `.github/workflows/exp0041a-pressure-liquidity.yml`. It joins the EXP-0040 one-second side/band quantity-change series to the existing Q3 one-second signed-flow/depth panel. It tests high buyer/seller aggression with ask/bid additions or reductions, using matched low-pressure controls within the same UTC date and 30-minute bucket, date-cluster bootstrap and BH correction.
+
+**EXP-0041A does not perform exact trade-to-price-level matching.** The EXP-0040 compact daily parquet stores second-level changes aggregated by side and cumulative distance band; it does not retain the individual touched price levels. Accordingly, EXP-0041A labels additions/reductions only as side-level replenishment/consumption proxies. It cannot distinguish execution from cancellation/amendment/repricing or prove same-price replenishment. The exact-price matching, residual attribution and migration hypotheses in the original design require a separate raw L2 + raw trade replay stage (EXP-0041B), and must not be claimed from EXP-0041A results.
+
+EXP-0041A uses existing October artifacts only: EXP-0040 run 49865725608 and Q3 enriched run 49492606057. It does not access November data. October 21–31 remains previously inspected, not pristine holdout.
