@@ -388,3 +388,5 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 - Added `scripts/build_exp0033b_frozen_reference_events.py`; all sweep/touch/cross events use the level from the preceding completed 5m bar, known before the event candle starts. Current-close level drift is recorded separately.
 - EXP-0033 workflow updated to download the EXP-0023B causal profile feature artifact, build frozen reference events, then rerun the integrated matched analysis. This is the current active run path. The current matcher still does not match controls on distance to the same reference; this limitation is explicitly retained for the next robustness stage.
+
+- EXP-0033B first workflow attempt [49830494557](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49830494557) failed because the workflow still validated the now-obsolete EXP-0030A event CSV after switching to the new frozen-reference builder. Removed the stale download and validation. Corrected rerun [49830723431](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49830723431) is running.
