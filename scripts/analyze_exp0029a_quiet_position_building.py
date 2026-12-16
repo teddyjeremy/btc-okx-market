@@ -43,7 +43,7 @@ def main():
  d["event_free"]=~d.minute_sec.isin(blocked)
  matches=[]
  for e in ev.itertuples():
-  r=d.loc[e.i]; date=r.dt.date(); bucket=r.dt.hour*2+r.dt.minute//30
+  r=d.loc[e.i]; date=r["dt"].date(); bucket=r["dt"].hour*2+r["dt"].minute//30
   c=d[(d.dt.dt.date==date)&((d.dt.dt.hour*2+d.dt.dt.minute//30)==bucket)&d.event_free&d.valid].copy()
   c=c.dropna(subset=MF)
   if len(c)<3: continue
