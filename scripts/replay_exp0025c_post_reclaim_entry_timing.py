@@ -24,6 +24,8 @@ def find_entry(start_idx,deadline,sec,bids,reference,mode):
     below=0; accepted=0; retested=False
     for j in range(start_idx,len(sec)):
         if int(sec[j])>deadline: break
+        if j>start_idx and int(sec[j])-int(sec[j-1])>1:
+            return None,"gap_during_confirmation"
         bid=float(bids[j])
         if not np.isfinite(bid): continue
         below=below+1 if bid<reference else 0
@@ -68,7 +70,7 @@ def summarize(g,fee):
     }
 
 def replay(events,sec,mid,spread,cfg):
-    ledger=[]; skips={"overlap":0,"entry_confirmation":0,"invalidated":0,
+    ledger=[]; skips={"overlap":0,"entry_confirmation":0,"invalidated":0,"confirmation_gap":0,
                       "target_not_above_entry":0,"invalid_risk":0,"no_path":0}
     next_free=-1
     bids_all=mid*(1-spread/20000)
@@ -83,6 +85,7 @@ def replay(events,sec,mid,spread,cfg):
                                            float(r.reference_price),cfg["entry"])
         if entry_idx is None:
             if entry_reason=="invalidated_below_reclaim": skips["invalidated"]+=1
+            elif entry_reason=="gap_during_confirmation": skips["confirmation_gap"]+=1
             else: skips["entry_confirmation"]+=1
             continue
         delay=int(sec[entry_idx]-decision)
