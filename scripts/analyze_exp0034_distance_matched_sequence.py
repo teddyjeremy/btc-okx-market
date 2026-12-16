@@ -74,7 +74,8 @@ def main():
   [x.get("regime_strong_up",False),x.get("regime_strong_down",False),x.get("regime_range_compression",False),x.get("regime_high_volatility",False)],
   ["strong_up","strong_down","range_compression","high_volatility"],default="mixed")
  # Use only public structural/profile references; oscillator and moving-average events are intentionally excluded.
- refs=pd.read_csv(REFS,usecols=["close_ms","reference","event","direction","distance_bps","pre_distance_bps","level","prior_touches_12"])\n distances=pd.read_csv(DIST,usecols=["close_ms","reference","pre_distance_bps"])
+ refs=pd.read_csv(REFS,usecols=["close_ms","reference","event","direction","distance_bps","pre_distance_bps","level","prior_touches_12"])
+ distances=pd.read_csv(DIST,usecols=["close_ms","reference","pre_distance_bps"])
  refs["reference"]=refs.reference.astype(str)
  is_profile=refs.reference.str.startswith(("vp_1h_normal_","vp_4h_normal_","vp_24h_normal_"))
  is_structure=refs.reference.isin(["prev_day_high","prev_day_low","confirmed_pivot_high","confirmed_pivot_low"])
@@ -103,7 +104,7 @@ def main():
   "opposing_depth_change","signed_flow","total_flow","flow_imbalance","directional_progress_bps",
   "oi_1h_oi_contracts_pct_change_1","ls_accounts_1h_long_short_account_ratio",
   "top_accounts_1h_top_trader_long_short_account_ratio","top_positions_1h_top_trader_long_short_position_ratio",
-  "funding_rate","mark_index_mark_index_premium_bps","5m_rsi_14","5m_atr_14_bps"]
+  "funding_rate","mark_index_mark_index_premium_bps","5m_rsi_14","5m_atr_14_bps","pre_atr"]
  event_cols=[c for c in event_cols if c in ev]
  ev[event_cols].to_csv(OUT/"integrated_reference_events.csv",index=False)
  event_times=set(ev.close_ms.astype(int))
@@ -112,10 +113,16 @@ def main():
  for e in ev.itertuples(index=False):
   event_ms=int(e.close_ms)
   candidates=x[(x.utc_date==e.utc_date)&(x.half_hour==e.half_hour)&(~x.close_ms.isin(event_times))
-   &((x.close_ms-event_ms).abs()>=600000)].dropna(subset=PRE).copy()
+   &((x.close_ms-event_ms).abs()>=600000)].copy()
+  same_ref_dist=distances[distances.reference==e.reference][["close_ms","pre_distance_bps"]]
+  candidates=candidates.merge(same_ref_dist,on="close_ms",how="inner")
   pre=pd.Series({c:getattr(e,c) for c in PRE},dtype=float)
+  pre["pre_distance_bps"]=float(e.pre_distance_bps)
+  caliper=max(10.0,0.25*float(e.pre_atr if np.isfinite(e.pre_atr) else 0.0))
+  candidates=candidates[(candidates.pre_distance_bps-e.pre_distance_bps).abs()<=caliper].dropna(subset=PRE+["pre_distance_bps"]).copy()
+  match_cols=PRE+["pre_distance_bps"]
   if candidates.empty or pre.isna().any():
-   skipped.append({"close_ms":event_ms,"event_group":e.event_group,"reason":"no_control_support_or_pre_features"});continue
+   skipped.append({"close_ms":event_ms,"event_group":e.event_group,"reason":"no_same_reference_distance_matched_control_or_pre_features"});continue
   mat=candidates[match_cols].astype(float);joint=pd.concat([pre.to_frame().T,mat],ignore_index=True)
   med=joint.median();scale=(1.4826*(joint-med).abs().median()).replace(0,np.nan)
   scale=scale.fillna(joint.std()).replace(0,1).fillna(1)
