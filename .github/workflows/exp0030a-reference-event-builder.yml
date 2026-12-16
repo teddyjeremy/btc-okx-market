@@ -1,0 +1,69 @@
+name: EXP-0030A causal reference-event builder
+on:
+  push:
+    paths:
+      - "scripts/build_exp0030a_reference_events.py"
+      - "scripts/test_exp0030a_causal_builder.py"
+      - ".github/workflows/exp0030a-reference-event-builder.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exp0030a-reference-event-builder
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Compile and run synthetic tests
+        run: |
+          python -m py_compile scripts/build_exp0030a_reference_events.py scripts/test_exp0030a_causal_builder.py
+          cd scripts && python test_exp0030a_causal_builder.py
+      - name: Download frozen EXP-0014 panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download causal EXP-0023B profiles
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-corrected
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49742033250
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare inputs
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -r -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -r -I{} cp "{}" input/volume_profile_features.csv
+          test -s input/btc_5m_full_market_time_panel.parquet
+          python - <<'PY'
+          import pandas as pd, os
+          p=pd.read_parquet("input/btc_5m_full_market_time_panel.parquet")
+          assert {"close_ms","open","high","low","close"}.issubset(p.columns)
+          print("panel rows",len(p),"columns",len(p.columns))
+          if os.path.exists("input/volume_profile_features.csv"):
+              v=pd.read_csv("input/volume_profile_features.csv",nrows=5)
+              assert "close_ms" in v.columns
+              print("profile columns",len(v.columns))
+          PY
+      - name: Build event catalogue
+        run: python scripts/build_exp0030a_reference_events.py
+      - name: Upload catalogue and coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0030a-reference-events-${{ github.run_id }}
+          path: research-output/exp0030a-reference-events/
+          if-no-files-found: error
+          retention-days: 30
