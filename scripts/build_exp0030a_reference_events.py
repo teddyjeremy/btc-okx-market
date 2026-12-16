@@ -35,7 +35,7 @@ def confirmed_pivots(high,low,left=3,right=3):
 def add_causal_references(panel):
     x=panel.sort_values("close_ms").copy().reset_index(drop=True)
     x["dt"]=pd.to_datetime(x.close_ms,unit="ms",utc=True)
-    x["utc_date"]=x.dt.dt.strftime("%Y-%m-%d")
+    x["utc_date"]=pd.to_datetime(x.close_ms-300000,unit="ms",utc=True).dt.strftime("%Y-%m-%d")
     x["segment"]=contiguous_segments(x.close_ms.astype("int64"))
     for _,idx in x.groupby("segment",sort=False).groups.items():
         g=x.loc[idx]; c=g.close.astype(float); h=g.high.astype(float); l=g.low.astype(float); prev=c.shift(1); d=c.diff()
@@ -49,10 +49,10 @@ def add_causal_references(panel):
         tr=pd.concat([(h-l),(h-prev).abs(),(l-prev).abs()],axis=1).max(axis=1)
         atr=tr.rolling(14,min_periods=14).mean()
         lo14=l.rolling(14,min_periods=14).min(); hi14=h.rolling(14,min_periods=14).max()
-        stoch=100*(c-lo14)/(hi14-lo14).replace(0,np.nan)
+        stoch_raw=100*(c-lo14)/(hi14-lo14).replace(0,np.nan)\n        stoch=stoch_raw.rolling(3,min_periods=3).mean()\n        stoch_d=stoch.rolling(3,min_periods=3).mean()
         values={"ema20":ema[20],"ema50":ema[50],"ema200":ema[200],"rsi14":rsi,
           "macd":macd,"macd_signal":sig,"macd_hist":macd-sig,
-          "bb_upper":mid+2*sd,"bb_mid":mid,"bb_lower":mid-2*sd,"atr14":atr,"stoch_k14":stoch}
+          "bb_upper":mid+2*sd,"bb_mid":mid,"bb_lower":mid-2*sd,"atr14":atr,"stoch_k14_3":stoch,"stoch_d14_3_3":stoch_d}
         ph,pl=confirmed_pivots(h.to_numpy(),l.to_numpy(),LEFT,RIGHT)
         values["confirmed_pivot_high"]=pd.Series(ph,index=idx)
         values["confirmed_pivot_low"]=pd.Series(pl,index=idx)
@@ -100,7 +100,7 @@ def build_events(x):
                 rows.append({**common,"event":"touch","direction":"long" if close>=level else "short"})
             for key,direction in (("cross_up","long"),("cross_down","short"),("failed_up","short"),("failed_down","long")):
                 if flags.get(key): rows.append({**common,"event":key,"direction":direction})
-        for col,thresholds in (("rsi14",(30,50,70)),("stoch_k14",(20,50,80))):
+        for col,thresholds in (("rsi14",(30,50,70)),("stoch_k14_3",(20,50,80)),("stoch_d14_3_3",(20,50,80))):
             cur=r.get(col,np.nan); old=x.iloc[i-1].get(col,np.nan)
             if pd.isna(cur) or pd.isna(old): continue
             for threshold in thresholds:
