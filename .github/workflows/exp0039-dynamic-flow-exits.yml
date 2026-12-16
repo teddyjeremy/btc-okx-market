@@ -52,7 +52,6 @@ jobs:
           find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
           find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
           find book-artifact -name "topbook_1s.parquet" -print -quit | xargs -I{} cp "{}" input/topbook_1s.parquet
-          python scripts/build_exp0033b_frozen_reference_events.py
       - name: Build frozen event catalogue
         run: |
           python -m py_compile scripts/replay_exp0039_dynamic_flow_exits.py scripts/build_exp0033b_frozen_reference_events.py
