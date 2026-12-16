@@ -524,3 +524,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Exploratory directional mean event-minus-control midpoint differences are mostly positive (development roughly +0.15 to +0.38bps; previously inspected Oct21–31 roughly +0.09 to +0.47bps), but these are not promoted: event families overlap, mechanism labels are non-disjoint, statistical test is invalid, and midpoint returns are not executable returns.
 - **Decision: no edge and no participant mechanism promoted.** Do not infer cancellations, same-price replenishment, hidden icebergs, market-maker/institution identity or intent. Full audit: [EXP-0041A corrected-run audit](EXP-0041A-corrected-run-audit.md).
 - Next experiment must use mutually exclusive add-only / reduce-only / mixed / no-change states, correct event/control win-rate reporting, a null-centred date-cluster significance test, signed-vs-absolute return matching sensitivity, and explicit event overlap/dependence reporting. Only then consider raw price-level replay and exact normal-source trade matching. October only; November remains reserved; Oct21–31 is previously inspected, not pristine holdout.
+
+
+## EXP-0041B — mutually exclusive aggregate liquidity states (implementation queued)
+
+- Added `scripts/analyze_exp0041b_disjoint_states.py` and workflow `.github/workflows/exp0041b-disjoint-states.yml`; October inputs are the same verified EXP-0040 and Q3 artifacts. No November data.
+- Each side/second is now classified mutually exclusively as add-only, reduce-only, or mixed (plus no event where neither change occurs). Buyer pressure/ask state and seller pressure/bid state are kept separate; events are de-duplicated by at least 60 seconds within each family.
+- Matching is run twice as a sensitivity: signed trailing 5m return and absolute trailing 5m return, alongside spread, volatility and both-side depth. All event seconds are excluded from controls; controls are unique within each matching run.
+- Inference uses date-level cluster bootstrap confidence intervals and a null-centred date-cluster bootstrap p-value, followed by BH correction. Output reports event win rate, control win rate and percentage-point difference separately. Daily cluster mean is reported separately from event-weighted mean.
+- This is still a coarse cumulative 10bps band study. It does not establish price-level replenishment, cancellations, exact execution matching or participant identity. It is an audit-driven correction, not a parameter search. Await corrected run and artifact audit before conclusions.
