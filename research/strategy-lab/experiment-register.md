@@ -369,3 +369,8 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Corrected run: 409 unique timestamps, 16 mutually exclusive event groups, 2,504 matched outcome rows; controls exclude all event timestamps; global 30m/180m non-overlap; inferential bootstrap only with at least eight active dates.
 - No matched comparison survives BH FDR 5%. Development minimum q among eligible rows ~0.279; later segment has no subgroup with eight active dates; global 180m non-overlap has no subgroup meeting the inference minimum. No promotion.
 - Corrected report: [EXP-0032B disjoint results](EXP-0032B-corrected-disjoint-aggressor-results.md).
+
+- EXP-0033 implementation committed: `scripts/analyze_exp0033_integrated_reference_participant_sequence.py` and `.github/workflows/exp0033-integrated-reference-participant-sequence.yml`. It combines causal structural/profile events with 5m regime, aggressor side/progress, opposing-depth response, OI/positioning, funding/basis context and matched controls.
+- Inputs are the complete de-duplicated EXP-0031 bar-state catalogue (8,800 rows) and EXP-0030A causal reference-event catalogue. EMA/oscillator/Bollinger events are excluded from the primary composite event catalogue; focus is structural highs/lows, profile value edges and POC touches.
+- Matched controls use only one-bar-lagged pre-event features, exclude all event timestamps, and use daily bootstrap only when at least eight active dates are present. Outcomes are EXP-0014 +2bps stress returns, not actual fills. Exact quote-side replay is a later gate.
+- Workflow run [49828788442](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49828788442) was in progress at register update; no EXP-0033 findings claimed yet.
