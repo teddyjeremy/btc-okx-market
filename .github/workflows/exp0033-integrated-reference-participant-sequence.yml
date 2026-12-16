@@ -1,0 +1,61 @@
+name: EXP-0033 integrated reference participant sequence
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0033_integrated_reference_participant_sequence.py"
+      - ".github/workflows/exp0033-integrated-reference-participant-sequence.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0033-integrated-reference-participant-sequence
+  cancel-in-progress: false
+
+jobs:
+  integrated-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download de-duplicated EXP-0031 full bar-state catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0031-participant-regime-catalogue-49819308065
+          path: state-artifact
+          repository: ${{ github.repository }}
+          run-id: 49819308065
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0030A causal reference event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030a-reference-events-49767730234
+          path: reference-artifact
+          repository: ${{ github.repository }}
+          run-id: 49767730234
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find state-artifact -name "bar_state_catalogue.parquet" -print -quit | xargs -I{} cp "{}" input/bar_state_catalogue.parquet
+          find reference-artifact -name "reference_events.csv" -print -quit | xargs -I{} cp "{}" input/reference_events.csv
+          test -s input/bar_state_catalogue.parquet
+          test -s input/reference_events.csv
+          python -m py_compile scripts/analyze_exp0033_integrated_reference_participant_sequence.py
+      - name: Match structural/profile events with participant context
+        run: python scripts/analyze_exp0033_integrated_reference_participant_sequence.py
+      - name: Upload EXP-0033 results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0033-integrated-sequence-${{ github.run_id }}
+          path: research-output/exp0033-integrated-sequence/
+          if-no-files-found: error
+          retention-days: 30
