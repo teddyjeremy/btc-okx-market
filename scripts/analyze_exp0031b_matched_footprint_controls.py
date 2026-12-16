@@ -18,6 +18,8 @@ LABELS = [
     "regime_failed_upside_breakout",
     "footprint_aggressive_flow_low_progress",
     "footprint_top_trader_accounts_vs_all_accounts_divergence",
+    "footprint_top_trader_positions_vs_top_accounts_divergence",
+    "footprint_all_accounts_long_top_positions_short",
 ]
 HORIZONS = (15, 30, 60, 180)
 DIRECTIONS = ("long", "short")
