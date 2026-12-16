@@ -69,8 +69,7 @@ def main():
                 x.loc[i,"failed_breakout_down"]=True; below=False
 
     # Regime classification uses completed 5m returns and past-only volatility cutoffs.
-    vol_hi = x.groupby("segment")[vol12.name if hasattr(vol12,"name") else "close"].transform(lambda s: past_q(s,.75))
-    # Explicitly recompute vol threshold on the actual series to avoid name ambiguity.
+    # Past-only volatility cutoffs; never use the current/future distribution.
     vol_hi = vol12.groupby(x.segment).transform(lambda s: past_q(s,.75))
     vol_lo = vol12.groupby(x.segment).transform(lambda s: past_q(s,.25))
     x["regime_strong_up"] = (ret48 > 0) & (ret12 > 0) & (x.close > x.open) & (vol12 >= vol_lo)
@@ -100,7 +99,7 @@ def main():
     oi=num(x,"oi_1h_oi_contracts_pct_change_1")
     oi_usd=num(x,"oi_1h_oi_usd_pct_change_1")
     all_ratio=num(x,"ls_accounts_1h_long_short_account_ratio")
-    top_acc=num(x,"top_accounts_1h_top_trader_long_short_account_ratio")
+    top_acc=num(x,"top_accounts_1h_long_short_account_ratio")
     top_pos=num(x,"top_positions_1h_top_trader_long_short_position_ratio")
     funding=num(x,"funding_rate")
     basis=num(x,"mark_index_mark_index_premium_bps")
