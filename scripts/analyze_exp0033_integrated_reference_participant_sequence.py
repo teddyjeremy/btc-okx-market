@@ -83,6 +83,7 @@ def main():
    refs.reference.eq("prev_day_high")|refs.reference.eq("prev_day_low"),
    refs.reference.str.startswith("confirmed_pivot")],
   ["profile_vah","profile_val","profile_poc","previous_day_extreme","confirmed_swing"],default="other")
+ refs=refs[~((refs.reference_type=="profile_poc")&(refs.event!="touch"))].copy()
  refs["family"]=np.select(
   [refs.event.isin(["failed_up","failed_down"]),refs.event.isin(["cross_up","cross_down"])],
   ["failed_breakout","breakout_cross"],default="reference_touch")
