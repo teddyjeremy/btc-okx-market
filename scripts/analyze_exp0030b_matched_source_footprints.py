@@ -96,14 +96,18 @@ def main():
                             on=["close_ms","utc_date","bucket_30m"],how="left",validate="many_to_one")
     valid_features=p[feature_cols].notna().all(axis=1).to_numpy()
     matches=[]
-    # Match within same UTC date and 30-minute bucket, without using event-bar flow/outcomes.
+    # Pre-index controls by reference/date/time bucket to avoid repeatedly scanning
+    # the full panel for every event label.
+    controls_by_key={}
+    for ref, near in near_by_ref.items():
+        eligible=p.loc[(~near)&valid_features]
+        for (day,bucket), group in eligible.groupby(["utc_date","bucket_30m"],sort=False):
+            controls_by_key[(ref,day,int(bucket))]=group
+    # Match within same UTC date and 30-minute bucket; strictly pre-event features only.
     for _,e in merged.iterrows():
-        ref_near=near_by_ref.get(str(e.reference))
-        if ref_near is None: continue
-        controls=p.loc[(~ref_near)&valid_features]
-        pool=controls[(controls.utc_date==e.utc_date)&(controls.bucket_30m==e.bucket_30m)]
-        if pool.empty: continue
-        # Exclude controls close to the event itself and skip incomplete pre-event context.
+        key=(str(e.reference),e.utc_date,int(e.bucket_30m))
+        pool=controls_by_key.get(key)
+        if pool is None or pool.empty: continue
         pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
         if pool.empty: continue
         cols=feature_cols
@@ -114,8 +118,8 @@ def main():
         dist=np.sqrt(np.nanmean(((arr-evv)/mad)**2,axis=1))
         order=np.argsort(dist)[:N_CONTROLS]
         for rank,j in enumerate(order,1):
-            c=pool.iloc[int(j)]
-            matches.append({"event_close_ms":int(e.close_ms),"control_close_ms":int(c.close_ms),
+            row=pool.iloc[int(j)]
+            matches.append({"event_close_ms":int(e.close_ms),"control_close_ms":int(row.close_ms),
                 "reference":e.reference,"family":e.family,"event":e.event,"direction":e.direction,
                 "control_rank":rank,"match_distance":float(dist[j]),"utc_date":e.utc_date,
                 "bucket_30m":int(e.bucket_30m)})
