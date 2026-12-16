@@ -100,15 +100,17 @@ def main():
     oi=num(x,"oi_1h_oi_contracts_pct_change_1")
     oi_usd=num(x,"oi_1h_oi_usd_pct_change_1")
     all_ratio=num(x,"ls_accounts_1h_long_short_account_ratio")
-    top_acc=num(x,"top_accounts_1h_long_short_account_ratio")
-    top_acc=num(x,"top_accounts_1h_top_trader_long_short_account_ratio")\n    top_pos=num(x,"top_positions_1h_top_trader_long_short_position_ratio")
+    top_acc=num(x,"top_accounts_1h_top_trader_long_short_account_ratio")
+    top_pos=num(x,"top_positions_1h_top_trader_long_short_position_ratio")
     funding=num(x,"funding_rate")
     basis=num(x,"mark_index_mark_index_premium_bps")
     x["footprint_price_up_oi_up"]=(ret12>0)&(oi>0)
     x["footprint_price_down_oi_up"]=(ret12<0)&(oi>0)
     x["footprint_price_up_oi_down"]=(ret12>0)&(oi<0)
     x["footprint_price_down_oi_down"]=(ret12<0)&(oi<0)
-    x["footprint_top_trader_accounts_vs_all_accounts_divergence"]=(top_acc>1)&(all_ratio<1) | (top_acc<1)&(all_ratio>1)\n    x["footprint_top_trader_positions_vs_top_accounts_divergence"]=(top_pos>1)&(top_acc<1) | (top_pos<1)&(top_acc>1)\n    x["footprint_all_accounts_long_top_positions_short"]=(all_ratio>1)&(top_pos<1)
+    x["footprint_top_trader_accounts_vs_all_accounts_divergence"]=(top_acc>1)&(all_ratio<1) | (top_acc<1)&(all_ratio>1)
+    x["footprint_top_trader_positions_vs_top_accounts_divergence"]=(top_pos>1)&(top_acc<1) | (top_pos<1)&(top_acc>1)
+    x["footprint_all_accounts_long_top_positions_short"]=(all_ratio>1)&(top_pos<1)
     x["footprint_all_accounts_short_top_positions_long"]=(all_ratio<1)&(top_pos>1)
     # Forced-flow proxy deliberately requires several coincident footprints; still not liquidation proof.
     oi_drop = oi.groupby(x.segment).transform(lambda s: s <= past_q(s,.10))
@@ -147,6 +149,7 @@ def main():
 
     coverage={}
     for c in ["close_ms","oi_1h_oi_contracts_pct_change_1","ls_accounts_1h_long_short_account_ratio",
+              "top_accounts_1h_top_trader_long_short_account_ratio",
               "top_positions_1h_top_trader_long_short_position_ratio","funding_rate","mark_index_mark_index_premium_bps"]:
         if c in x:
             s=x[c].dropna()
