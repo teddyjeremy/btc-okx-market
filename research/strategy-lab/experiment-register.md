@@ -499,3 +499,15 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Cumulative 1–2bps bands: displayed additions exceeded reductions on both bid and ask sides. At 5bps the totals were near balanced; at 10bps reductions modestly exceeded additions; 25–50bps were near balanced.
 - These are cumulative, overlapping distance bands and gross repeated quantity changes in native contract units. They are not net beginning-to-ending depth, participant inventory, or cancellation counts. No tradable edge follows from this accounting alone.
 - Full audited table and caveats: [EXP-0040 results](EXP-0040-gross-l2-add-reduce-results.md). Next preregistered question: [EXP-0041 liquidity under aggressive pressure](EXP-0041-liquidity-under-aggressive-pressure-plan.md).
+
+
+## EXP-0041A — aggressive pressure × aggregated L2 response (running)
+
+- Implementation: `scripts/analyze_exp0041a_pressure_liquidity.py`; workflow: `.github/workflows/exp0041a-pressure-liquidity.yml`.
+- Workflow run: [49897076548](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49897076548).
+- Inputs: October EXP-0040 second-level book-change artifact from run 49865725608 and Q3 one-second flow/depth panel from run 49492606057. No November data.
+- Predeclared event families: high buyer aggression with ask-side reductions/additions; high seller aggression with bid-side reductions/additions. Events separated by at least 60 seconds.
+- Controls: low-pressure seconds in the same UTC date and 30-minute bucket, nearest on spread, trailing 5-minute return/volatility and bid/ask depth; all event timestamps excluded from controls.
+- Outcomes: 5/15/30/60/300-second midpoint response; date-cluster bootstrap and BH correction.
+- Critical scope limit: EXP-0041A has side × cumulative 10-bps band quantities only, not exact price-level updates. Additions/reductions are coarse proxies, not exact consumption/replenishment or cancellations. Exact price-level trade matching is deferred to EXP-0041B and must not be inferred from this stage.
+- Status at registration: workflow launched; results pending. October 21–31 previously inspected, not pristine holdout.
