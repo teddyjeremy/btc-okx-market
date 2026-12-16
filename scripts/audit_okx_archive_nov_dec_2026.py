@@ -69,7 +69,8 @@ def main():
                     key=(str(name),str(x.get("dateTs") or x.get("dataTs") or ""))
                     if url and key not in seen:
                         seen.add(key)
-                        files.append({"name":str(name) if name else None,"date":str(x.get("date") or x.get("dateTs") or x.get("dataTs") or ""),"size":x.get("fileSize") or x.get("size")})
+                        date_raw=x.get("date") or x.get("dateTs") or x.get("dataTs") or ""
+                        files.append({"name":str(name) if name else None,"date_raw":str(date_raw),"date_utc":datetime.fromtimestamp(int(date_raw)/1000,timezone.utc).isoformat() if str(date_raw).isdigit() else None,"size":x.get("fileSize") or x.get("size"),"download_url":url})
                 out["modules"].append({"module":module,"dataset":label,"aggregation":agg,"requested_chunk":[str(a),str(b)],"listed_archive_count":len(files),"archives":files})
                 print(f"MODULE={module} {label} {a}..{b}: {len(files)} archive(s)",flush=True)
             except Exception as e:
