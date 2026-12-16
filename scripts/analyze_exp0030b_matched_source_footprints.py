@@ -96,6 +96,7 @@ def main():
                             on=["close_ms","utc_date","bucket_30m"],how="left",validate="many_to_one")
     valid_features=p[feature_cols].notna().all(axis=1).to_numpy()
     matches=[]
+    support_rows=[]
     # Pre-index controls by reference/date/time bucket to avoid repeatedly scanning
     # the full panel for every event label.
     controls_by_key={}
@@ -107,12 +108,19 @@ def main():
     for _,e in merged.iterrows():
         key=(str(e.reference),e.utc_date,int(e.bucket_30m))
         pool=controls_by_key.get(key)
-        if pool is None or pool.empty: continue
+        if pool is None or pool.empty:
+            support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":0,"status":"no_pool"})
+            continue
         pool=pool[np.abs(pool.close_ms.astype("int64")-int(e.close_ms))>5*300000]
-        if pool.empty: continue
+        if pool.empty:
+            support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":0,"status":"excluded_nearby"})
+            continue
         cols=feature_cols
         evv=e[cols].to_numpy(dtype=float)
-        if not np.isfinite(evv).all(): continue
+        if not np.isfinite(evv).all():
+            support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":len(pool),"status":"event_features_missing"})
+            continue
+        support_rows.append({"event_close_ms":int(e.close_ms),"reference":e.reference,"event":e.event,"direction":e.direction,"utc_date":e.utc_date,"bucket_30m":int(e.bucket_30m),"eligible_controls":len(pool),"status":"matched_pool_available"})
         arr=pool[cols].to_numpy(dtype=float)
         med,mad=robust_scale(np.vstack([arr,evv]))
         dist=np.sqrt(np.nanmean(((arr-evv)/mad)**2,axis=1))
@@ -124,7 +132,11 @@ def main():
                 "control_rank":rank,"match_distance":float(dist[j]),"utc_date":e.utc_date,
                 "bucket_30m":int(e.bucket_30m)})
     m=pd.DataFrame(matches)
-    if m.empty: raise RuntimeError("No matched controls; do not relax matching after observing outcomes.")
+    pd.DataFrame(support_rows).to_csv(OUT/"control_support_diagnostic.csv",index=False)
+    if m.empty:
+        # Preserve the failed matching result and continue the independent source-footprint
+        # measurement. No matched outcome claim is made when control support is absent.
+        m=pd.DataFrame(columns=["event_close_ms","control_close_ms","reference","family","event","direction","control_rank","match_distance","utc_date","bucket_30m"])
     # Attach directional event and control outcomes from the same full-market panel.
     outcomes={}
     for h in HORIZONS:
@@ -150,7 +162,9 @@ def main():
               ("trade_count","qty_native","buy_qty_native","sell_qty_native")}
         src_arrays[source]=(times,pref)
     src_rows=[]
-    for label, frame, timecol in (("event",m,"event_close_ms"),("control",m,"control_close_ms")):
+    source_frames=[("event",event_rows,"close_ms")]
+    if not m.empty: source_frames.append(("control",m,"control_close_ms"))
+    for label, frame, timecol in source_frames:
         unique=np.sort(frame[timecol].dropna().astype("int64").unique())
         for ts in unique:
             for source in ("0","1"):
@@ -166,6 +180,11 @@ def main():
     src=pd.DataFrame(src_rows)
     # Pair source footprints by event/control pair; controls may be reused, retain pair-level weighting.
     src.to_csv(OUT/"source_separated_5m_windows.csv",index=False)
+    event_src=src[src.kind.eq("event")].merge(event_rows[["close_ms","family","reference","event","direction"]].drop_duplicates(),left_on="close_ms",right_on="close_ms",how="left")
+    event_src.groupby(["family","reference","event","direction","source"],dropna=False,as_index=False).agg(
+        event_labels=("close_ms","count"),windows=("close_ms","nunique"),trade_count_mean=("trade_count","mean"),
+        qty_native_mean=("qty_native","mean"),delta_native_mean=("delta_native","mean"),
+        delta_fraction_median=("delta_fraction","median")).to_csv(OUT/"source_footprints_by_event.csv",index=False)
     m.to_csv(OUT/"matched_event_control_pairs.csv",index=False)
     summary=[]
     for (fam,evtype,direction),g in m.groupby(["family","event","direction"]):
@@ -179,14 +198,16 @@ def main():
                 "median_event_minus_control_bps":float(z[col].median()),
                 "positive_fraction":float((z[col]>0).mean()),
                 "daily_bootstrap":day_bootstrap(z,col,seed=SEED+h)})
-    pd.DataFrame(summary).to_csv(OUT/"matched_outcome_summary.csv",index=False)
+    pd.DataFrame(summary,columns=["family","event","direction","horizon_min","matched_pairs","mean_event_minus_control_bps","median_event_minus_control_bps","positive_fraction","daily_bootstrap"]).to_csv(OUT/"matched_outcome_summary.csv",index=False)
     # Footprint summary by source and matched/unmatched status. RPI is never merged into source 0.
     src_summary=src.groupby(["kind","source"],as_index=False).agg(
         windows=("close_ms","nunique"),trade_count=("trade_count","mean"),
         qty_native_mean=("qty_native","mean"),delta_native_mean=("delta_native","mean"),
         delta_fraction_median=("delta_fraction","median"))
     src_summary.to_csv(OUT/"source_separated_summary.csv",index=False)
+    support=pd.DataFrame(support_rows)
     meta={"experiment":"EXP-0030B","panel_rows":len(panel),"event_rows":len(event_rows),
+        "support_rows":len(support_rows),"support_status_counts":support.status.value_counts().to_dict() if not support.empty else {},
         "matched_pairs":len(m),"unique_event_times_matched":int(m.event_close_ms.nunique()),
         "control_unique_times":int(m.control_close_ms.nunique()),
         "panel_first_close_utc":str(pd.to_datetime(panel.close_ms.min(),unit="ms",utc=True)),
