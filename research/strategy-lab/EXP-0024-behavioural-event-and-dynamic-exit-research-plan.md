@@ -219,3 +219,28 @@ Use the same frozen 176-episode cohort and one-second path. Compare only a small
 3. Retest-and-hold: require price to revisit a narrow zone above the reclaimed reference, avoid acceptance below it, then recover above a predeclared confirmation threshold before entry.
 
 For each entry rule, record entry distance from the reference, delay, risk to the sweep-low invalidation, missed events, subsequent retest failures, and target distance to the entry-time 1h POC/VAH. Reuse the same structural invalidation and target logic from EXP-0025B so entry timing is the only changing dimension. Replay one position at a time, preserve the 180m safety cap, report path gaps and the same cost sensitivities. Freeze thresholds before evaluating results; do not optimize a wide grid. If neither acceptance nor retest improves net expectancy and downside tails, reject the event family rather than keep tuning it.
+
+
+## EXP-0025C completed entry-timing decision (16 December 2026)
+
+[Run 49742798653](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49742798653) compared immediate entry, 30-second sustained acceptance and retest/bounce entry on the same frozen prior-low sweep/reclaim episodes, holding the 0.50 ATR structural stop and 1h POC target constant. Findings: [EXP-0025C report](EXP-0025C-post-reclaim-entry-timing-49742798653.md).
+
+Neither confirmation rule created a stable edge. Development/later mean net outcomes after observed spread plus 2bps round-trip stress were:
+- Immediate: -3.88 / -1.85bps.
+- 30-second acceptance: -2.60 / -4.17bps.
+- Retest/bounce: -1.66 / -8.45bps.
+
+The retest rule generated only 22 development and 12 later trades; 75 episodes were invalidated below the reclaim before entry and 49 never completed the required retest/bounce. Acceptance increased entry distance and initial risk; it did not reproduce. No variant had PF>1 in both segments.
+
+**Final decision on this event family:** reject the prior-low sweep/reclaim as a standalone strategy under the tested definitions. Do not tune additional seconds, retest widths, or ATR multipliers on October.
+
+## Next experiment: EXP-0026A full-market aggressive-flow absorption catalogue
+
+Move away from candle-only sweep labels and study the participant interaction more directly using the full one-second trade/book series:
+- Aggregate one-second trade flow and visible 10-level depth into completed one-minute bars; retain signed buy/sell contracts and normal/RPI separation where available.
+- Detect high aggressive sell effort with unusually weak downside price progress, alongside persistent or increasing displayed bid depth and positive bid-side imbalance. Mirror the definition for aggressive buying at resistance.
+- Require a subsequent one-minute confirmation of opposing initiative (price progress through the prior minute extreme plus signed flow turning in the opposing direction). The event trigger is the confirmation close, not the earlier setup bar.
+- Use trailing historical quantiles only, shifted so the current observation cannot set its own threshold. Report setup count, confirmation rate, independent UTC dates and same-direction episode deduplication.
+- Measure 1/5/15/30/60/180m path outcomes as discovery diagnostics, then replay only surviving event types using next-available one-second ask/bid and structural invalidation at the defended setup extreme.
+- Keep the full-market non-event population as a comparison group. Do not call the event institutional absorption, cancellation, liquidation or stop hunting; those identities are not observable.
+- Keep long and short event families separate. No entry/exit rule is promoted until non-overlapping replay, realistic costs, tail-risk analysis and genuinely new-date validation.
