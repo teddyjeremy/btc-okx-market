@@ -439,3 +439,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Descriptive 30m +2bps-stress outcomes: price-up/OI-up long mean -5.62bps (n41) development and -4.70bps (n59) later; short mean +1.68bps and +0.73bps. Price-down/OI-down long mean +3.84bps (n32) development but -6.64bps (n51) later. These are overlapping hourly forward observations, not independent trades or matched-control effects.
 - Relative top-account/all-account ratio split was not a reliable directional separator; deeper interactions fragmented into small groups. No participant identity or liquidation attribution. No strategy promotion.
 - Report: `EXP-0037-hourly-positioning-quadrants-results.md`; plan and script saved. Next step: preregister event sequencing around observed hourly positioning updates, then flow/progress/depth/structural acceptance with matched controls and exact quote replay.
+
+
+## EXP-0038 — lagged positioning × 5m aggressor flow, depth and acceptance
+
+- Added `scripts/analyze_exp0038_positioning_flow_structure.py`, workflow `.github/workflows/exp0038-positioning-flow-structure.yml`, and pre-registered plan.
+- Run [49854264710](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49854264710) succeeded; artifact 17024518747. 8,800 panel rows; 1,076 high/extreme-flow events; 1,031 matched events; 8,042 event/direction/horizon outcomes; 27 events skipped for inadequate matching support.
+- Hourly OI and all three positioning ratios each cover 5,151 5m rows (58.53%), from Oct13 17:00 UTC through Oct31 16:00 UTC, using EXP-0014's conservative one-hour lag. Earlier missing values remain missing.
+- Broad matched-control effects are unstable across periods. Development long differences are near zero at 15/30/60m and +1.44bps at 180m; later inspected segment is +5.06/+5.08/+4.29/+1.15bps. Short differences reverse correspondingly. Global 30m spacing retains the split reversal.
+- 1,354 detailed subgroup rows; only 110 meet the 8-active-date bootstrap minimum; 42 of those have BH q<.05, but groups are fragmented/small and related variants change sign. No robust replicated positioning × flow × depth × acceptance rule.
+- No promotion. Close location is only a bar acceptance proxy; depth change cannot distinguish executions/cancellations; aggregate ratios cannot identify participants or net positions. No dedicated liquidation feed. Forward outcomes are not queue-aware fills and lack account-specific fees/funding/impact. Oct21–31 was previously inspected, not a pristine holdout.
+- Full report: `EXP-0038-positioning-flow-structure-results.md`. Next step is not another broad subgroup sweep: use the event map to define a small, frozen hypothesis set, then test structural invalidation and dynamic exits in exact quote-side replay on genuinely unseen data.
