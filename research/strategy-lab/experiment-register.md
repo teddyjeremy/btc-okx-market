@@ -336,3 +336,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Full report: [EXP-0031B matched-control participant-footprint results](EXP-0031B-matched-control-participant-footprint-results.md).
 - Decision: no strategy promotion. Next tests: full-panel continuous/quantile interaction study of aggressor side × price progress × opposing depth response, and manual/exact-quote path replay of failed-upside-breakout short episodes.
 
+
+## EXP-0032 — aggressor effort, price progress and opposing-depth interaction (in progress)
+
+- Plan: [EXP-0032 aggressor effort/progress/depth interaction](EXP-0032-aggressor-effort-progress-depth-interaction-plan.md).
+- Implemented `scripts/analyze_exp0032_aggressor_progress_depth.py` and `.github/workflows/exp0032-aggressor-progress-depth.yml`.
+- Predeclared causal event grid: absolute signed flow at past-only q75/q90; aggressor-aligned price progress at past-only q25/q50; buyer/seller aggression; opposing 10-level depth change positive vs nonpositive. This tests 16 event-state groups.
+- Match controls on same UTC date/half-hour using only one-bar-lagged volatility, spread, bid/ask depth, prior returns, ATR, range position, EMA distance, prior flow z-score, funding and mark/index basis. Current event flow/progress/depth and future outcomes are excluded from matching.
+- Outcomes at 1/5/15/30/60/180m use EXP-0014 spread-crossed +2bps stress estimates; daily block bootstrap, Benjamini-Hochberg FDR, and 30m/180m non-overlap sensitivity are included. OI is a lagged partial context variable, not an intraminute signal.
+- Workflow run [49821416958](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49821416958) was in progress when registered. No EXP-0032 findings claimed yet.
+
