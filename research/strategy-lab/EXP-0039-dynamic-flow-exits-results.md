@@ -4,7 +4,7 @@
 
 **No exit policy promoted. The failed-reclaim entry family remains rejected.** The causal opposing-flow exit was rarely activated and did not improve development-period expectancy. A conventional trailing exit lifted gross win rate and reduced the left-tail loss quantile, but did not produce positive expectancy or profit factor above 1 before fees. With 1bp fee per side plus 1bp extra round-trip slippage, every pooled policy/split remained negative.
 
-This is an exit ablation on EXP-0035's already-rejected entry family. A better exit cannot create a validated entry edge.
+This is an exit ablation on EXP-0035's already-rejected entry family. A better exit cannot create a validated entry edge. **Important comparison caveat:** this first replay updated the one-position-at-a-time lockout at each policy's actual exit time. That caused policy-specific entry cohorts, so the pooled exit-policy ranking is confounded. Treat these figures as descriptive only; EXP-0039B replays all policies on an identical, exit-independent cohort.
 
 ## Reproducibility and coverage
 
@@ -80,7 +80,7 @@ The 11,744 skipped attempts comprise:
 - 42 missing next bars.
 - 3 invalid-risk cases.
 
-Rows repeat market events across policy, direction and timing configurations; they are not independent trades. Quote-gap exclusions mean this is a conservative eligible subset.
+Rows repeat market events across policy, direction and timing configurations; they are not independent trades. Quote-gap exclusions mean this is a conservative eligible subset. Because the lockout depended on each policy's exit time, the accepted entry sets differed by policy; this prevents a clean paired causal comparison. EXP-0039B corrects this by imposing a fixed 180-minute entry cooldown regardless of exit time.
 
 ## Participant-behaviour interpretation
 
