@@ -10,7 +10,7 @@ permissions:
   actions: read
 concurrency:
   group: exp0030b-matched-source-footprints
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   analyze:
     runs-on: ubuntu-latest
