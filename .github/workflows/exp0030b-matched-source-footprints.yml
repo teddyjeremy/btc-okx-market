@@ -1,0 +1,77 @@
+name: EXP-0030B matched controls and source-separated footprints
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0030b_matched_source_footprints.py"
+      - ".github/workflows/exp0030b-matched-source-footprints.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0030b-matched-source-footprints
+  cancel-in-progress: false
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install analysis dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Download corrected EXP-0030A event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0030a-reference-events-49767730234
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49767730234
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0023A source-separated trade aggregates
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023a-trade-aggregates-49593893269
+          path: trade-artifact
+          repository: ${{ github.repository }}
+          run-id: 49593893269
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare inputs and validate schemas
+        run: |
+          mkdir -p input
+          find event-artifact -name "reference_events.csv" -print -quit | xargs -r -I{} cp "{}" input/reference_events.csv
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -r -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          find trade-artifact -name "minute_price_source_aggregates.parquet" -print -quit | xargs -r -I{} cp "{}" input/minute_price_source_aggregates.parquet
+          test -s input/reference_events.csv
+          test -s input/btc_5m_full_market_time_panel.parquet
+          test -s input/minute_price_source_aggregates.parquet
+          python - <<'PY'
+          import pandas as pd
+          p=pd.read_parquet("input/btc_5m_full_market_time_panel.parquet")
+          t=pd.read_parquet("input/minute_price_source_aggregates.parquet")
+          e=pd.read_csv("input/reference_events.csv",nrows=5)
+          print("panel",len(p),list(p.columns[:20]))
+          print("events columns",list(e.columns))
+          print("trade aggregate",len(t),list(t.columns))
+          assert {"close_ms","spread_bps","bid_depth_10_avg","ask_depth_10_avg"}.issubset(p.columns)
+          assert {"minute_ms","source","trade_count","qty_native","buy_qty_native","sell_qty_native"}.issubset(t.columns)
+          PY
+      - name: Run matched controls and source-separated footprints
+        run: python scripts/analyze_exp0030b_matched_source_footprints.py
+      - name: Upload matched-control and source-separated results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0030b-matched-source-${{ github.run_id }}
+          path: research-output/exp0030b-matched-source/
+          if-no-files-found: error
+          retention-days: 30
