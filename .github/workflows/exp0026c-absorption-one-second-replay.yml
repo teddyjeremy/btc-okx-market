@@ -1,0 +1,82 @@
+name: EXP-0026C absorption one-second execution and dynamic exit replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0026c_absorption_one_second.py"
+      - ".github/workflows/exp0026c-absorption-one-second-replay.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0026c-absorption-one-second-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one-second book path
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: book-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download one-minute absorption feature panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0026a-absorption-event-catalogue-49743653093
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49743653093
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download strictly deduplicated setup and control episodes
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0026b-absorption-confirmation-control-49744179703
+          path: control-artifact
+          repository: ${{ github.repository }}
+          run-id: 49744179703
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download causal volume profiles
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install replay dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate replay inputs
+        run: |
+          mkdir -p input
+          find book-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/q3_joined.parquet
+          find event-artifact -name "one_minute_absorption_features.csv" -print -quit | xargs -I{} cp "{}" input/one_minute_absorption_features.csv
+          find control-artifact -name "deduplicated_setup_episodes.csv" -print -quit | xargs -I{} cp "{}" input/deduplicated_setup_episodes.csv
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          test -s input/q3_joined.parquet
+          test -s input/one_minute_absorption_features.csv
+          test -s input/deduplicated_setup_episodes.csv
+          test -s input/volume_profile_features.csv
+          python -m py_compile scripts/replay_exp0026c_absorption_one_second.py
+      - name: Replay confirmed longs and unconfirmed setup controls
+        run: python scripts/replay_exp0026c_absorption_one_second.py
+      - name: Upload EXP-0026C replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0026c-absorption-one-second-replay-${{ github.run_id }}
+          path: research-output/exp0026c-absorption-one-second-replay/
+          if-no-files-found: warn
+          retention-days: 30
