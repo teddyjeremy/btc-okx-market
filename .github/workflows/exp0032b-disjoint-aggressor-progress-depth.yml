@@ -1,0 +1,51 @@
+name: EXP-0032B disjoint aggressor progress depth controls
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0032b_disjoint_aggressor_progress_depth.py"
+      - ".github/workflows/exp0032b-disjoint-aggressor-progress-depth.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0032b-disjoint-aggressor-progress-depth
+  cancel-in-progress: false
+
+jobs:
+  corrected-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download verified EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate panel
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          test -s input/btc_5m_full_market_time_panel.parquet
+          python -m py_compile scripts/analyze_exp0032b_disjoint_aggressor_progress_depth.py
+      - name: Run mutually exclusive event study
+        run: python scripts/analyze_exp0032b_disjoint_aggressor_progress_depth.py
+      - name: Upload corrected results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0032b-disjoint-aggressor-progress-depth-${{ github.run_id }}
+          path: research-output/exp0032b-aggressor-progress-depth-disjoint/
+          if-no-files-found: error
+          retention-days: 30
