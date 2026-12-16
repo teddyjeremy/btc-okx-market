@@ -244,3 +244,26 @@ Move away from candle-only sweep labels and study the participant interaction mo
 - Measure 1/5/15/30/60/180m path outcomes as discovery diagnostics, then replay only surviving event types using next-available one-second ask/bid and structural invalidation at the defended setup extreme.
 - Keep the full-market non-event population as a comparison group. Do not call the event institutional absorption, cancellation, liquidation or stop hunting; those identities are not observable.
 - Keep long and short event families separate. No entry/exit rule is promoted until non-overlapping replay, realistic costs, tail-risk analysis and genuinely new-date validation.
+
+
+## EXP-0026A/B completed absorption catalogue and control decision (16 December 2026)
+
+The source-separated full-market absorption catalogue completed in [run 49743653093](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49743653093). It used normal public trade prints as the primary effort measure, RPI separately as context, and one-second displayed 10-level depth aggregated to one-minute observations. It found 733 sell-absorption setups and 730 buy-absorption setups; the next-minute confirmation conditions occurred 184 and 218 times before episode deduplication.
+
+The long-side sell-absorption confirmation had positive mean 30m and 60m outcomes in both October segments, while the short mirror was negative at 60m in both. The long 60m development median was still negative (-2.76bps) and the 10th percentile was -49.85bps. The event study is overlapping and not executable.
+
+The stricter setup-versus-confirmation control completed in [run 49744179703](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49744179703). Same-direction setup episodes were deduplicated before cohort assignment. Long confirmed episodes: 60 development / 27 later; unconfirmed setup controls: 178 / 84. At 60m, confirmed mean net was +6.62/+10.63bps versus +0.24/+5.55bps for controls. The paired daily difference was +3.94bps development with a wide 95% interval [-17.28,+25.01], and +11.15bps later [0.13,+25.01] across only ten previously inspected dates. The development interval includes zero. The short mirror remains negative.
+
+**Decision:** carry only the confirmed long sell-absorption cohort to a one-second execution audit. This is a research candidate, not a strategy. The next replay must include the unconfirmed setup controls and preserve the strict setup-first deduplication used in EXP-0026B.
+
+## Next experiment: EXP-0026C one-second execution and dynamic exit replay
+
+For the strictly deduplicated long confirmed and unconfirmed setup cohorts:
+- Entry at the first one-second ask after the next-minute confirmation/control close.
+- Structural invalidation below the low of the five-minute setup window, buffered by a predeclared fraction of that setup-window range.
+- Compare the entry-time normal-trade 1h POC and 1h VAH as profit objectives.
+- Compare a causal trailing stop that activates only after +1R and follows the high-water bid with a fixed fraction of initial risk; never loosen the structural stop.
+- One position at a time per cohort and configuration; use observed one-second bid/ask proxy, report every skipped event, and preserve the same cost sensitivity (+2bps round-trip stress and 0/1/2bps per-side fees).
+- Audit path gaps, entry delay, initial risk, target-before-stop ordering, MFE/MAE, giveback, day concentration and daily bootstrap intervals.
+- 180 minutes remains a maximum safety cap only. The exit must be structural/behavioural, not a timer.
+- Do not carry the short absorption mirror forward unless new data changes the evidence. No setup is promoted without genuinely new dates.
