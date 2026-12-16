@@ -55,6 +55,7 @@ jobs:
       - name: Build frozen event catalogue
         run: |
           python -m py_compile scripts/replay_exp0039_dynamic_flow_exits.py scripts/build_exp0033b_frozen_reference_events.py
+          python scripts/build_exp0033b_frozen_reference_events.py
           cp research-output/exp0033b-frozen-reference-events/reference_events.csv input/reference_events.csv
       - name: Run exit-policy replay
         run: python scripts/replay_exp0039_dynamic_flow_exits.py
