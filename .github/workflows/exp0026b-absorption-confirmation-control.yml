@@ -1,0 +1,52 @@
+name: EXP-0026B absorption confirmation versus setup controls
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0026b_absorption_confirmation_control.py"
+      - ".github/workflows/exp0026b-absorption-confirmation-control.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0026b-absorption-confirmation-control
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0026A one-minute event features
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0026a-absorption-event-catalogue-49743653093
+          path: exp0026a-artifact
+          repository: ${{ github.repository }}
+          run-id: 49743653093
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0"
+      - name: Prepare and validate input
+        run: |
+          mkdir -p input
+          find exp0026a-artifact -name "one_minute_absorption_features.csv" -print -quit | xargs -I{} cp "{}" input/one_minute_absorption_features.csv
+          test -s input/one_minute_absorption_features.csv
+          python -m py_compile scripts/analyze_exp0026b_absorption_confirmation_control.py
+      - name: Compare confirmed events with unconfirmed setup controls
+        run: python scripts/analyze_exp0026b_absorption_confirmation_control.py
+      - name: Upload EXP-0026B control results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0026b-absorption-confirmation-control-${{ github.run_id }}
+          path: research-output/exp0026b-absorption-confirmation-control/
+          if-no-files-found: warn
+          retention-days: 30
