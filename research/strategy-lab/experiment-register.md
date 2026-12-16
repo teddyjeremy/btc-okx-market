@@ -112,3 +112,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 ## Post-run audit addendum
 
 - **EXP-0027A measurement audit:** corrected run [49748008100](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49748008100) succeeded. Artifact review found 18,203 events; median top-10 depth fell about 98.7–99.0% (roughly 900–977 to 8.8–10.9 native units), with near-unit event-time book imbalance and large percentage recovery from a very small denominator. Continuation-direction 60s medians after spread +2bps were about -1.49 to -1.71bps; 300s medians remained negative. This is an extreme one-sided displayed-book state, not proof of cancellation, market-maker withdrawal or institutional intent. Next step is matched non-event controls plus absolute-depth and price-level-migration audit; do not tune thresholds. Full audit: [EXP-0027A post-run measurement audit](EXP-0027A-post-run-measurement-audit.md).
+
+
+## EXP-0029A — Quiet position-building matched-control study
+
+- Added a predeclared full-market study of unusually high normal-source aggressive effort with unusually low price progress and non-decreasing opposing-side depth. Long and short interpretations are evaluated separately; these are observable footprints, not proof of institutional accumulation or identity.
+- Matching: up to three non-event controls from the same UTC date and 30-minute time bucket, matched on realised volatility, spread, average top-10 depth, prior five-minute return and range. Controls near event episodes are excluded.
+- Outcomes: 5/15/30/60/180-minute midpoint diagnostics from the next completed minute, event-versus-control differences, with spread plus 2bps stress. This is not a fill simulation or strategy promotion.
+- OI and positioning are explicitly not used to claim minute-level position building because their October coverage is hourly/daily. Normal public trade flow defines events; RPI is retained separately; quantities remain native.
+- Script: `scripts/analyze_exp0029a_quiet_position_building.py`; workflow: `.github/workflows/exp0029a-quiet-position-building.yml`; plan: `research/strategy-lab/EXP-0029A-quiet-position-building-matched-control-plan.md`.
+- Run status: workflow was triggered by the script push; results must be inspected before any market conclusion. October 21–31 is previously inspected, not a pristine holdout.
