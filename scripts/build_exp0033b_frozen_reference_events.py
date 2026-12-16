@@ -47,6 +47,7 @@ def main():
  atr=tr.groupby(x.segment).transform(lambda s:s.rolling(14,min_periods=14).mean())
  tol=np.maximum(atr*.10,x.close.astype(float)*spread/20000)
  rows=[]
+ distance_rows=[]
  for ref in REFS:
   if ref not in x: continue
   level_now=pd.to_numeric(x[ref],errors="coerce")
@@ -56,7 +57,9 @@ def main():
    if x.segment.iloc[i]!=x.segment.iloc[i-1]:continue
    level=level_prev.iloc[i]
    if not np.isfinite(level) or level<=0:continue
-   hi=float(x.high.iloc[i]);lo=float(x.low.iloc[i]);cl=float(x.close.iloc[i]);pc=float(prev_close.iloc[i])
+   pc=float(prev_close.iloc[i])
+   distance_rows.append({"close_ms":int(x.close_ms.iloc[i]),"reference":ref,"pre_distance_bps":(pc/level-1)*10000})
+   hi=float(x.high.iloc[i]);lo=float(x.low.iloc[i]);cl=float(x.close.iloc[i])
    t=float(tol.iloc[i-1]) if np.isfinite(tol.iloc[i-1]) else 0.
    flags={"touch":lo<=level+t and hi>=level-t,
     "cross_up":pc<=level and cl>level+t,
@@ -75,6 +78,7 @@ def main():
      "level_drift_bps":float(drift) if np.isfinite(drift) else np.nan,
      "distance_bps":(cl/level-1)*10000,"pre_distance_bps":(pc/level-1)*10000,
      "prior_touches_12":np.nan,"reference_type":ref_type})
+ pd.DataFrame(distance_rows).to_csv(OUT/"reference_control_distances.csv",index=False)
  ev=pd.DataFrame(rows)
  if ev.empty:raise RuntimeError("No frozen reference events generated")
  # Same timestamp collision policy as primary EXP-0033, now applied to fixed levels.
@@ -84,7 +88,7 @@ def main():
  ev=ev.sort_values(["close_ms","priority","distance_bps"],key=lambda s:s.abs() if s.name=="distance_bps" else s)
  ev=ev.drop_duplicates("close_ms",keep="first").sort_values("close_ms")
  ev.to_csv(OUT/"reference_events.csv",index=False)
- meta={"panel_rows":len(x),"event_rows_before_timestamp_dedup":len(rows),"unique_event_timestamps":int(ev.close_ms.nunique()),
+ meta={"panel_rows":len(x),"event_rows_before_timestamp_dedup":len(rows),"unique_event_timestamps":int(ev.close_ms.nunique()),"control_distance_rows":len(distance_rows),
   "frozen_level_rule":"Every event uses the reference value from the preceding completed 5m bar, fixed before the event bar begins. Current-bar profile value is retained only as a drift diagnostic.",
   "references": [r for r in REFS if r in x],
   "event_counts":ev.groupby(["reference","event","direction"]).size().reset_index(name="n").to_dict("records"),
