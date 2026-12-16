@@ -5,7 +5,8 @@ import json
 import numpy as np
 import pandas as pd
 
-PANEL=Path("input/bar_state_catalogue.parquet")
+PANEL=Path("input/btc_5m_full_market_time_panel.parquet")
+STATE=Path("input/bar_state_catalogue.parquet")
 REFS=Path("input/reference_events.csv")
 OUT=Path("research-output/exp0033-integrated-sequence")
 HORIZONS=(15,30,60,180)
@@ -45,6 +46,10 @@ def main():
  OUT.mkdir(parents=True,exist_ok=True)
  x=pd.read_parquet(PANEL).sort_values("close_ms").reset_index(drop=True)
  if x.close_ms.duplicated().any():raise RuntimeError("Duplicate panel timestamps")
+ state=pd.read_parquet(STATE)
+ regime_cols=[c for c in state.columns if c.startswith("regime_")]
+ if not regime_cols:raise RuntimeError("EXP-0031 state file has no regime labels")
+ x=x.merge(state[["close_ms"]+regime_cols],on="close_ms",how="left",validate="one_to_one")
  x["utc"]=pd.to_datetime(x.close_ms,unit="ms",utc=True)
  x["utc_date"]=x.utc.dt.strftime("%Y-%m-%d")
  x["split"]=np.where(x.close_ms<int(pd.Timestamp("2026-10-21",tz="UTC").timestamp()*1000),
