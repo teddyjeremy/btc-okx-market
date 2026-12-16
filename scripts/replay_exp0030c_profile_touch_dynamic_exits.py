@@ -107,7 +107,7 @@ def main():
          if long: hi=max(hi,px)
          else: lo=min(lo,px)
          favorable=(hi-entry if long else entry-lo)
-         if favorable>=risk: active=True
+         if exit_style in ("trail","target_or_trail") and favorable>=risk: active=True
          if active:
           trail=(max(stop,hi-risk*.5) if long else min(stop,lo+risk*.5))
          stop_hit=(px<=stop if long else px>=stop)
