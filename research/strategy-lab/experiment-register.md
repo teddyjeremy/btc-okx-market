@@ -129,3 +129,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - First execution: [run 49754680893](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49754680893), job 153274442574. Both source artifacts downloaded successfully and input preparation plus Python compilation passed. The analysis failed before producing results because a pandas row field was accessed as `r.dt`; pandas interpreted `.dt` as a datetime accessor on a non-datetimelike Series. No output artifact was produced. This is a technical failure, not a negative market finding.
 - Corrected script to use explicit row-key access `r["dt"]`; correction committed as `196093fc4e9df130cff4bbeb4ccb3e549134b3d2`. A new workflow run should execute from this commit. Do not report any EXP-0029A event counts or market outcomes until that run completes and its artifact is inspected.
 - Coverage guard: minute-level book/trade event analysis uses only valid overlapping one-minute observations. OI/positioning are excluded from intraminute event definitions; if added in a later experiment, hourly OI starts 13 Oct 15:00 UTC and daily OI covers 1–31 Oct. October 21–31 remains previously inspected, not holdout.
+
+
+## EXP-0030 — Integrated indicator-reference × participant-footprint study
+
+- Added a predeclared research plan joining the indicator/crowd-behaviour and large-participant-footprint tracks. Indicators are reference points other traders may watch, not inputs to our proposed trading system.
+- Reference families: EMA 20/50/200; MACD (12,26,9); RSI(14); Stochastic (14,3,3); Bollinger (20,2); ATR(14); session VWAP; causal 1h/4h/24h volume-profile POC/VAH/VAL; completed swing and prior-session/day highs/lows.
+- Event labels: touch/approach, close beyond, failed cross, sweep/reclaim, repeated test. Measure source-separated aggressive effort, price impact, spread, displayed depth/replenishment and price-level migration before/after each event; compare with same-date/time-bucket matched controls.
+- OI/positioning contextual only at actual sampling frequency: hourly OI starts 13 Oct 15:00 UTC; daily OI Oct 1–31. Never infer minute-level position building from hourly/daily data or backfill missing observations.
+- Timeframe discipline: 5m primary; 1m sequencing/execution context; completed 15m/1h/4h context. October 21–31 remains previously inspected, not holdout.
+- Plan committed as [EXP-0030 plan](EXP-0030-indicator-reference-and-large-participant-footprints-plan.md). This is a plan, not a completed result. Run only after EXP-0029A technical rerun is inspected.
