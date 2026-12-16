@@ -1,0 +1,72 @@
+name: EXP-0026A full-market source-separated absorption event catalogue
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_exp0026a_absorption_event_catalogue.py"
+      - ".github/workflows/exp0026a-absorption-event-catalogue.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0026a-absorption-event-catalogue
+  cancel-in-progress: false
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one-second book and trade source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: q3-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download source-separated minute trade aggregates
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023a-trade-aggregates-49593893269
+          path: aggregate-artifact
+          repository: ${{ github.repository }}
+          run-id: 49593893269
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download causal volume profiles
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install analysis dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "duckdb>=1.2.0"
+      - name: Prepare and validate inputs
+        run: |
+          mkdir -p input
+          find q3-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/q3_joined.parquet
+          find aggregate-artifact -name "minute_price_source_aggregates.parquet" -print -quit | xargs -I{} cp "{}" input/minute_price_source_aggregates.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          test -s input/q3_joined.parquet
+          test -s input/minute_price_source_aggregates.parquet
+          test -s input/volume_profile_features.csv
+          python -m py_compile scripts/build_exp0026a_absorption_event_catalogue.py
+      - name: Build full-market absorption setup and confirmation episodes
+        run: python scripts/build_exp0026a_absorption_event_catalogue.py
+      - name: Upload EXP-0026A event catalogue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0026a-absorption-event-catalogue-${{ github.run_id }}
+          path: research-output/exp0026a-absorption-event-catalogue/
+          if-no-files-found: warn
+          retention-days: 30
