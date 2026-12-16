@@ -38,16 +38,20 @@ def main():
     start_ms=int(date.timestamp()*1000); end_ms=start_ms+86_400_000
     out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     rel=f"raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-{args.date}.tar.gz"
+    print(f"Downloading daily 5000-level book archive: {rel}",flush=True)
     book_archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,
       cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
+    print(f"Book archive ready ({Path(book_archive).stat().st_size:,} bytes). Downloading October trades archive.",flush=True)
     trade_archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=TRADE_ARCHIVE,
       cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
+    print(f"Trade archive ready ({Path(trade_archive).stat().st_size:,} bytes). Extracting CSV.",flush=True)
     extracted=Path("work/exp0041c-trades.csv"); extracted.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(trade_archive) as z:
         members=[n for n in z.namelist() if n.lower().endswith(".csv")]
         if len(members)!=1: raise RuntimeError(f"Expected one trade CSV member, found {members}")
         with z.open(members[0]) as src, extracted.open("wb") as dst:
             shutil.copyfileobj(src,dst,8*1024*1024)
+    print(f"Trade CSV extracted ({extracted.stat().st_size:,} bytes). Filtering source-0 trades for {args.date}.",flush=True)
     db=duckdb.connect("work/exp0041c.duckdb")
     db.execute("SET threads TO 2")
     db.execute("SET memory_limit='6GB'")
@@ -70,6 +74,7 @@ def main():
       FROM trades GROUP BY 1,2,3 ORDER BY 1,2,3
     """).fetchdf()
     db.close()
+    print(f"Trade aggregation complete: {len(trade_df):,} timestamp/price/side rows. Replaying L2 book.",flush=True)
     trade_ms=defaultdict(float); trade_sec=defaultdict(float)
     for r in trade_df.itertuples(index=False):
         pk=price_key(r.price); side="ask" if r.side=="buy" else "bid"
@@ -110,6 +115,7 @@ def main():
                 if asks and bids:
                     mid_by_sec[ts//1000]=(min(asks)+max(bids))/2.0
                 previous_ts=ts
+    print(f"Book replay complete: {records:,} records, {snaps:,} snapshots, {updates:,} updates. Matching price levels.",flush=True)
     # Aggregate millisecond updates to second/price/side and compute two matching strictness levels.
     second=defaultdict(lambda:{"add":0.0,"reduce":0.0,"update_count":0,
        "exact_trade":0.0,"exact_match":0.0})
