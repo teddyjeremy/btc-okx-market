@@ -463,3 +463,11 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - At 1bp fee per side +1bp extra round-trip slippage, pooled mean net results were -3.09 to -3.34bps across policies/splits; at 2bp/side +2bp slip, -6.09 to -6.34bps. No promotion.
 - Skip reasons: 5,484 failed next-bar confirmations; 4,908 overlap; 969 no causal target; 338 quote-gap; 42 missing next bar; 3 invalid risk. Oct21–31 was previously inspected, not pristine holdout. 1s topbook is not guaranteed fills; no queue, latency, partial fills, market impact, account-specific fee tier or exact funding cashflow.
 - **Decision: reject/retire this entry family; do not continue exit parameter search.** Exit-only changes cannot rescue the previously rejected EXP-0035 entry. Full report: `EXP-0039-dynamic-flow-exits-results.md`.
+
+
+## EXP-0039B — paired exit replay (methodology correction)
+
+- Pre-registered plan: `EXP-0039B-paired-flow-exits-plan.md`; script `scripts/replay_exp0039b_paired_flow_exits.py`; workflow `.github/workflows/exp0039b-paired-flow-exits.yml`.
+- Motivation: EXP-0039's policy-specific exit timestamps changed the one-position-at-a-time lockout and therefore changed which later entries each policy received. EXP-0039 is descriptive; its pooled exit-policy comparison is confounded and must not be used to rank policies.
+- Correction: impose a fixed 180-minute cooldown from each accepted entry, independent of exit time, so every exit policy receives the exact same event/side/timing cohort. Script asserts cohort equality and exports `common_entry_cohort.csv`; it fails if sets differ.
+- Same frozen EXP-0035 events, stops, targets, flow trigger, quote execution and cost grid. No parameter search. Workflow [49857429167](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49857429167) queued at registration; results pending. Oct21–31 remains previously inspected, not pristine holdout.
