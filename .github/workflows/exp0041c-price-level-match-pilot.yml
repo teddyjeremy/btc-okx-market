@@ -1,0 +1,44 @@
+name: EXP-0041C price-level trade/book matching pilot
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0041c_price_level_match_pilot.py"
+      - ".github/workflows/exp0041c-price-level-match-pilot.yml"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "October 2026 UTC date for one-day parser pilot"
+        required: true
+        default: "2026-10-07"
+permissions:
+  contents: read
+concurrency:
+  group: exp0041c-price-level-match-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install parser dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Validate pilot script
+        run: python -m py_compile scripts/analyze_exp0041c_price_level_match_pilot.py
+      - name: Replay one day of 5000-level book and match source-0 trades
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          DATE="${{ inputs.date || '2026-10-07' }}"
+          python scripts/analyze_exp0041c_price_level_match_pilot.py --date "$DATE"
+      - name: Upload price-level matching pilot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0041c-price-level-pilot-${{ github.run_id }}
+          path: research-output/exp0041c/
+          if-no-files-found: warn
+          retention-days: 30
