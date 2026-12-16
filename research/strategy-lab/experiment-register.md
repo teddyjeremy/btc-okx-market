@@ -197,3 +197,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Technical failures recorded: initial builder runs failed from test-file syntax (accidental duplicated assertions) and incorrect synthetic expectations for zero-based segment labels and UTC close-time day assignment. Fixed; the latest full run passed the tests. The final builder workflow also requires actions:read for cross-run artifact downloads.
 - Next: complete corrected pivot rerun, then matched-control comparison and source-0/source-1 footprint analysis. No October tuning or signal promotion before those checks.
 - Full preliminary report: `research/strategy-lab/EXP-0030A-preliminary-reference-event-catalogue-results-49767043286.md`.
+
+
+## EXP-0030B support audit and source-separated footprint (runs 49772970090 / 49775212504)
+
+- Corrected EXP-0030A event catalogue: 63,456 event labels, 8,800 full-market 5m panel rows, 8,456 unique event timestamps with source windows.
+- First matched-control attempt, run 49772970090, failed at the analysis stage because the five-bar same-reference contamination exclusion left no controls. All upstream artifacts downloaded and schema validation passed. This is a matching-support failure, not a market finding.
+- Follow-up support/source-only run 49775212504 completed successfully after adding a diagnostic output and allowing source-only outputs when no controls exist. It recorded 63,456/63,456 event labels with no eligible control pool under the five-bar exclusion; matched pairs = 0.
+- Source 0 normal trades averaged 8,062.83 trades and 23,475.87 native quantity per five-minute pre-event window; source 1 RPI averaged 20.19 trades and 565.65 native quantity. RPI mean quantity was 2.41% of source 0 and mean trade count 0.25%. Source 1 median delta was 0 native units despite median delta fraction -7.58%, so its ratio is unstable in these sparse windows.
+- Windows overlap; source footprints are descriptive only and are not matched against controls. No participant identity or intent can be inferred. No strategy signal or candidate promoted.
+- Preliminary report: [EXP-0030B source footprints and control-support audit](EXP-0030B-preliminary-source-footprints-and-control-support-49775212504.md).
+- Run 49775480668 is the documented v2 matching attempt. The five-bar exclusion was reduced to the event bar and its immediately adjacent five-minute bars (±1 bar) based solely on the support diagnostic, before viewing v2 outcome comparisons. Treat v2 as exploratory; do not tune based on October results.
