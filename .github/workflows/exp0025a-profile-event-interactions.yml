@@ -1,0 +1,61 @@
+name: EXP-0025A volume-profile behavioural event interactions
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0025a_profile_event_interactions.py"
+      - ".github/workflows/exp0025a-profile-event-interactions.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0025a-profile-event-interactions
+  cancel-in-progress: true
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated EXP-0023B profile artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0024A event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0024-behavioural-event-catalogue-49595663044
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595663044
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0"
+      - name: Prepare and validate experiment inputs
+        run: |
+          mkdir -p input
+          cp "$(find profile-artifact -name volume_profile_features.csv -print -quit)" input/volume_profile_features.csv
+          cp "$(find event-artifact -name behavioural_event_episodes.csv -print -quit)" input/behavioural_event_episodes.csv
+          test -s input/volume_profile_features.csv
+          test -s input/behavioural_event_episodes.csv
+          python -m py_compile scripts/analyze_exp0025a_profile_event_interactions.py
+      - name: Run profile and behavioural event interaction tests
+        run: python scripts/analyze_exp0025a_profile_event_interactions.py
+      - name: Upload EXP-0025A findings
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0025a-profile-event-interactions-${{ github.run_id }}
+          path: research-output/exp0025a-profile-event-interactions/
+          if-no-files-found: error
+          retention-days: 30
