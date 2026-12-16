@@ -108,7 +108,7 @@ def main():
             if stream is None: continue
             for raw in stream:
                 if not raw.strip(): continue
-                obj=json.loads(raw); ts=int(obj["ts"]); action=str(obj.get("action","missing"))
+                obj=json.loads(raw,parse_float=Decimal); ts=int(obj["ts"]); action=str(obj.get("action","missing"))
                 records+=1; actions[action]+=1
                 if previous_ts is not None and ts<previous_ts: out_of_order+=1
                 if action=="snapshot":
