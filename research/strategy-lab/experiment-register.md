@@ -289,3 +289,21 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - All rolling thresholds use past-only observations; forward outcome columns are attached only after labels are constructed. Outputs include a row-level parquet catalogue, event CSV, label outcome summaries and coverage/definitions JSON.
 - Input is the verified EXP-0014 panel artifact from run 49522104151. The workflow file is active on GitHub. A corresponding run/result has not yet been confirmed, so no EXP-0031 findings are claimed.
 - Attribution remains role-like and probabilistic: no individual trader or institution identity can be inferred from these aggregate data.
+
+### EXP-0030C audit correction — exact ledger accounting and report path
+
+- The exact replay artifact's ledger contains 30,282 trade/config rows: 13,723 event-role rows and 16,559 control-role rows. The prior register paragraph's 29,221 case and 15,281/13,940 event/control counts were not the ledger row counts and are superseded.
+- The exact replay has 1,714 paired event/control configuration rows and 232,707 skipped case/config combinations: 229,515 overlap, 3,061 path-gap, 66 invalid bar/entry and 65 invalid-risk skips. Repeated configurations and same-day reference events are not independent observations.
+- At 1bp per-side fee plus 1bp extra round-trip slippage, only 1/18 standalone event configuration/split cells had positive mean net return. That cell was the already-inspected later segment, 1.0-range trailing stop, n=206, mean +0.75bps, PF1.06, average win/loss0.92; daily 95% CI [-2.62,+6.80]bps. No promotion.
+- Paired event-minus-control daily bootstrap: 0.25-range trail Oct1–20 +4.98bps [0.59,10.51], Oct21–31 +3.12bps [-1.18,6.21]; 0.25-range target-or-trail Oct1–20 +2.16bps [0.41,4.61], Oct21–31 -0.03bps [-3.55,4.16]. Relative development advantage is not standalone profitability and does not persist convincingly.
+- Corrected full report: [EXP-0030C exact top-of-book profile-touch replay results](EXP-0030C-exact-topbook-profile-touch-replay-results.md).
+- Decision unchanged: no profile-touch rule promoted. Next work must test the sequence at the level (aggressive flow, price progress, depth response, acceptance/reclaim, and lagged OI/positioning where available), not the touch alone.
+
+### EXP-0031 implementation run audit — 16 December 2026
+
+- Run [49791964253](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49791964253) succeeded and produced artifact 16996163563. Its output contains 8,800 5m panel rows, Oct1 00:05–Oct31 16:00 UTC.
+- Confirmed coverage: hourly OI 5,151 panel rows from Oct13 15:00 UTC; hourly all-account ratio and top-trader position ratio also 5,151 rows from Oct13 15:00 UTC; funding and mark/index premium 8,800 rows. The top-trader account ratio is also included in the corrected coverage audit. Hourly positioning/OI must not be backfilled before its actual first timestamp.
+- Run [49792010473](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49792010473) failed at Python compilation: literal backslash-n characters were accidentally written into the Python source. This was a syntax-only failure before panel validation or analysis; it produced no artifact and no research result.
+- Fixed the literal line breaks, removed a redundant wrong-column assignment, and added top-trader account-ratio coverage to the metadata audit. Fix commit: 296ad0cf903cee719502c2ee2ca4fcd46a99f0eb.
+- Corrected rerun [49817743035](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49817743035) was queued/running when this addendum was written. Await completion and audit its logs/artifact before accepting EXP-0031 results.
+- The run-2 catalogue is provisional only: breakout/failed-breakout sample counts were small (23 upside breakouts, 7 downside breakdowns, 17 failed upside, 4 failed downside); no independent control matching or multiple-testing correction had yet been applied. It is a catalogue diagnostic, not a strategy test.
