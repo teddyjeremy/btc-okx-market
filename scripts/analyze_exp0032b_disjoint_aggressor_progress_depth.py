@@ -92,7 +92,7 @@ def main():
   fcol_lo="flow_abs_q75" if flo==.75 else "flow_abs_q90"
   fcol_hi="flow_abs_q90" if fhi==.90 else None
   for plo,phi in PROGRESS_BANDS:
-   pcol_lo="progress_q25" if phi==.25 else "progress_q50"
+   pcol_lo="progress_q25"
    pcol_hi="progress_q50" if phi==.50 else None
    for side in ("buyer_aggression","seller_aggression"):
     for depth_state in ("opposing_depth_replenishes","opposing_depth_not_replenishing"):
