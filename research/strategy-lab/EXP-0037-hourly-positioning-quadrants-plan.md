@@ -35,3 +35,6 @@ Price up + OI up is consistent with net new exposure, but does not reveal whethe
 
 ## Next step
 Use robust descriptive patterns only to design a separately preregistered matched event study. Require fresh unseen data and exact quote replay before considering any strategy.
+
+
+Implementation note: workflow is triggered by changes to this preregistered plan or its analysis script; no thresholds are tuned from results.
