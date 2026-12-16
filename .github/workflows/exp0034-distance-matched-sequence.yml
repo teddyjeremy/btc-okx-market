@@ -1,0 +1,78 @@
+name: EXP-0034 same-reference distance-matched sequence
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0034_distance_matched_sequence.py"
+      - "scripts/build_exp0033b_frozen_reference_events.py"
+      - ".github/workflows/exp0034-distance-matched-sequence.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0034-distance-matched-sequence
+  cancel-in-progress: false
+
+jobs:
+  matched-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download EXP-0014 full-market panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0031 regime state
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0031-participant-regime-catalogue-49819308065
+          path: state-artifact
+          repository: ${{ github.repository }}
+          run-id: 49819308065
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0023B causal profile features
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "numpy>=2.0.0" "pyarrow>=19.0.0"
+      - name: Prepare inputs
+        run: |
+          mkdir -p input
+          find panel-artifact -name "btc_5m_full_market_time_panel.parquet" -print -quit | xargs -I{} cp "{}" input/btc_5m_full_market_time_panel.parquet
+          find state-artifact -name "bar_state_catalogue.parquet" -print -quit | xargs -I{} cp "{}" input/bar_state_catalogue.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          test -s input/btc_5m_full_market_time_panel.parquet
+          test -s input/bar_state_catalogue.parquet
+          test -s input/volume_profile_features.csv
+          python -m py_compile scripts/build_exp0033b_frozen_reference_events.py scripts/analyze_exp0034_distance_matched_sequence.py
+      - name: Build frozen references and same-reference distances
+        run: python scripts/build_exp0033b_frozen_reference_events.py
+      - name: Prepare matcher inputs
+        run: |
+          cp research-output/exp0033b-frozen-reference-events/reference_events.csv input/reference_events.csv
+          cp research-output/exp0033b-frozen-reference-events/reference_control_distances.csv input/reference_control_distances.csv
+      - name: Match same-reference controls within pre-event distance caliper
+        run: python scripts/analyze_exp0034_distance_matched_sequence.py
+      - name: Upload EXP-0034 results
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0034-distance-matched-sequence-${{ github.run_id }}
+          path: research-output/exp0034-distance-matched-sequence/
+          if-no-files-found: error
+          retention-days: 30
