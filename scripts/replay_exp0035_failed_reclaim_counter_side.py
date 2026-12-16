@@ -167,7 +167,7 @@ def main():
                 daily=g.assign(net=net).groupby(pd.to_datetime(g.event_ms-300000,unit="ms",utc=True).dt.strftime("%Y-%m-%d")).net.mean()
                 summaries.append({"reference":key[0],"event":key[1],"label_direction":key[2],"trade_side":key[3],
                  "side_alignment":key[4],"entry_timing":key[5],"exit_style":key[6],"split":key[7],"trades":len(g),
-                 "active_dates":g.event_ms.nunique(),"fee_per_side_bps":fee,"extra_roundtrip_slippage_bps":slip,
+                 "active_dates":int(pd.to_datetime(g.event_ms-300000,unit="ms",utc=True).dt.strftime("%Y-%m-%d").nunique()),"fee_per_side_bps":fee,"extra_roundtrip_slippage_bps":slip,
                  "mean_net_bps":float(net.mean()),"median_net_bps":float(net.median()),"win_rate_pct":float((net>0).mean()*100),
                  "avg_win_bps":float(wins.mean()) if len(wins) else None,"avg_loss_bps":float(losses.mean()) if len(losses) else None,
                  "avg_win_loss_ratio":float(wins.mean()/abs(losses.mean())) if len(wins) and len(losses) else None,
