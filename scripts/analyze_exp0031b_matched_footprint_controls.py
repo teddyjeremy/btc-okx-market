@@ -158,8 +158,6 @@ def main():
     # Non-overlap sensitivity: keep at most one event per label per 180 minutes,
     # then summarize the already-created matched pairs for those event IDs.
     selected_ids=set()
-    for label,g in x.groupby(pd.Series([label for label in LABELS for _ in []])):
-        pass
     for label in LABELS:
         if label not in x: continue
         ev=x[x[label].fillna(False)].sort_values("close_ms")
