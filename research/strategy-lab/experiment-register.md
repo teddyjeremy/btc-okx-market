@@ -348,3 +348,19 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - Follow-up amendment: the matched-control label list now also includes `footprint_top_trader_positions_vs_top_accounts_divergence` and `footprint_all_accounts_long_top_positions_short`. In the de-duplicated catalogue, the latter occurs 425 hourly-context events across 19 dates; the opposite ratio state has zero events. Across those 425 observations, all-account long/short ratio median is 1.84, top-trader account ratio median 1.32, and top-trader position ratio median 0.937. This suggests account-count and position-size positioning can point in opposite directions, but it is not proof of specific institutions or their intent. A matched-control rerun [49821818707](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49821818707) was queued to test whether this divergence changes subsequent outcomes.
+
+## EXP-0032 — aggressor effort × price progress × opposing depth (completed; exploratory only)
+
+- Run [49821416958](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49821416958) succeeded; artifact 17011762128. 8,800 panel rows, 409 unique event timestamps, 16 nested event definitions, 832 group/timestamp identities and 9,744 matched outcome rows.
+- The first grid is explicitly **not inferential confirmation**: q75 includes q90, q50 progress includes q25, so the 16 groups overlap at the same timestamps. The 30m/180m non-overlap sensitivity was applied within each group, not globally. Numerous low q-values in tiny date samples must not be treated as independent discoveries.
+- No stable universal rule emerged. High aggressor effort with low price progress changes meaning with opposing-depth response and regime. Low progress may be absorption, hedging, arbitrage or offsetting flow; visible depth is only a replenishment/withdrawal proxy.
+- Integrated report: [EXP-0032 results and evidence synthesis](EXP-0032-aggressor-effort-progress-depth-results.md).
+- EXP-0032B corrected rerun uses mutually exclusive flow bands (q75–q90, q90+) and progress bands (q0–q25, q25–q50), excludes all event timestamps from control pools, applies global 30m/180m non-overlap, and withholds inferential CIs/p-values unless at least eight active dates are present.
+- EXP-0032B run [49827620757](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49827620757) was queued at register update. No corrected results claimed yet.
+
+## Integrated follow-up
+
+- [EXP-0033 integrated market-state → liquidity event → participant response → executable trade path](EXP-0033-integrated-market-state-participant-sequence-plan.md) combines Q1/Q3 flow acceleration, depth/absorption caveats, causal profiles, exact quote replay, regime and failed-breakout work, OI/positioning, funding/basis, and public indicator-reference behaviour.
+- Four predeclared event families: sweep/reclaim at meaningful references; failed breakout; accepted breakout continuation; trend exhaustion/reversal. Tests use 5m as decision frame, 1m/1s for sequence/execution, and higher timeframes for context.
+- Structural stops, causal opposing-reference targets, and dynamic trail alternatives are tested with exact quote-side replay; time is only a safety cap. No October promotion; later untouched data required.
+
