@@ -267,3 +267,27 @@ For the strictly deduplicated long confirmed and unconfirmed setup cohorts:
 - Audit path gaps, entry delay, initial risk, target-before-stop ordering, MFE/MAE, giveback, day concentration and daily bootstrap intervals.
 - 180 minutes remains a maximum safety cap only. The exit must be structural/behavioural, not a timer.
 - Do not carry the short absorption mirror forward unless new data changes the evidence. No setup is promoted without genuinely new dates.
+
+
+## EXP-0026C completed one-second replay decision (16 December 2026)
+
+The confirmed long sell-absorption cohort and unconfirmed setup controls were replayed in [run 49744608967](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49744608967). Entry was the first one-second ask after the next completed one-minute close. Stops were below the five-minute setup low with a buffer based on the setup-window range; targets were the entry-time normal-trade 1h POC/VAH; the alternative trail activated after +1R and followed high-water bid by 0.50R.
+
+The profile-target configurations were negative in development. The trailing configuration averaged +1.98/+2.58bps confirmed in development/later before exchange fees, but fell to -0.02/+0.58bps at 1bp per side and -2.02/-1.42bps at 2bps per side. Profit factor was only 1.11/1.18 before fees, average win/loss below 1, and 10th-percentile outcomes -62.83/-50.30bps. Paired daily confirmed-minus-control intervals included zero. The paths had complete sampled one-second coverage, but this does not guarantee queue fills.
+
+**Decision:** do not promote or further tune the absorption setup on October data. It does not meet the high reward-to-risk standard.
+
+## Next independent event family: EXP-0027 liquidity contraction and vacuum
+
+Investigate sudden near-touch depth contraction as a distinct event, with the central question: does price become more sensitive to aggressive flow when opposing displayed liquidity disappears?
+
+Predeclare:
+- Near-touch bid/ask depth contraction at top 1, top 5 and top 10 levels, separately.
+- Distinguish contraction accompanied by aggressive executed volume (possible consumption) from contraction without comparable executed volume (possible withdrawal, not proven cancellation).
+- Normalize contraction and flow using trailing historical distributions only.
+- Measure immediate and delayed price impact at 1s/5s/30s/1m/5m, long and short separately.
+- Record spread, book age, update gaps, depth replenishment and whether the move continues or reverses after liquidity returns.
+- Compare contraction events with matched same-hour/volatility non-event observations.
+- Use the full one-second book and trade data; preserve normal/RPI separation where source-specific flow is available.
+- Do not label the event as institutional cancellation, stop hunting or liquidation. It is a visible-depth state and response study.
+- If a contraction event survives the discovery screen, replay it with next-available bid/ask, structural invalidation and adaptive profit protection. No fixed-time exit as the strategy.
