@@ -138,7 +138,9 @@ def main():
     "reference":e.reference,"reference_type":e.reference_type,"role_context":e.role_context,"regime_state":e.regime_state,
     "split":e.split,"utc_date":e.utc_date,"horizon_min":h,"event_stress_bps":float(y),
     "control_mean_stress_bps":float(cy.mean()),"event_minus_control_bps":float(y-cy.mean()),
-    "n_controls":int(len(cy)),"mean_match_distance":float(controls.match_distance.mean()),\n    "event_pre_distance_bps":float(e.pre_distance_bps),"control_mean_pre_distance_bps":float(controls.pre_distance_bps.mean()),\n    "abs_reference_distance_gap_bps":float(abs(controls.pre_distance_bps.mean()-e.pre_distance_bps))})
+    "n_controls":int(len(cy)),"mean_match_distance":float(controls.match_distance.mean()),
+    "event_pre_distance_bps":float(e.pre_distance_bps),"control_mean_pre_distance_bps":float(controls.pre_distance_bps.mean()),
+    "abs_reference_distance_gap_bps":float(abs(controls.pre_distance_bps.mean()-e.pre_distance_bps))})
  p=pd.DataFrame(pairs)
  if p.empty:raise RuntimeError("No matched outcomes produced")
  p.to_csv(OUT/"matched_event_control_outcomes.csv",index=False)
