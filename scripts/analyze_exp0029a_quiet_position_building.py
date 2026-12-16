@@ -47,8 +47,18 @@ def main():
   c=d[(d.dt.dt.date==date)&((d.dt.dt.hour*2+d.dt.dt.minute//30)==bucket)&d.event_free&d.valid].copy()
   c=c.dropna(subset=MF)
   if len(c)<3: continue
-  scale=(c[MF].quantile(.75)-c[MF].quantile(.25)).replace(0,np.nan).fillna(c[MF].std()).replace(0,1).fillna(1)
-  dist=np.sqrt((((c[MF]-r[MF])/scale)**2).mean(axis=1))
+  # Force homogeneous numeric arrays; mixed Arrow/pandas dtypes can produce object arrays.
+  for col in MF:
+   c[col]=pd.to_numeric(c[col],errors="coerce")
+  rv=pd.to_numeric(r[MF],errors="coerce").astype("float64")
+  c=c.dropna(subset=MF)
+  if rv.isna().any() or len(c)<3: continue
+  x=c[MF].to_numpy(dtype="float64",na_value=np.nan)
+  center=c[MF].quantile(.75)-c[MF].quantile(.25)
+  fallback=c[MF].std()
+  scale=center.where(center.ne(0)&center.notna(),fallback).replace(0,np.nan).fillna(1).to_numpy(dtype="float64")
+  delta=(x-rv.to_numpy(dtype="float64"))/scale
+  dist=pd.Series(np.sqrt(np.mean(np.square(delta),axis=1)),index=c.index)
   for rank,j in enumerate(dist.nsmallest(3).index,1):
    matches.append(dict(event_id=e.event_id,event_minute_sec=e.minute_sec,direction=e.direction,control_minute_sec=int(d.minute_sec[j]),rank=rank,distance=float(dist[j]),split=e.split))
  ma=pd.DataFrame(matches); lookup={int(x):i for i,x in enumerate(d.minute_sec)}
