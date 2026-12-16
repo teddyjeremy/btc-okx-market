@@ -108,7 +108,7 @@ def main():
                 decision_idx=next_idx
             else:
                 decision_idx=base_idx
-            if decision_ms<next_free:
+            if decision_ms//1000<next_free:
                 audit.append({"event_ms":event_ms,"side":side,"timing":timing,"reason":"overlap"});continue
             d=decision_ms//1000
             i=int(np.searchsorted(sec,d,side="right"))
