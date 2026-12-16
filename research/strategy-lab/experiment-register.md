@@ -430,3 +430,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Run [49845869888](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49845869888) succeeded; artifact 17021802328. Parsed 93 funding settlements from Sep30 16:00 UTC through Oct31 08:00 UTC. 6,921 trade rows audited; 210 (3.03%) crossed a settlement, all one settlement each. Funding rate decimal-unit guard passed.
 - At 1bp fee per side +1bp extra round-trip slippage, 0/32 development configurations were positive after funding; 6/32 later-October configurations were positive, but later segment was already inspected. Mean of configuration means -3.19bps development and -2.79bps later. Funding adjustment is tiny relative to price-execution losses; no promotion.
 - Report: `EXP-0036-funding-cashflow-audit-results.md`. This is a cost audit, not a new signal search.
+
+
+## EXP-0037 — hourly positioning and price/OI quadrant behaviour map
+
+- Workflow [49851462875](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49851462875) succeeded; artifact 17026380053. Full EXP-0014 panel 8,800 rows; sampled exactly once per UTC hour (737 observations, no duplicate hours).
+- OI and hourly account/top-trader ratios available on 432 hourly samples (58.62%), first sampled timestamp Oct13 17:00 UTC; no backfill.
+- Descriptive 30m +2bps-stress outcomes: price-up/OI-up long mean -5.62bps (n41) development and -4.70bps (n59) later; short mean +1.68bps and +0.73bps. Price-down/OI-down long mean +3.84bps (n32) development but -6.64bps (n51) later. These are overlapping hourly forward observations, not independent trades or matched-control effects.
+- Relative top-account/all-account ratio split was not a reliable directional separator; deeper interactions fragmented into small groups. No participant identity or liquidation attribution. No strategy promotion.
+- Report: `EXP-0037-hourly-positioning-quadrants-results.md`; plan and script saved. Next step: preregister event sequencing around observed hourly positioning updates, then flow/progress/depth/structural acceptance with matched controls and exact quote replay.
