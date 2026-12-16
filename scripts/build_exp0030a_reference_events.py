@@ -50,7 +50,8 @@ def add_causal_references(panel):
         atr=tr.rolling(14,min_periods=14).mean()
         lo14=l.rolling(14,min_periods=14).min(); hi14=h.rolling(14,min_periods=14).max()
         stoch_raw=100*(c-lo14)/(hi14-lo14).replace(0,np.nan)
-        stoch=stoch_raw.rolling(3,min_periods=3).mean()\n        stoch_d=stoch.rolling(3,min_periods=3).mean()
+        stoch=stoch_raw.rolling(3,min_periods=3).mean()
+        stoch_d=stoch.rolling(3,min_periods=3).mean()
         values={"ema20":ema[20],"ema50":ema[50],"ema200":ema[200],"rsi14":rsi,
           "macd":macd,"macd_signal":sig,"macd_hist":macd-sig,
           "bb_upper":mid+2*sd,"bb_mid":mid,"bb_lower":mid-2*sd,"atr14":atr,"stoch_k14_3":stoch,"stoch_d14_3_3":stoch_d}
