@@ -113,11 +113,11 @@ def main():
     x["footprint_price_down_oi_down"]=(ret12<0)&(oi<0)&x["hourly_context_first_bar"]
     x["footprint_top_trader_accounts_vs_all_accounts_divergence"]=((top_acc>1)&(all_ratio<1) | (top_acc<1)&(all_ratio>1)) & x["hourly_context_first_bar"]
     x["footprint_top_trader_positions_vs_top_accounts_divergence"]=((top_pos>1)&(top_acc<1) | (top_pos<1)&(top_acc>1)) & x["hourly_context_first_bar"]
-    x["footprint_all_accounts_long_top_positions_short"]=(all_ratio>1)&(top_pos<1)
-    x["footprint_all_accounts_short_top_positions_long"]=(all_ratio<1)&(top_pos>1)
+    x["footprint_all_accounts_long_top_positions_short"]=(all_ratio>1)&(top_pos<1)&x["hourly_context_first_bar"]
+    x["footprint_all_accounts_short_top_positions_long"]=(all_ratio<1)&(top_pos>1)&x["hourly_context_first_bar"]
     # Forced-flow proxy deliberately requires several coincident footprints; still not liquidation proof.
     oi_drop = oi.groupby(x.segment).transform(lambda s: s <= past_q(s,.10))
-    x["footprint_forced_flow_candidate"] = oi_drop & (flow.abs()>=effort_q) & (vol12>=vol_hi)
+    x["footprint_forced_flow_candidate"] = oi_drop & (flow.abs()>=effort_q) & (vol12>=vol_hi) & x["hourly_context_first_bar"]
     x["footprint_basis_dislocation"] = basis.abs() >= basis.abs().groupby(x.segment).transform(lambda s: past_q(s,.90))
     x["footprint_funding_extreme"] = funding.abs() >= funding.abs().groupby(x.segment).transform(lambda s: past_q(s,.90))
 
@@ -166,18 +166,24 @@ def main():
               "top_positions_1h_top_trader_long_short_position_ratio","funding_rate","mark_index_mark_index_premium_bps"]:
         if c in x:
             s=x[c].dropna()
-            coverage[c]={"rows":int(s.size),"first_close_ms":int(x.loc[s.index,"close_ms"].min()) if len(s) else None,
+            source_rows = {"oi_1h_oi_contracts_pct_change_1":441,
+                           "ls_accounts_1h_long_short_account_ratio":440,
+                           "top_accounts_1h_top_trader_long_short_account_ratio":440,
+                           "top_positions_1h_top_trader_long_short_position_ratio":440}.get(c)
+            coverage[c]={"non_null_5m_panel_rows":int(s.size),"underlying_source_rows":source_rows,
+                         "first_close_ms":int(x.loc[s.index,"close_ms"].min()) if len(s) else None,
                          "last_close_ms":int(x.loc[s.index,"close_ms"].max()) if len(s) else None}
     metadata={"experiment":"EXP-0031 causal market regime and participant-role footprint catalogue",
       "panel_rows":len(x),"first_close_utc":x.utc.min().isoformat(),"last_close_utc":x.utc.max().isoformat(),
       "unique_dates":int(x.utc_date.nunique()),"labels":labels,"label_counts":{c:int(x[c].fillna(False).sum()) for c in labels},
       "coverage":coverage,"split":"Oct1-20 development; Oct21-31 previously inspected diagnostic segment, not holdout",
-      "causality":"Regime and participant labels use current completed 5m bar and past-only rolling thresholds. Forward outcome columns are not used to form labels.",
+      "causality":"Regime and participant labels use current completed 5m bar and past-only rolling thresholds. Forward outcome columns are not used to form labels. Hourly OI/positioning event labels are emitted at most once per UTC hour/continuous segment to avoid counting held hourly values as independent 5m events.",
       "participant_attribution":"Role-like footprints only; no private trader or institution identity is observable. Market-maker, large-flow, trend, mean-reversion, crowding, forced-flow and basis labels are proxies requiring corroboration.",
       "limitations":["OI/positioning hourly observations are partial and must not be interpreted intraminute or before coverage begins.",
       "No dedicated historical liquidation feed; forced-flow label is a proxy, not a liquidation observation.",
       "Order-book depth changes are coarse 5m panel measurements and cannot separate cancellations from executions.",
       "Account ratios are aggregate accounts/positions, not identity-level trader data.",
+      "Outcome columns are spread-crossed estimates plus 2bps stress, not net returns; fees and funding are excluded.",
       "Outcome columns are overlapping forward paths, not a non-overlapping executable trade replay.",
       "No multiple-testing correction in this descriptive catalogue; use it for discovery only."]}
     (OUT/"coverage_and_definitions.json").write_text(json.dumps(metadata,indent=2))
