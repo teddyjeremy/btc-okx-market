@@ -124,3 +124,14 @@ No single average-return statistic is sufficient. A strategy candidate must demo
 - Extraction run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was queued at registration. No top-of-book output or strategy replay result is claimed until it completes and its quote coverage is audited.
 - Replay will use observed ask for long entries / observed bid for short entries and the opposite side for exits. Sampled snapshots still do not guarantee queue priority, fill size, partial fills, latency or market impact.
 - This correction is required before claiming executable trade results; no strategy candidate is promoted.
+
+
+## 11. Matched profile-touch replay implementation
+
+- Added `scripts/replay_exp0030c_profile_touch_dynamic_exits.py` and `.github/workflows/exp0030c-profile-touch-replay.yml`.
+- The replay is restricted to the event family with the clearest EXP-0030B discovery lead: normal-source 1h/4h/24h POC/VAH/VAL touches, long and short kept separate. It pairs each event episode with its available EXP-0030B v2 same-reference matched controls.
+- Frozen stop buffer grid: 0.25/0.50/1.00 times the completed event/control 5m candle range beyond its low (long) or high (short). This is a structural candle-extreme buffer, not a fitted ATR threshold.
+- Frozen exit grid: (a) structural stop plus nearest causal opposing normal-source profile reference target; (b) structural stop plus trailing stop activated at +1R and kept 0.5R behind the best executable-side price; (c) target or trailing stop, whichever occurs first. The 180m endpoint is a safety cap, not the trading thesis exit.
+- Entry is first observed quote strictly after the completed 5m close, maximum 5 seconds; long enters at ask/exits bid, short enters bid/exits ask. Require full 180m path and no gap >2 seconds. Fee sensitivity 0/1/2bps per side and extra round-trip slippage 0/1/2bps.
+- This is still a sampled top-of-book replay: it cannot establish queue position, fill size, partial fills, latency or market impact. Funding cashflows and account-specific fee tiers are not yet included. October 21–31 remains previously inspected, not a holdout.
+- Replay workflow triggers only after the exact top-of-book extraction workflow succeeds. Extraction run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was still running when this section was added; no replay result is claimed.
