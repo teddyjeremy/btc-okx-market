@@ -208,3 +208,18 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Windows overlap; source footprints are descriptive only and are not matched against controls. No participant identity or intent can be inferred. No strategy signal or candidate promoted.
 - Preliminary report: [EXP-0030B source footprints and control-support audit](EXP-0030B-preliminary-source-footprints-and-control-support-49775212504.md).
 - Run 49775480668 is the documented v2 matching attempt. The five-bar exclusion was reduced to the event bar and its immediately adjacent five-minute bars (±1 bar) based solely on the support diagnostic, before viewing v2 outcome comparisons. Treat v2 as exploratory; do not tune based on October results.
+
+
+## EXP-0030B v2 completed — matched controls and source footprints (run 49775480668)
+
+- Successful run 49775480668; artifact 16986409080; code commit e102c95fc7e3f02d5e996c38472dbed75c13a8fb.
+- Coverage: 8,800 5m panel rows; 63,456 event labels; 34,436 labels had eligible control pools (54.3%); 28,658 had no pool (45.2%); 362 had missing pre-event features. 70,472 event-control pairs, 7,026 unique matched event timestamps, 7,508 unique control timestamps.
+- Matching uses same UTC date and 30m bucket, up to 3 nearest controls, same-reference ±1-bar exclusion, strictly pre-event features only. No event-bar flow or future outcome used in matching.
+- Pair-level results were post-audited by averaging controls within exact reference/event/direction/timestamp episodes, then bootstrapping UTC-day means. 34,436 event episodes. This reduces pseudo-replication from up to three control rows per episode but does not remove correlation across references touched at the same timestamp.
+- Volume-profile touches showed small positive event-minus-control directional net return in the October sample: long +1.16bps at 5m and +1.53bps at 15m (30m/60m intervals crossed zero); short +1.22bps at 5m, +2.50bps at 15m, +1.50bps at 30m, +2.48bps at 60m, +1.86bps at 180m. Episode-level daily-cluster CIs excluded zero at those listed short horizons.
+- Bollinger crosses and oscillator/MACD-style crosses were often materially worse than matched controls at 15–180m. This does not mean blindly fade crosses.
+- 200 group/horizon comparisons were made; no multiple-testing adjustment. Overlapping labels/timestamps and observational matching remain limitations. Outcomes are spread crossing +2bps stress, not actual fills; fees/funding/queue/latency/partial fills/market impact excluded.
+- Source 0 dominated activity; event vs control average source0 quantity was 23,475.87 vs22,409.87 native units. Source1 565.65 vs537.27. Source1 signed delta means nearly identical (-24.20 vs -24.33); no reliable RPI directional footprint.
+- No participant identity or institutional intent inferred. No strategy promotion; no dynamic stop/target test; October is discovery only and Oct31 final eight hours absent.
+- Full report: [EXP-0030B v2 matched controls and source footprints](EXP-0030B-matched-controls-and-source-footprints-results-49775480668.md).
+- Next: decompose profile touches by exact profile reference and approach direction, then test path-aware structural stop/target and dynamic exits under frozen hypotheses; require untouched-date validation before promotion.
