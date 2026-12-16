@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: exp0034-distance-matched-sequence
+  group: exp0034-distance-matched-sequence-optimized
   cancel-in-progress: false
 
 jobs:
