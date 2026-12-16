@@ -114,3 +114,13 @@ No single average-return statistic is sufficient. A strategy candidate must demo
 - It audits each exact normal-source 1h/4h/24h profile event for next-quote delay, full 180-minute forward coverage, and path gaps. The initial eligibility rule is frozen at a next quote within 5 seconds, full 180-minute path, and no gap greater than 2 seconds. It is a coverage gate, not a performance filter tuned on returns.
 - GitHub Actions run 49780814016 was created by the workflow push and was queued at the time of this update. No path-coverage result is claimed until the run completes.
 - The recovered Q3 artifact is 2,201,987,984 bytes; the workflow downloads it directly in Actions rather than relying on a partial local copy.
+
+
+## 10. Execution-price source correction and top-of-book extraction — 16 Dec 2026
+
+- EXP-0030C preflight run [49780814016](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49780814016) completed successfully; artifact 16991176151.
+- The preflight's Q3 joined file contains `sec`, `mid`, and `spread_bps` for the one-second path. It is suitable for path continuity checks but does not retain exact best bid/ask prices. Therefore midpoint ± half-spread is only an estimate and must not be described as an observed executable quote.
+- Added `scripts/build_exp0030c_topbook.py` and workflow `.github/workflows/exp0030c-topbook-extraction.yml` to re-read the original OKX 50-level daily archives and preserve the last exchange-time snapshot per UTC second: best bid/ask, quantities, spread, microprice, and 5/10-level depth.
+- Extraction run [49783281977](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49783281977) was queued at registration. No top-of-book output or strategy replay result is claimed until it completes and its quote coverage is audited.
+- Replay will use observed ask for long entries / observed bid for short entries and the opposite side for exits. Sampled snapshots still do not guarantee queue priority, fill size, partial fills, latency or market impact.
+- This correction is required before claiming executable trade results; no strategy candidate is promoted.
