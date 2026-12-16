@@ -56,3 +56,29 @@ The next valid experiment should not repeat a simple wall/withdrawal event sweep
 - use OI/positioning only on the supported October 13–31 hourly overlap, with the established conservative lag.
 
 **Promotion rule:** no strategy edge unless the effect survives matched controls, date-cluster uncertainty, multiple-testing correction, exact quote-side replay and realistic fee/slippage/funding stress. October 21–31 has been inspected previously and is not a pristine holdout. November remains excluded from discovery and is reserved for later validation.
+
+
+## Gross displayed-quantity accounting audit (completed)
+
+The compact accounting CSV was independently extracted from the original 518.9 MB artifact by follow-up workflow [49896323919](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49896323919), artifact 17045821413. It contained 12 monthly rows and 372 daily rows. All 12 side/band combinations reconciled exactly within numeric tolerance when the 31 daily rows were summed to the monthly rows.
+
+| Distance band (cumulative) | Side | Gross added (native units) | Gross reduced (native units) | Net cumulative change | Reduction/addition |
+|---:|---|---:|---:|---:|---:|
+| 1 bps | Ask | 1.3858B | 1.2239B | +161.85M | 0.8832 |
+| 1 bps | Bid | 1.3570B | 1.1978B | +159.12M | 0.8827 |
+| 2 bps | Ask | 2.4430B | 2.2914B | +151.63M | 0.9379 |
+| 2 bps | Bid | 2.4008B | 2.2443B | +156.58M | 0.9348 |
+| 5 bps | Ask | 4.7940B | 4.8158B | -21.78M | 1.0045 |
+| 5 bps | Bid | 4.7333B | 4.7228B | +10.50M | 0.9978 |
+| 10 bps | Ask | 11.1391B | 11.3117B | -172.65M | 1.0155 |
+| 10 bps | Bid | 10.6119B | 10.6845B | -72.64M | 1.0068 |
+| 25 bps | Ask | 18.2946B | 18.2751B | +19.51M | 0.9989 |
+| 25 bps | Bid | 19.2635B | 19.2465B | +17.02M | 0.9991 |
+| 50 bps | Ask | 20.2448B | 20.2240B | +20.80M | 0.9990 |
+| 50 bps | Bid | 21.2154B | 21.1963B | +19.09M | 0.9991 |
+
+**Interpretation, with an important accounting caveat:** within the nearest 1–2 bps bands, cumulative gross displayed additions exceeded gross reductions on both sides. At 5 bps the totals were close to balanced; at 10 bps reductions modestly exceeded additions on both sides; at 25–50 bps the totals were again close to balanced. This is consistent with more frequent/large replenishment of displayed size close to the touch and roughly balanced churn farther out, but it is not proof of net book inventory growth, a stable liquidity-provider position, or directional intent.
+
+The bands are **cumulative and overlapping** (e.g. 1 bps is included inside 2, 5, 10, 25 and 50 bps); do not sum rows across bands. Gross additions/reductions count repeated changes to the same price level over the month, so net cumulative change is not the same as the difference between beginning and ending book depth. Quantity changes also do not distinguish executions from cancellations, amendments or repricing. Daily-to-month reconciliation verifies aggregation arithmetic, not the economic interpretation.
+
+The monthly accounting therefore gives a useful descriptive footprint: near-touch displayed quantity was added more than reduced in the cumulative 1–2 bps bands, while broader bands were nearly balanced or slightly reduction-heavy. It does not by itself provide a tradable signal. EXP-0041 will test whether this near-touch behaviour changes meaningfully under aggressive buyer/seller pressure, after matching and execution-cost checks.
