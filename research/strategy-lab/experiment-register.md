@@ -307,3 +307,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Fixed the literal line breaks, removed a redundant wrong-column assignment, and added top-trader account-ratio coverage to the metadata audit. Fix commit: 296ad0cf903cee719502c2ee2ca4fcd46a99f0eb.
 - Corrected rerun [49817743035](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49817743035) was queued/running when this addendum was written. Await completion and audit its logs/artifact before accepting EXP-0031 results.
 - The run-2 catalogue is provisional only: breakout/failed-breakout sample counts were small (23 upside breakouts, 7 downside breakdowns, 17 failed upside, 4 failed downside); no independent control matching or multiple-testing correction had yet been applied. It is a catalogue diagnostic, not a strategy test.
+
+### EXP-0031A first-pass catalogue — completed; descriptive only
+
+- Corrected run [49817743035](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49817743035) succeeded; artifact 17008958294. It contains 8,800 completed 5m bars from Oct1 00:05 to Oct31 16:00 UTC and 29 label families.
+- Initial candidate patterns: failed-upside-breakout short n=17 across 4 dates had +5.72bps mean / +3.73 median at 30m, then reversed at 60m; OI-contraction + large-flow + high-volatility candidate n=57 across 10 dates had long +9.91bps mean / +5.35 median at 30m and +22.82bps mean at 60m; price-down/OI-up long at 180m +6.54bps mean / +2.97 median. These are overlapping 5m labels and spread-crossed +2bps stress outcomes, not net returns or executed trades. No controls, fees/funding, non-overlap replay or multiplicity correction yet; no promotion.
+- The initial catalogue repeated each held hourly OI/positioning value over multiple 5m bars. Those labels must not be counted as independent hourly events. Top-trader divergence labels also require hourly episode de-duplication. Breakout labels are very sparse (23 upside, 7 downside, 17 failed-upside, 4 failed-downside).
+- Full first-pass interpretation and limitations: [EXP-0031A first-pass regime and participant catalogue findings](EXP-0031A-first-pass-regime-participant-catalogue-findings.md).
+- Follow-up code fix committed in fa84b3450155c2db6fc74d15e58fb089bf7468cd: hourly OI/positioning labels now emit at most once per UTC hour/continuous segment; depth labels use neutral bid/ask depth replenishment/withdrawal proxy names; event exports now include flow, OI, positioning, depth, basis, funding and indicator diagnostics; outcome fields are explicitly named spread-crossed +2bps stress estimates, not net returns.
+- Corrected rerun was triggered by that commit and is pending audit. Do not use the original run-4 event counts as final after the de-duplication change.
+
