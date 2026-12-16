@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""EXP-0041C one-day pilot: price-level L2 changes matched to normal aggressive trades.
+
+This is a parser/schema/measurement pilot, not a strategy test. It compares
+same-price, same-second and same-millisecond reductions with public source-0
+taker prints. Unmatched reductions remain ambiguous, never labelled cancels.
+"""
+from __future__ import annotations
+import argparse, csv, json, os, shutil, tarfile, zipfile
+from collections import defaultdict
+from decimal import Decimal
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import pandas as pd
+from huggingface_hub import hf_hub_download
+
+REPO="ndeda/btc-okx-market-data"
+TRADE_ARCHIVE="raw/okx/trades/2026/10/BTC-USDT-SWAP-trades-2026-10.zip"
+
+def price_key(v):
+    return format(Decimal(str(v)).normalize(),"f")
+
+def apply_snapshot(book, levels):
+    book.clear()
+    for p,q,*_ in levels:
+        p=float(p); q=float(q)
+        if q>0: book[p]=q
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--date",default="2026-10-07")
+    ap.add_argument("--output",default="research-output/exp0041c")
+    args=ap.parse_args()
+    date=pd.Timestamp(args.date,tz="UTC")
+    if date.strftime("%Y-%m")!="2026-10": raise ValueError("EXP-0041C is restricted to October 2026")
+    start_ms=int(date.timestamp()*1000); end_ms=start_ms+86_400_000
+    out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
+    rel=f"raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-{args.date}.tar.gz"
+    book_archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,
+      cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
+    trade_archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=TRADE_ARCHIVE,
+      cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
+    extracted=Path("work/exp0041c-trades.csv"); extracted.parent.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(trade_archive) as z:
+        members=[n for n in z.namelist() if n.lower().endswith(".csv")]
+        if len(members)!=1: raise RuntimeError(f"Expected one trade CSV member, found {members}")
+        with z.open(members[0]) as src, extracted.open("wb") as dst:
+            shutil.copyfileobj(src,dst,8*1024*1024)
+    db=duckdb.connect("work/exp0041c.duckdb")
+    db.execute("SET threads TO 2")
+    db.execute("SET memory_limit='6GB'")
+    cp=str(extracted.resolve()).replace("'","''")
+    db.execute(f"""
+      CREATE OR REPLACE VIEW trades AS
+      SELECT CAST(created_time AS BIGINT) ts_ms,
+             CAST(price AS DOUBLE) price,
+             lower(side) side, CAST(size AS DOUBLE) qty
+      FROM read_csv('{cp}',header=true,auto_detect=false,
+        columns={{'instrument_name':'VARCHAR','trade_id':'VARCHAR','side':'VARCHAR',
+        'price':'DOUBLE','size':'DOUBLE','created_time':'BIGINT','source':'VARCHAR'}},
+        parallel=true,ignore_errors=false)
+      WHERE instrument_name='BTC-USDT-SWAP' AND source='0'
+        AND created_time >= {start_ms} AND created_time < {end_ms}
+        AND price>0 AND size>0 AND lower(side) IN ('buy','sell')
+    """)
+    trade_df=db.execute("""
+      SELECT ts_ms,price,side,sum(qty) qty,count(*) trade_count
+      FROM trades GROUP BY 1,2,3 ORDER BY 1,2,3
+    """).fetchdf()
+    db.close()
+    trade_ms=defaultdict(float); trade_sec=defaultdict(float)
+    for r in trade_df.itertuples(index=False):
+        pk=price_key(r.price); side="ask" if r.side=="buy" else "bid"
+        trade_ms[(int(r.ts_ms),pk,side)]+=float(r.qty)
+        trade_sec[(int(r.ts_ms)//1000,pk,side)]+=float(r.qty)
+
+    asks={}; bids={}
+    changes=defaultdict(lambda:[0.0,0.0,0])
+    mid_by_sec={}
+    records=snaps=updates=out_of_order=0
+    previous_ts=None; actions=defaultdict(int); initial_levels=None
+    with tarfile.open(book_archive,mode="r|gz") as archive:
+        for member in archive:
+            if not member.isfile() or not member.name.endswith(".data"): continue
+            stream=archive.extractfile(member)
+            if stream is None: continue
+            for raw in stream:
+                if not raw.strip(): continue
+                obj=json.loads(raw); ts=int(obj["ts"]); action=str(obj.get("action","missing"))
+                records+=1; actions[action]+=1
+                if previous_ts is not None and ts<previous_ts: out_of_order+=1
+                if action=="snapshot":
+                    apply_snapshot(asks,obj.get("asks",[])); apply_snapshot(bids,obj.get("bids",[]))
+                    snaps+=1
+                    if initial_levels is None: initial_levels={"asks":len(asks),"bids":len(bids)}
+                elif action=="update":
+                    updates+=1
+                    for side,book,levels in (("ask",asks,obj.get("asks",[])),("bid",bids,obj.get("bids",[]))):
+                        for item in levels:
+                            if len(item)<2: continue
+                            p=float(item[0]); new=float(item[1]); old=float(book.get(p,0.0))
+                            if new>old: changes[(ts,side,price_key(p))][0]+=new-old
+                            elif new<old: changes[(ts,side,price_key(p))][1]+=old-new
+                            if new>0: book[p]=new
+                            else: book.pop(p,None)
+                            changes[(ts,side,price_key(p))][2]+=1
+                else: raise RuntimeError(f"Unexpected L2 action {action!r}")
+                if asks and bids:
+                    mid_by_sec[ts//1000]=(min(asks)+max(bids))/2.0
+                previous_ts=ts
+    # Aggregate millisecond updates to second/price/side and compute two matching strictness levels.
+    second=defaultdict(lambda:{"add":0.0,"reduce":0.0,"update_count":0,
+       "exact_trade":0.0,"exact_match":0.0})
+    for (ts,side,pk),(add,red,n) in changes.items():
+        sec=ts//1000; row=second[(sec,side,pk)]
+        row["add"]+=add; row["reduce"]+=red; row["update_count"]+=n
+        tq=trade_ms.get((ts,pk,side),0.0)
+        row["exact_trade"]+=tq
+        row["exact_match"]+=min(red,tq)
+    level_rows=[]
+    for (sec,side,pk),v in second.items():
+        tq=trade_sec.get((sec,pk,side),0.0)
+        red=v["reduce"]
+        level_rows.append({"sec":sec,"side":side,"price":pk,
+          "gross_add":v["add"],"gross_reduce":red,"update_count":v["update_count"],
+          "normal_aggressive_trade_qty_same_second":tq,
+          "matched_reduce_same_second":min(red,tq),
+          "unmatched_reduce_residual_same_second":max(0.0,red-tq),
+          "normal_aggressive_trade_qty_exact_ms":v["exact_trade"],
+          "matched_reduce_exact_ms":v["exact_match"],
+          "mid":mid_by_sec.get(sec,np.nan)})
+    levels=pd.DataFrame(level_rows)
+    if levels.empty: raise RuntimeError("No price-level changes found")
+    add_map={(int(r.sec),r.side,r.price):float(r.gross_add) for r in levels.itertuples(index=False)}
+    event_rows=[]
+    for (sec,side),g in levels.groupby(["sec","side"],sort=True):
+        reduce=float(g.gross_reduce.sum()); add=float(g.gross_add.sum())
+        match_sec=float(g.matched_reduce_same_second.sum())
+        match_ms=float(g.matched_reduce_exact_ms.sum())
+        # Same-price future additions, only after the event second.
+        refill1=refill5=0.0
+        for r in g.itertuples(index=False):
+            if r.gross_reduce<=0: continue
+            refill1+=sum(add_map.get((int(sec)+k,side,r.price),0.0) for k in (1,))
+            refill5+=sum(add_map.get((int(sec)+k,side,r.price),0.0) for k in range(1,6))
+        mid=mid_by_sec.get(int(sec),np.nan)
+        row={"sec":int(sec),"side":side,"mid":mid,"price_levels_changed":len(g),
+          "gross_add":add,"gross_reduce":reduce,"matched_reduce_same_second":match_sec,
+          "unmatched_reduce_residual_same_second":max(0.0,reduce-match_sec),
+          "matched_reduce_exact_ms":match_ms,
+          "same_price_add_next_1s":refill1,"same_price_add_next_5s":refill5,
+          "matched_reduction_ratio_same_second":match_sec/reduce if reduce else np.nan,
+          "matched_reduction_ratio_exact_ms":match_ms/reduce if reduce else np.nan,
+          "same_price_refill_ratio_5s":refill5/match_sec if match_sec else np.nan}
+        for h in (1,5,15,30,60,300):
+            future=mid_by_sec.get(int(sec)+h,np.nan)
+            sign=1 if side=="ask" else -1
+            row[f"directional_mid_bps_{h}s"]=sign*np.log(future/mid)*10000 if np.isfinite(future) and np.isfinite(mid) and mid>0 and future>0 else np.nan
+        event_rows.append(row)
+    events=pd.DataFrame(event_rows)
+    levels.to_csv(out/f"price_level_changes_{args.date}.csv.gz",index=False,compression="gzip")
+    events.to_csv(out/f"side_second_events_{args.date}.csv.gz",index=False,compression="gzip")
+    reductions=levels[levels.gross_reduce>0]
+    total_reduce=float(reductions.gross_reduce.sum())
+    metadata={
+      "experiment":"EXP-0041C one-day price-level trade/book matching pilot",
+      "date_utc":args.date,"book_archive":rel,
+      "book_archive_bytes":Path(book_archive).stat().st_size,
+      "trade_archive":TRADE_ARCHIVE,"trade_archive_bytes":Path(trade_archive).stat().st_size,
+      "trade_aggregated_ms_price_side_rows":len(trade_df),
+      "trade_source":"source 0 normal public trades only; RPI source 1 excluded",
+      "trade_quantity_units":"native OKX trade size; compared to native L2 book size, not converted",
+      "book_records_replayed":records,"book_actions":dict(actions),
+      "full_snapshots":snaps,"incremental_updates":updates,
+      "initial_snapshot_levels":initial_levels,"out_of_order_timestamps":out_of_order,
+      "book_price_level_change_rows":len(levels),
+      "side_second_event_rows":len(events),
+      "price_level_reduction_rows":len(reductions),
+      "gross_reduction_native_units":total_reduce,
+      "same_second_matched_reduction_native_units":float(reductions.matched_reduce_same_second.sum()),
+      "same_second_match_ratio_pct":float(reductions.matched_reduce_same_second.sum()/total_reduce*100) if total_reduce else None,
+      "exact_ms_matched_reduction_native_units":float(reductions.matched_reduce_exact_ms.sum()),
+      "exact_ms_match_ratio_pct":float(reductions.matched_reduce_exact_ms.sum()/total_reduce*100) if total_reduce else None,
+      "unmatched_reduction_residual_native_units":float(reductions.unmatched_reduce_residual_same_second.sum()),
+      "coverage_mid_seconds":len(mid_by_sec),
+      "first_book_second":min(mid_by_sec) if mid_by_sec else None,
+      "last_book_second":max(mid_by_sec) if mid_by_sec else None,
+      "limitations":["One-day parser/measurement pilot only; no strategy inference.",
+        "Same-price/same-second matching is temporal coincidence, not proof of execution causality.",
+        "Exact-millisecond matching is stricter but exchange channel timestamps may differ.",
+        "Unmatched reduction residual is ambiguous, not cancellation.",
+        "Future same-price additions are replenishment-consistent, not proof of same order, owner or iceberg.",
+        "No queue priority, hidden liquidity, order identity, latency or executable fills.",
+        "Native contract quantity units are retained; no BTC/USD conversion assumed.",
+        "Book update replay order is used; out-of-order timestamps are counted and must be zero or explained."]}
+    (out/"metadata.json").write_text(json.dumps(metadata,indent=2,default=str))
+    print(json.dumps(metadata,indent=2,default=str),flush=True)
+    if out_of_order: print("WARNING: out-of-order book timestamps; audit before interpreting",flush=True)
+
+if __name__=="__main__": main()
