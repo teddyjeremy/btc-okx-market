@@ -268,3 +268,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Limits: sampled 1s top-of-book is observed quotes but not guaranteed queue/fill/size/latency; no depth-walk/market impact, account fee tier or funding cashflows. No institutional intent inferred. October is discovery only; Oct21–31 already inspected.
 - Decision: no strategy or exit configuration promoted. Follow-ups: hand-audit path ordering/gaps/target/trailing logic; multiplicity-aware narrow reference analysis; add funding and fee tiers; depth-aware size/latency stress; later untouched-date validation.
 - Full report: [EXP-0030C exact top-of-book profile-touch dynamic replay results](EXP-0030C-exact-topbook-profile-touch-dynamic-replay-results-49785879781.md).
+
+## EXP-0031 — market-regime, large-move and trader-behaviour catalogue (planned)
+
+- Research question: across strong uptrends/downtrends, ranges/compression, genuine and failed breakouts, reversals, sweeps/reclaims, absorption candidates and fast expansions, what public market-data footprints precede large moves and reveal where other participants may be crowded, late, trapped or forced to exit?
+- Indicators (EMA, MACD, RSI, Stochastic, Bollinger, VWAP, ATR, profiles and prior highs/lows) are treated as possible public reference points influencing trader expectations, not as strategy signals. OI, account/top-trader ratios, taker volume, CVD, funding, mark/index, order-book depth and liquidation proxies test participant footprints and market response.
+- Both directions; 5m primary, 1m/1s sequencing, completed 15m/1h/4h context. Outcomes at 1m/5m/15m/30m/60m/180m include MFE, MAE, time-to-extreme, +1R/+2R/+3R reach rates, continuation/reversal and adverse tails.
+- Hourly OI starts Oct13 15:00 UTC; hourly positioning starts around Oct13 16:00 UTC; daily observations remain daily. Never infer direction of new longs/shorts from OI alone. Source0 and RPI source1 stay separate; native quantities retained. No dedicated historical liquidation feed identified; proxies must be labelled.
+- Match controls on same date/time bucket and strictly pre-event volatility, spread, depth, prior return/range and level distance; never match on event-defining flow or future outcomes. Use day-block uncertainty, multiplicity correction, null-result reporting and non-overlap sensitivity.
+- October is discovery only; Oct21–31 was already inspected and is not pristine holdout. No October promotion. Candidate strategies must combine causal regime + opponent-behaviour event + independent corroborating evidence + executable entry + structural invalidation + dynamic exits + realistic fees/funding/depth/latency stress, then validate on untouched dates.
+- Plan: [EXP-0031 market-regime, large-move and trader-behaviour catalogue](EXP-0031-market-regime-large-move-and-trader-behaviour-catalogue-plan.md).
+- Status: planned; no EXP-0031 results claimed.
