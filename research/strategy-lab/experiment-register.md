@@ -364,3 +364,8 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Four predeclared event families: sweep/reclaim at meaningful references; failed breakout; accepted breakout continuation; trend exhaustion/reversal. Tests use 5m as decision frame, 1m/1s for sequence/execution, and higher timeframes for context.
 - Structural stops, causal opposing-reference targets, and dynamic trail alternatives are tested with exact quote-side replay; time is only a safety cap. No October promotion; later untouched data required.
 
+
+- **Final corrected EXP-0032B run:** [49827955953](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49827955953) succeeded; artifact 17014770672. The first run 49827620757 had an implementation error that made all q25–q50 progress groups empty; it is superseded.
+- Corrected run: 409 unique timestamps, 16 mutually exclusive event groups, 2,504 matched outcome rows; controls exclude all event timestamps; global 30m/180m non-overlap; inferential bootstrap only with at least eight active dates.
+- No matched comparison survives BH FDR 5%. Development minimum q among eligible rows ~0.279; later segment has no subgroup with eight active dates; global 180m non-overlap has no subgroup meeting the inference minimum. No promotion.
+- Corrected report: [EXP-0032B disjoint results](EXP-0032B-corrected-disjoint-aggressor-results.md).
