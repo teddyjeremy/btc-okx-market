@@ -30,7 +30,7 @@ def confirmed_pivots(high,low,left=3,right=3):
         j=i-right; hw=h[j-left:j+right+1]; lw=l[j-left:j+right+1]
         if np.isfinite(h[j]) and h[j]==np.nanmax(hw) and np.sum(hw==h[j])==1: ph[i]=h[j]
         if np.isfinite(l[j]) and l[j]==np.nanmin(lw) and np.sum(lw==l[j])==1: pl[i]=l[j]
-    return ph,pl
+    return pd.Series(ph).ffill().to_numpy(),pd.Series(pl).ffill().to_numpy()
 
 def add_causal_references(panel):
     x=panel.sort_values("close_ms").copy().reset_index(drop=True)
