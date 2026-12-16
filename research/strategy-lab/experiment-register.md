@@ -544,3 +544,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Rare add-only/reduce-only groups are too small and sparse for reliable inference. Do not infer cancellation, same-price replenishment, iceberg, owner identity, market-maker/institution identity or intent.
 - **Decision: no trading edge or participant mechanism promoted.** Full report: [EXP-0041B results](EXP-0041B-disjoint-liquidity-state-results.md).
 - Next: stop tuning the cumulative 10bps band. Use price-level book reconstruction (50/400/5000-level archive where available) and same-price/same-second aggressive trade matching; label only matched reductions as execution-associated, unmatched reductions ambiguous. Enforce non-overlapping event episodes and event-free control forward windows; use quote-side execution replay before strategy claims. October only; November reserved; Oct21–31 previously inspected.
+
+
+## EXP-0041C — raw price-level / normal-trade matching pilot (running)
+
+- Added `scripts/analyze_exp0041c_price_level_match_pilot.py` and workflow `.github/workflows/exp0041c-price-level-match-pilot.yml`. Pilot date: 2026-10-07 UTC; October data only.
+- Replays the daily 5000-level archive from full snapshots plus incremental updates. For each exact price-level update, measures gross additions and reductions. Matches ask reductions with source-0 buyer-initiated trades and bid reductions with source-0 seller-initiated trades at the same price, using both exact-millisecond and same-second matching.
+- Any reduction not matched to aggressive volume at that price/time remains an ambiguous residual, not a cancellation. Later same-price additions are reported as replenishment-consistent only, not proof of same order/owner/iceberg.
+- Reports native quantities, timestamp ordering, snapshot/update counts, same-price match ratios, future same-price additions and descriptive midpoint paths. RPI source 1 is excluded from execution matching. No strategy inference from this one-day parser pilot.
+- Workflow [49909530751](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49909530751) started. Await schema/coverage/artifact audit before scaling to all October dates.
