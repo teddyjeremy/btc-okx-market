@@ -282,3 +282,8 @@ The run also mislabeled a positive-difference share as a win-rate difference and
 ### EXP-0041B — mutually exclusive liquidity-state rerun
 
 A corrected follow-up is implemented in `scripts/analyze_exp0041b_disjoint_states.py` and `.github/workflows/exp0041b-disjoint-states.yml`. It separates add-only, reduce-only and mixed aggregate book-change seconds, repeats matching with signed and absolute trailing five-minute return, and uses null-centred date-cluster inference. This directly addresses the overlap and inference defects found in EXP-0041A. It remains an aggregate 10bps-band diagnostic, not exact order-level or participant identification. Await artifact audit before interpreting results. See the [experiment register](experiment-register.md).
+
+
+### EXP-0041B — disjoint aggregate liquidity states: no edge promoted
+
+The corrected run [49905433959](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49905433959) found that 99.87% of high-pressure events are mixed additions and reductions within the cumulative 10bps band. Pure add-only and reduce-only samples are too rare to analyse reliably. Mixed events show a small gross midpoint association (+0.3 to +0.47bps versus matched controls at 5–60s), but event windows and control windows overlap heavily, especially at 60–300s; this is not an executable edge. No participant mechanism or strategy is promoted. Next work moves to price-level book reconstruction and same-price trade matching, with non-overlapping episodes and event-free controls. See [EXP-0041B results](EXP-0041B-disjoint-liquidity-state-results.md) and [experiment register](experiment-register.md).
