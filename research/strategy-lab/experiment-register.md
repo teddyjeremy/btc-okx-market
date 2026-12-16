@@ -223,3 +223,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - No participant identity or institutional intent inferred. No strategy promotion; no dynamic stop/target test; October is discovery only and Oct31 final eight hours absent.
 - Full report: [EXP-0030B v2 matched controls and source footprints](EXP-0030B-matched-controls-and-source-footprints-results-49775480668.md).
 - Next: decompose profile touches by exact profile reference and approach direction, then test path-aware structural stop/target and dynamic exits under frozen hypotheses; require untouched-date validation before promotion.
+
+
+## EXP-0030B exact-reference post-run audit and EXP-0030C plan
+
+- Post-run decomposition by exact normal-source profile reference shows strong directional asymmetry in October: e.g. 1h VAL touch-long relative outcomes +8.6 to +9.1bps at 15–30m, while touch-short is -10.8 to -12.5bps; 1h VAH has the opposite direction pattern. Similar patterns at 4h VAL/VAH.
+- This was a secondary post-run analysis after seeing pooled results, with many comparisons and no multiple-testing correction. It is a hypothesis clue only, not a validated edge.
+- Full audit: [EXP-0030B exact profile-reference post-run audit](EXP-0030B-exact-profile-reference-post-run-audit.md).
+- Next plan frozen: [EXP-0030C profile-reference decomposition and path-aware replay](EXP-0030C-profile-reference-decomposition-and-path-replay-plan.md). Keep exact 1h/4h/24h POC/VAH/VAL references separate, use causal event labels, analyse approach/acceptance/rejection and source-separated flow, then replay structural stops/dynamic exits only where one-second path coverage is valid.
+- No promotion; no October threshold tuning; October remains discovery-only.
