@@ -1,0 +1,72 @@
+name: EXP-0025B sweep-reclaim one-second dynamic exit replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/replay_exp0025b_sweep_reclaim_dynamic_exits.py"
+      - ".github/workflows/exp0025b-sweep-reclaim-dynamic-exits.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: exp0025b-sweep-reclaim-dynamic-exits
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one-second market and book source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download causal volume profiles
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0023b-causal-volume-profiles-49595331571
+          path: profile-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595331571
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen behavioural event episodes
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0024-behavioural-event-catalogue-49595663044
+          path: event-artifact
+          repository: ${{ github.repository }}
+          run-id: 49595663044
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install replay dependencies
+        run: pip install "numpy>=2.0.0" "pandas>=2.2.0" "pyarrow>=19.0.0"
+      - name: Prepare and validate replay inputs
+        run: |
+          mkdir -p input
+          find source-artifact -name "q3_joined.parquet" -print -quit | xargs -I{} cp "{}" input/q3_joined.parquet
+          find profile-artifact -name "volume_profile_features.csv" -print -quit | xargs -I{} cp "{}" input/volume_profile_features.csv
+          find event-artifact -name "behavioural_event_episodes.csv" -print -quit | xargs -I{} cp "{}" input/behavioural_event_episodes.csv
+          test -s input/q3_joined.parquet
+          test -s input/volume_profile_features.csv
+          test -s input/behavioural_event_episodes.csv
+          python -m py_compile scripts/replay_exp0025b_sweep_reclaim_dynamic_exits.py
+      - name: Replay structural, behavioural and trailing exits
+        run: python scripts/replay_exp0025b_sweep_reclaim_dynamic_exits.py
+      - name: Upload EXP-0025B replay outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0025b-sweep-reclaim-dynamic-exits-${{ github.run_id }}
+          path: research-output/exp0025b-sweep-reclaim-dynamic-exits/
+          if-no-files-found: warn
+          retention-days: 30
