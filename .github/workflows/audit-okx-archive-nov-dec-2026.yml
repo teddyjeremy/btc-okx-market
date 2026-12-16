@@ -1,0 +1,30 @@
+name: Audit OKX archive availability November-December 2026
+on:
+  push:
+    paths:
+      - "scripts/audit_okx_archive_nov_dec_2026.py"
+      - ".github/workflows/audit-okx-archive-nov-dec-2026.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install requests
+        run: pip install requests
+      - name: Query OKX archive listings (no downloads)
+        run: python scripts/audit_okx_archive_nov_dec_2026.py
+      - name: Save availability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: okx-archive-availability-nov01-dec15-2026
+          path: work/archive-audit-nov01-dec15-2026.json
+          if-no-files-found: warn
+          retention-days: 30
