@@ -421,3 +421,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - **EXP-0035 final corrected run:** [49833610447](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49833610447) succeeded; artifact 17017895157. The earlier run [49833482762](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49833482762) is superseded because its overlap guard compared milliseconds with seconds. Corrected replay contains 6,921 trades across configurations; overlap guard skipped 3,199 configuration/event attempts. At 1bp fee per side +1bp extra round-trip slippage, all 32 development configurations were negative; only 6/32 later-October configurations were positive, all small and not reproduced in development. At 2bp fee per side +2bp extra slippage, all configurations were negative in both segments. Example: 1h VAH failed-down labelled-long immediate target/trail was -2.21bps / PF0.67 (n205) development and -4.53bps / PF0.55 (n110) later. No promotion. See `EXP-0035-failed-reclaim-counter-side-results.md`.
+
+
+## EXP-0036 — exact funding cashflow audit of corrected EXP-0035 replay
+
+- Added `scripts/analyze_exp0036_funding_cashflows.py`, `.github/workflows/exp0036-funding-cashflow-audit.yml`, and a pre-registered plan.
+- Corrected EXP-0035 ledger [run 49833610447](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49833610447), artifact 17017895157, joined to actual raw OKX funding settlement timestamps from the HF archive; no forward-filled panel rate used.
+- Run [49845869888](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49845869888) succeeded; artifact 17021802328. Parsed 93 funding settlements from Sep30 16:00 UTC through Oct31 08:00 UTC. 6,921 trade rows audited; 210 (3.03%) crossed a settlement, all one settlement each. Funding rate decimal-unit guard passed.
+- At 1bp fee per side +1bp extra round-trip slippage, 0/32 development configurations were positive after funding; 6/32 later-October configurations were positive, but later segment was already inspected. Mean of configuration means -3.19bps development and -2.79bps later. Funding adjustment is tiny relative to price-execution losses; no promotion.
+- Report: `EXP-0036-funding-cashflow-audit-results.md`. This is a cost audit, not a new signal search.
