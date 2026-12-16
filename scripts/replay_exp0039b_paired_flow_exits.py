@@ -141,7 +141,8 @@ def main():
      "profit_factor":w.sum()/abs(l.sum()) if len(l) else None,"p10_net_bps":net.quantile(.1),
      "mean_R":(net/g.risk_bps).mean(),"median_hold_min":g.hold_min.median(),
      "flow_invalidation_exits":int((g.exit_reason=="opposing_flow_invalidation").sum()),
-     "stop_exits":int((g.exit_reason=="structural_stop").sum()),"target_exits":int((g.exit_reason=="profile_target").sum())})
+     "stop_exits":int((g.exit_reason=="structural_stop").sum()),"target_exits":int((g.exit_reason=="profile_target").sum()),
+     "fee_bps_per_side":fee,"extra_slippage_bps_roundtrip":slip})
  pd.DataFrame(summaries).to_csv(OUT/"exit_policy_summary.csv",index=False)
  meta={"experiment":"EXP-0039B paired exit comparison with common exit-independent entry cohort",
   "event_count":len(ev),"trade_rows":len(trades),"unique_events":int(trades.event_ms.nunique()),"skipped_rows":len(audit),
