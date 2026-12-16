@@ -1,0 +1,36 @@
+name: EXP-0040 audit October gross L2 accounting
+on:
+  push:
+    paths:
+      - "scripts/audit_exp0040_accounting.py"
+      - ".github/workflows/exp0040-accounting-audit.yml"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: exp0040-accounting-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the completed October EXP-0040 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0040-october-l2-add-reduce-49865725608
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49865725608
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Audit monthly totals and daily reconciliation
+        run: python scripts/audit_exp0040_accounting.py --csv artifact/gross_add_reduce_by_day_and_band.csv
+      - name: Upload compact accounting audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0040-accounting-audit-${{ github.run_id }}
+          path: research-output/exp0040-accounting/
+          if-no-files-found: error
+          retention-days: 30
