@@ -771,3 +771,16 @@ User's latest requirement: prioritize a small number of large opportunities over
 ### EXP-0042 clarification — no fixed hit rate; short-term trades only (2026-12-17)
 
 The illustrative 7-wins/3-losses example is not a required win rate. Do not optimize for a predetermined hit rate or trade count. Assess win rate jointly with payoff ratio, average net winner/loser, expectancy, drawdown and tail risk. The intended holding period is flexible and short-term: typically about 30 minutes to 1–2 hours, sometimes shorter, within the established approximate 1-minute–3-hour envelope. An 8-hour hold is outside scope for the primary strategy. Keep 5m as the decision timeframe, with 1m/trade refinement and 15m/1h/4h context. Test target reachability and dynamic exits within this horizon; do not impose fixed-duration exits. Full specification: EXP-0042 section 13.
+
+
+## EXP-0041C — October 7 source QA and matching completion
+
+- Run 50083311380 completed successfully; validate, replay and matching jobs all passed.
+- Source event-state QA: 86,400 rows, sequence 1–86,400 with zero gaps/duplicates, zero timestamp-order violations, 86,400 valid event midpoints, zero missing/invalid and zero mismatch versus legacy per-second midpoint.
+- Replay: 96 snapshots, 86,304 updates; 47,807 snapshot-reset rows separate; 30,035,438 live-update rows; full 86,400-second day.
+- Matching: 72,065,031 monthly trade rows scanned; 2,633,238 October 7 source-0 trades retained; 24 hourly partitions; zero invalid/non-ms timestamps. Gross reductions 1,372,175,396.4513295 native units; same-second same-side same-price overlap 876,236.3100009932 (0.063857%); exact-ms overlap 1,288.05 (0.0000939%). The unmatched residual is ambiguous, not cancellation. No replenishment or forward-price outcomes yet.
+- Audit report: `EXP-0041C-OCT07-SOURCE-QA-AND-MATCHING-AUDIT.md`. One-day diagnostic only; no strategy edge.
+
+## EXP-0042 — data-derived opportunity duration clarification
+
+The examples of 30m, 1h and 2h are not fixed trade durations. Derive holding-time distributions and target/invalidation times from the October catalogue and causal replay. Keep 5m as the decision timeframe, 1m/event sequencing for execution, and 15m/1h/4h for context. Report empirical 2R/3R/5R/10R reachability within actual holding paths and the intended short-term 1m–3h envelope; 8h holds are outside scope. Do not force a fixed time exit or preselect a duration.
