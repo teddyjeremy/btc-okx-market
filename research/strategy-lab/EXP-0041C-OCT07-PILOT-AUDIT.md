@@ -222,3 +222,16 @@ The tiny same-second/exact-ms overlap shows that this simple public source-0 sam
 5. Repeat selected diagnostics on additional October dates before considering any strategy rule. October 7 is a pilot day, not independent validation; November remains reserved for frozen-rule validation.
 
 No cancellation mechanism, market-maker behaviour, institution identity, or trading edge is promoted by this pilot.
+
+
+## 19. Event-state QA hardening added after first source pilot (2026-12-17)
+
+After reviewing the successful October 7 artifact logs, Stage 2 was extended to audit the event-state ledger before matching trades:
+- event-state row count and expected sequential event_seq values (gap/duplicate counter);
+- non-decreasing exchange timestamps (equal timestamps are allowed);
+- valid versus missing/invalid midpoint event counts;
+- last event midpoint per second compared with the legacy one-second midpoint file, with exact Decimal comparison;
+- fail-fast if sequence, timestamp ordering, or midpoint consistency checks fail.
+
+Code commit: [ccec1a8](https://github.com/teddyjeremy/btc-okx-market/commit/ccec1a834939bbb4929bbb0a02dc21f6351feb32). Push validation [50082598505](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50082598505) was queued/in progress at the time of this note. Even if the lightweight validation succeeds, the new source-ledger QA only runs during a workflow_dispatch replay/matching run; the already completed October 7 artifact predates this added QA and must not be described as having passed it. Re-run October 7 after the push validation passes to obtain those actual QA counts.
+
