@@ -28,7 +28,7 @@ def main():
     if stream is None: continue
     for raw in stream:
      if not raw.strip(): continue
-     o=json.loads(raw,parse_float=Decimal); ts=int(o["ts"]); act=str(o.get("action","")); records+=1; actions[act]=actions.get(act,0)+1
+     o=json.loads(raw,parse_float=Decimal); ts=int(o["ts"]); act=str(o.get("action","")); records+=1; event_seq=records; actions[act]=actions.get(act,0)+1
      if not (1_700_000_000_000 <= ts < 2_000_000_000_000): raise RuntimeError(f"Unexpected book timestamp unit/value: {ts}")
      if prev is not None and ts<prev: ooo+=1
      if act=="snapshot":
