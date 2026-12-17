@@ -31,7 +31,8 @@ def main():
     if not (1_700_000_000_000 <= ts < 2_000_000_000_000): bad_ts+=1; continue
     if r["instrument_name"]=="BTC-USDT-SWAP" and r["source"]=="0" and lo<=ts<hi and r["side"].lower() in ("buy","sell") and r["price"] and r["size"] and float(r["price"])>0 and float(r["size"])>0:
      wr.writerow(r); kept+=1
- if kept==0: raise RuntimeError(f"No source-0 day trades retained; timestamp range={ts_min}..{ts_max}, invalid timestamps={bad_ts}. Check schema/time units.")\n con=duckdb.connect("work/match.duckdb"); con.execute("SET threads=2"); con.execute("SET memory_limit='6GB'")
+ if kept==0: raise RuntimeError(f"No source-0 day trades retained; timestamp range={ts_min}..{ts_max}, invalid timestamps={bad_ts}. Check schema/time units.")
+ con=duckdb.connect("work/match.duckdb"); con.execute("SET threads=2"); con.execute("SET memory_limit='6GB'")
  tp=str(trade.resolve()).replace("'","''"); bp=str((inp/"book_deltas.csv.gz").resolve()).replace("'","''"); mp=str((inp/"book_midpoints.csv").resolve()).replace("'","''")
  con.execute(f"""CREATE VIEW t AS SELECT CAST(created_time AS BIGINT) ts_ms, CAST(price AS DECIMAL(38,18)) price, lower(side) side, CAST(size AS DOUBLE) qty FROM read_csv('{tp}',header=true,all_varchar=true)""")
  con.execute(f"""CREATE VIEW b AS SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(sec AS BIGINT) sec,side,CAST(price AS DECIMAL(38,18)) price,CAST(add_qty AS DOUBLE) add_qty,CAST(reduce_qty AS DOUBLE) reduce_qty,event_type FROM read_csv('{bp}',header=true,all_varchar=true) WHERE event_type='update'""")
