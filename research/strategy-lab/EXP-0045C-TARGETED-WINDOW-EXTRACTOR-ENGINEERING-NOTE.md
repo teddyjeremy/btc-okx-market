@@ -1,6 +1,6 @@
 # EXP-0045C targeted event-window L2 extraction — engineering note
 
-**Status:** implementation added; code validation pending; no October-wide empirical results.
+**Status:** implementation added; code validation passed; no October-wide empirical results.
 
 ## Why this stage exists
 
@@ -14,7 +14,7 @@ EXP-0045C instead needs exchange-event-time book state around the frozen EXP-004
 - `scripts/test_exp0045c_event_windows.py`
 - Existing `.github/workflows/exp0041c-staged-pilot.yml` validation job now compiles and runs the new script tests on relevant pushes.
 
-The extractor accepts a CSV with a unique `sample_id` (or `event_id`), a timestamp column (`timestamp_sec`, `entry_sec`, `signal_close_sec`, or `sec`), and optional `role`, `family`, and `direction`. It filters to the requested October UTC day, defaults to 60 seconds before and after each timestamp, downloads that day's 5000-level OKX archive, and replays the complete book in raw exchange-event order.
+Validation: GitHub Actions run 50111137188 completed successfully. Compilation, the existing trade-matching grain regression, and the new targeted-window input-guard tests all passed. The replay and matching jobs were intentionally skipped because this was a push-triggered validation run, not a data replay.\n\nThe extractor accepts a CSV with a unique `sample_id` (or `event_id`), a timestamp column (`timestamp_sec`, `entry_sec`, `signal_close_sec`, or `sec`), and optional `role`, `family`, and `direction`. It filters to the requested October UTC day, defaults to 60 seconds before and after each timestamp, downloads that day's 5000-level OKX archive, and replays the complete book in raw exchange-event order.
 
 It emits:
 1. `window_updates.csv.gz`: live update price-level changes only, repeated per sample where windows overlap; includes old/new/add/reduce quantity and midpoint before/after.
@@ -43,4 +43,4 @@ Snapshot messages reset the in-memory book but are not emitted as live add/reduc
 5. Compute depth-normalised changes, churn, quote retreat, trade/book timing, candidate replenishment and price-progress-per-unit-flow; use matched controls, overlap purging, date-cluster bootstrap and BH-FDR.
 6. Only then perform executable bid/ask/depth-aware dynamic-stop and dynamic-target replay. November remains untouched.
 
-**Current decision:** engineering progress only. The GitHub workflow has not yet been observed running against the new code, and no market result or strategy edge is claimed.
+**Current decision:** engineering progress only. The code-validation workflow passed, but no data replay has been run; no market result or strategy edge is claimed.
