@@ -1,0 +1,43 @@
+name: EXP-0043 October 5m opportunity catalogue
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Q3 run containing q3_joined.parquet"
+        required: true
+        default: "49125652559"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0043-opportunity-catalogue
+  cancel-in-progress: false
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download Q3 one-second source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-${{ inputs.source_run_id }}
+          path: q3-source
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Build opportunity catalogue
+        run: python scripts/build_exp0043_opportunity_catalogue.py
+      - name: Upload catalogue and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-${{ github.run_id }}
+          path: research-output/exp0043-opportunity-catalogue/
+          if-no-files-found: warn
+          retention-days: 30
