@@ -473,3 +473,10 @@ Current workflow status at this update: EXP-0041C run 50083311380 is in progress
 ## EXP-0042 objective refinement — selective 5R/10R opportunities (2026-12-17)
 
 User clarified that the objective is not frequent trading: identify a small number of unusually strong long/short opportunities, investigate 5R and 10R potential reward-to-initial-risk, and manage losses decisively when the trade thesis is invalidated. A 7-winner/3-loser sample is an aspiration/example, not a guaranteed or forced win rate. The October catalogue must report 2R/3R/5R/10R reachability before invalidation, adverse excursion before target, time-to-target, realistic net costs, dynamic exit capture, opportunity frequency, drawdown and date/regime replication. Do not select setups on gross MFE or score alone; do not increase trade frequency by weakening thresholds. 0–100 scores remain evidence points, not win probabilities. No high-R edge has been demonstrated yet; see EXP-0042 section 12.
+
+
+## EXP-0042 objective refinement — flexible short-term holding period (2026-12-17)
+
+User clarified that a 7/10 win example is illustrative, not a required win rate. Do not impose any fixed hit-rate target. Evaluate win rate with net expectancy, average winner/loser, payoff ratio, profit factor, drawdown and tail risk. Opportunity frequency is not an objective and no trade quota should be forced.
+
+Holding period must remain short-term: often around 30 minutes to 1–2 hours, sometimes shorter, with flexibility within the previously specified approximate 1-minute to 3-hour envelope. Explicitly exclude 8-hour holds from the primary strategy. Keep 5m as the decision timeframe, 1m/trade data for entry/exit refinement, and 15m/1h/4h for context. Measure how many realistic 2R/3R/5R/10R opportunities are reachable within the intended horizon before invalidation and after costs. Report actual hold-time distributions; do not force fixed 30m/1h exits. See EXP-0042 section 13.
