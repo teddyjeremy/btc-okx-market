@@ -38,7 +38,8 @@ def main():
        for k in set(old_book)|set(new_book):
         old_q=float(old_book.get(k,0)); new_q=float(new_book.get(k,0))
         add=max(0.0,new_q-old_q); red=max(0.0,old_q-new_q)
-        if add or red:\n         w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
+        if add or red:
+         w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
       asks.clear(); asks.update(new_asks); bids.clear(); bids.update(new_bids)
       best_a=min((Decimal(x) for x in asks),default=None); best_b=max((Decimal(x) for x in bids),default=None); snaps+=1
      elif act=="update":
@@ -48,7 +49,8 @@ def main():
         if len(x)<2: continue
         k=pk(x[0]); new=float(x[1]); old=float(book.get(k,0))
         add=max(0.0,new-old); red=max(0.0,old-new)
-        if add or red:\n         w.writerow([ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
+        if add or red:
+         w.writerow([ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
         px=Decimal(k)
         if new>0:
          book[k]=new
