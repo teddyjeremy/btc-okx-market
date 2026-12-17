@@ -1,0 +1,61 @@
+name: EXP-0045C Pre-Signal Matched-Control Pool Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/audit_exp0045c_control_pool.py"
+      - ".github/workflows/exp0045c-control-pool-audit.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  matched-control-pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download frozen EXP-0014 October 5m market-time panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0014-full-market-time-panel-49522104151
+          path: panel-artifact
+          repository: ${{ github.repository }}
+          run-id: 49522104151
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download frozen EXP-0043 opportunity catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-50090643372
+          path: catalogue-artifact
+          repository: ${{ github.repository }}
+          run-id: 50090643372
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install analysis dependencies
+        run: python -m pip install --upgrade pip pandas numpy pyarrow
+
+      - name: Build pre-signal matched controls without reading outcomes
+        run: |
+          python scripts/audit_exp0045c_control_pool.py \
+            --panel panel-artifact/btc_5m_full_market_time_panel.parquet \
+            --catalogue catalogue-artifact/opportunity_catalogue.csv \
+            --output research-output/exp0045c-control-pool
+
+      - name: Upload matched-control pool audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-control-pool-audit-${{ github.run_id }}
+          path: research-output/exp0045c-control-pool/
+          if-no-files-found: error
+          retention-days: 30
