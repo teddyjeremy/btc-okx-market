@@ -1,39 +1,21 @@
-# EXP-0045C — October 7 targeted event-window extraction QA
+# EXP-0045C — First October 7 targeted extraction: invalid fixture audit
 
-<badge>INVALIDATED — incorrect event fixture</badge>
+**Status:** first pilot invalidated; superseded by corrected extraction and reconciliation.  
+**Invalid workflow:** [50113164868](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50113164868)  
+**Invalid artifact:** 17147180049.
 
-**Workflow:** [50113164868](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50113164868)  
-**Artifact:** 17147180049 (exp0045c-oct07-event-windows-50113164868).  
-**Disposition:** Do not use its event-window rows or derived cohort/book-change summaries.
+The submitted fixture for this first run did not reproduce the October 7 rejection events in the original EXP-0043 opportunity catalogue. Only 23/42 rows matched on exact timestamp, family and direction; 18 fixture timestamps were not catalogue events, 18 actual events were omitted, and one overlapping timestamp carried the wrong family/direction label.
 
-## Failure discovered during source reconciliation
+The correct October 7 cohort is **18 high-rejection shorts and 24 low-rejection longs**. The first artifact's 42-window event analysis, family counts, book-change totals and any derived interpretation are invalid and must not be used.
 
-The fixture used by workflow 50113164868 did not reproduce the October 7 rejection-event rows in the original EXP-0043 opportunity catalogue.
+The full-day raw L2 replay itself was independently validated in EXP-0041C. The failure was event selection, not evidence that the October 7 source archive was corrupt.
 
-A direct join of the extracted artifact's event timestamps and family/direction labels against EXP-0043 showed:
-- 42 rows in the submitted fixture and 42 actual catalogue events.
-- Only 24 timestamps overlapped.
-- 18 fixture timestamps were not catalogue events.
-- 18 actual catalogue events were omitted.
-- Of the 24 overlapping timestamps, one had the wrong family/direction label.
-- Only 23 of 42 fixture rows matched the catalogue on timestamp, family and direction.
+## Correction
 
-The true October 7 catalogue counts are **18 high-rejection shorts and 24 low-rejection longs**. The fixture submitted to run 50113164868 incorrectly contained 24 high-rejection shorts and 18 low-rejection longs and several incorrect timestamps.
+The fixture was regenerated directly from the EXP-0043 catalogue and an exact ordered timestamp/family/direction regression test was added. Corrected fixture commit 1d014eed91fb5e394af1feaac3b867ec004afc21; regression test commit 06cc5ca394d186cb13765c0a359495e82d0dabbe.
 
-## What is invalidated
+The corrected extraction completed successfully in [workflow 50119274786](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50119274786), artifact 17146119991. Direct join against the catalogue produced 42/42 exact matches, zero missing or extra timestamps, 18 high-rejection shorts and 24 low-rejection longs. It replayed 86,400 raw L2 messages and emitted 5,082 state rows and 1,954,730 selected-window update rows.
 
-The artifact's 42-window event analysis, family counts, dynamic-band gross additions/reductions, midpoint-return summaries and any interpretation derived from those selected timestamps are invalid. The 2,078,718 update rows describe the selected windows but cannot be attributed to the intended EXP-0043 rejection cohort.
+The corrected independent extraction reproduces the EXP-0045B gross near-touch totals to rounding when the same midpoint and phase convention is applied. Full results are in `EXP-0045C-OCT07-CORRECTED-EXTRACTION-RECONCILIATION.md`.
 
-The full-day raw L2 replay itself was already independently validated in EXP-0041C for October 7. This failure is in the event selection/fixture, not evidence that the source-day L2 archive is corrupt.
-
-## Corrective action
-
-The fixture has been regenerated directly from the EXP-0043 opportunity catalogue using the October 7 UTC date filter and the two frozen rejection families. The corrected manifest contains the exact 42 catalogue rows: 18 high-rejection shorts and 24 low-rejection longs. A regression test now asserts the full ordered list of timestamp/family/direction tuples, not merely the row count.
-
-The corrected fixture commit is 1d014eed91fb5e394af1feaac3b867ec004afc21. The manifest regression test commit is 06cc5ca394d186cb13765c0a359495e82d0dabbe. Corrected workflow run 50119201960 passed validation and its Oct7 extraction is in progress.
-
-## Research decision
-
-No EXP-0045C market finding is accepted from artifact 17147180049. The earlier EXP-0045A/B reports retain their original 18/24 cohort counts; this invalid pilot does not contradict or validate their group-level calculations. The corrected pilot must complete and be reconciled against the source-day L2 ledger before any new order-book interpretation.
-
-No cancellation rate, replenishment, participant identity, institutional intent, matched-control effect or strategy edge is established. November remains frozen.
+**Research decision:** discard artifact 17147180049; use corrected artifact 17146119991 for October 7. The one-day ask-add/bid-reduce pattern remains a hypothesis only. No matched-control effect, cancellation rate, replenishment proof, participant identity, institutional intent or strategy edge is established. November remains frozen.
