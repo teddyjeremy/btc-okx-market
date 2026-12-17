@@ -337,3 +337,7 @@ At the start of each continuation:
 - Validation runs [50053331589](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053331589) and [50053338076](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053338076) were queued at documentation time; check outcomes before dispatching again.
 - **Status: BLOCKED pending validation and another October 7 source-data matching run.** No empirical matching outputs exist.
 - Next action order: (1) inspect both push-run results; (2) fix any validation defect; (3) rerun October 7; (4) QA all 24 UTC-hour partitions and accounting; (5) only then select additional October dates; (6) resume Batch 1 liquidity/player-footprint research.
+
+
+- Validation run [50053338076](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053338076) passed on the updated branch. Its logs explicitly confirm the production-shaped VARCHAR timestamp cast regression, no-reuse matching, Decimal precision, millisecond-boundary and UTC-hour partition tests all passed. Replay/matching jobs were skipped on the push event.
+- EXP-0041C status advances from code-defect correction to **CODE VALIDATED / SOURCE PILOT NOT YET RERUN**. Manually dispatch the workflow for 2026-10-07; do not interpret synthetic tests as source-data findings.
