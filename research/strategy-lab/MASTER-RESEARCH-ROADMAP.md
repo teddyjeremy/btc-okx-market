@@ -546,3 +546,9 @@ Created `EXP-0045C-FAILED-ACCEPTANCE-LEAD-LAG-AND-CONTROL-DESIGN.md`. This freez
 
 
 **EXP-0045C design safeguard:** control matching is restricted to covariates measured before the signal bar begins. Signal-bar flow, close location and rejection geometry remain explanatory exposures, not matching variables; otherwise matching could overcontrol the rejection mechanism. This correction was made before any EXP-0045C outcomes were run.
+
+### EXP-0045C engineering continuation — targeted L2 event windows (implementation added; validation pending)
+
+Added `scripts/prepare_exp0045c_event_windows.py` and input-guard tests. Unlike the full-day EXP-0041C source-ledger artifact, this stage reconstructs the complete daily book in exchange-event order but persists only the frozen event/control windows, their raw in-window book states, and reconstructed window-start depth by distance band. Snapshot resets initialise the book and are excluded from live add/reduce rows. The existing staged workflow validation job now compiles the new code and runs its tests. This reduces unnecessary intermediate storage; it is not yet a trade-matched or executable replay. See `EXP-0045C-TARGETED-WINDOW-EXTRACTOR-ENGINEERING-NOTE.md`.
+
+**Status remains NOT RUN empirically.** The new validation workflow has not yet been observed running. Next gates: run Oct7 as a regression against EXP-0041C/0045A/B; generate the frozen event/control timestamp input; then extend across October and scan the monthly source-0 trade archive once for the selected windows. Do not infer cancellation, replenishment or participant identity from raw book changes. November remains untouched.
