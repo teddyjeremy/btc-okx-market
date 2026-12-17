@@ -584,3 +584,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Before interpreting results, independently verify timestamp semantics, book snapshot/update correctness, trade/book quantity-unit compatibility, Decimal price-key normalization, row counts, timestamp coverage and no out-of-order book records. Same-second overlap is not causal proof; unmatched reductions are not cancellations.
 
 - Follow-up correctness refinements: stage 1 now writes a deduplicated one-row-per-second midpoint series (rather than multiple rows for seconds containing multiple book messages); stage 2 joins prices as fixed-precision `DECIMAL(38,18)` values rather than relying on textual formatting equality. Commits `0b5f5a74`, `1b7c2f03`, `50499f3a`, and `cc94f5d1`. These edits are static code changes only; the pipeline has not been executed or syntax-validated in Actions yet.
+
+
+## EXP-0041C — matching-grain audit and staged validation update (2026-12-17)
+
+- Static audit found a material overcount risk in the first staged matcher: it grouped book reductions by millisecond, then joined the full same-second trade quantity to every millisecond row at the same side/price. Summing those rows could reuse one trade print against multiple reductions in the same second.
+- Corrected the accounting grain: book changes are aggregated once per UTC second / side / exact Decimal price before same-second matching. Exact-millisecond matching is computed separately by millisecond / side / price and then rolled up once. Summary totals now use the second-price aggregate fields. Commit: `ddf3aa8`; totals-field correction: `8ed6272`.
+- Stage 1 now removes a second's midpoint if the reconstructed best bid/ask becomes invalid or crossed, rather than retaining a stale earlier midpoint. Commit: `87959c4`.
+- Added a push-triggered lightweight Actions validation job that runs Python bytecode compilation; the expensive replay/matching jobs remain restricted to explicit manual dispatch. Workflow commit: `e348c91`.
+- The commit-run lookup returned no push-triggered Actions run. No local DuckDB runtime was available in this environment. Therefore the code changes remain **statically reviewed but not execution-validated**. Do not dispatch the expensive pilot or interpret any matching output until syntax validation and a small synthetic matching test pass.
+- No new October measurements, execution-match ratio, replenishment result, cancellation estimate, participant inference or trading edge. Existing EXP-0041B conclusion remains unchanged: no robust liquidity-state edge has been promoted.
