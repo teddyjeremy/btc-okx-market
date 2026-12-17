@@ -19,7 +19,7 @@ def main():
  delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; mid_by_sec={}
  import gzip
  with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz:
-  w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty"])
+  w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty","event_type"])
   with tarfile.open(path,mode="r|gz") as tar:
    for m in tar:
     if not m.isfile() or not m.name.endswith(".data"): continue
@@ -30,13 +30,16 @@ def main():
      o=json.loads(raw,parse_float=Decimal); ts=int(o["ts"]); act=str(o.get("action","")); records+=1; actions[act]=actions.get(act,0)+1
      if prev is not None and ts<prev: ooo+=1
      if act=="snapshot":
-      asks.clear(); bids.clear()
-      for x in o.get("asks",[]):
-       k=pk(x[0]); q=float(x[1])
-       if q>0: asks[k]=q
-      for x in o.get("bids",[]):
-       k=pk(x[0]); q=float(x[1])
-       if q>0: bids[k]=q
+      new_asks={pk(x[0]):float(x[1]) for x in o.get("asks",[]) if float(x[1])>0}
+      new_bids={pk(x[0]):float(x[1]) for x in o.get("bids",[]) if float(x[1])>0}
+      # Persist snapshot-to-snapshot/update-state differences separately. They are
+      # state resets, not executions, so stage 2 must exclude them from trade matching.
+      for side,old_book,new_book in (("ask",asks,new_asks),("bid",bids,new_bids)):
+       for k in set(old_book)|set(new_book):
+        old_q=float(old_book.get(k,0)); new_q=float(new_book.get(k,0))
+        add=max(0.0,new_q-old_q); red=max(0.0,old_q-new_q)
+        if add or red: w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"])
+      asks.clear(); asks.update(new_asks); bids.clear(); bids.update(new_bids)
       best_a=min((Decimal(x) for x in asks),default=None); best_b=max((Decimal(x) for x in bids),default=None); snaps+=1
      elif act=="update":
       updates+=1
@@ -45,7 +48,7 @@ def main():
         if len(x)<2: continue
         k=pk(x[0]); new=float(x[1]); old=float(book.get(k,0))
         add=max(0.0,new-old); red=max(0.0,old-new)
-        if add or red: w.writerow([ts,ts//1000,side,k,add,red])
+        if add or red: w.writerow([ts,ts//1000,side,k,add,red,"update"])
         px=Decimal(k)
         if new>0:
          book[k]=new
