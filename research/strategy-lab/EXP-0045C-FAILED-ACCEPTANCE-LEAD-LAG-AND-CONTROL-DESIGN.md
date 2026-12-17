@@ -16,7 +16,7 @@ The October 7 pilot showed a descriptive pre-event pattern in the high-rejection
 - Positive events: EXP-0043 12-bar high-rejection shorts, unchanged.
 - Directional comparator: EXP-0043 12-bar low-rejection longs, unchanged.
 - Primary controls: non-event completed 5-minute bars sampled from the same UTC date and session. A control must not satisfy either rejection definition and must not overlap any event's forward outcome window.
-- Match controls using only information available by the decision close: UTC hour/session, trailing 30m realised volatility, 12-bar range width, close location within that range, 5m signed taker-flow imbalance, spread, top-of-book depth, and 0–5bp depth. Use nearest-neighbour matching with calipers fixed before outcomes are read; report unmatched events and covariate balance. Do not match on any post-close feature.
+- Match controls using only pre-signal conditions measured strictly before the signal bar begins: UTC hour/session, trailing 30m realised volatility, prior completed 12-bar range width, prior completed 5m signed taker-flow imbalance, and spread/top-of-book/0–5bp depth measured in a pre-event window ending before the signal bar. Use nearest-neighbour matching with calipers fixed before outcomes are read; report unmatched events and covariate balance. Do not match on the signal bar's close location, sweep/rejection geometry, signal-bar flow, post-close features, or any variable that defines the event. Those are candidate explanatory features and must remain unconditioned.
 - A control timestamp may be used once in the primary analysis. If a suitable match cannot be found, discard the event from the matched analysis and report the attrition.
 
 ## 3. Pre-signal windows and features
@@ -29,7 +29,7 @@ For each side and distance band (0–1, 1–2, 2–5, 5–10 bps from contempora
 2. **Gross churn:** (adds + reductions) / starting displayed depth. High churn alone is not interpreted as cancellation or replenishment.
 3. **Depth persistence:** fraction of sampled seconds with the same-side near-touch depth below its pre-window baseline.
 4. **Quote retreat:** best-quote distance from the pre-window midpoint, quote age, and spread change.
-5. **Trade pressure:** signed source-0 aggressive volume divided by starting near-touch depth; keep trade volume separate from book changes.
+5. **Trade pressure:** signed source-0 aggressive volume divided by starting near-touch depth; keep trade volume separate from book changes. Calculate both the strictly pre-signal-bar baseline and the signal-bar/lead-lag response; do not use signal-bar flow to match controls.
 6. **Trade/book timing:** same-price, same-side reductions strictly before, same millisecond as, or strictly after source-0 trades. Same-millisecond overlap remains ambiguous and is not assigned a causal label.
 7. **Replenishment candidate:** after a verified trade-related reduction, measure same-price/same-side additions within 1s/5s and whether displayed depth returns to its pre-depletion level. Call this a *candidate replenishment footprint*, not proof of an iceberg or participant identity.
 
@@ -48,7 +48,7 @@ Measure price progress per unit of signed aggressive flow using a predeclared de
 
 ## 5. Outcomes and inference
 
-- Primary outcome: matched difference in 5m/15m/30m forward signed midpoint return after the completed signal, with executable replay deferred until full-month L2 reconstruction is available.
+- Primary outcome: matched difference in 5m/15m/30m forward signed midpoint return after the completed signal, with executable replay deferred until full-month L2 reconstruction is available. Matching uses pre-signal-bar covariates only; event-bar rejection geometry, event-bar flow and pre-close lead/lag book changes are tested as exposures, not matching variables.
 - Secondary outcomes: target-first/stop-first incidence under the already frozen EXP-0044 2R/2R barrier definition; these remain midpoint diagnostics and inherit its path limitations.
 - Purge overlapping event and control forward windows. Use date-cluster bootstrap; report date-level effects and effective independent dates.
 - Correct the predeclared family of feature × window × outcome tests using Benjamini–Hochberg at 5%. Report all tested comparisons, not only significant rows.
