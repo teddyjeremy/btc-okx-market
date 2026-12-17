@@ -672,3 +672,7 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - **Official quantity-unit reference added:** OKX API documentation defines order-book level quantity as number of contracts for derivatives and public trade `sz` as number of contracts for FUTURES/SWAP/OPTION; `ctVal` is the separate contract face value. Thus raw archived book/trade quantities are expected to be commensurate contract counts if archive schemas preserve those native fields. BTC conversion still requires the date-appropriate instrument `ctVal`/multiplier; the illustrative 0.01 BTC example must not be assumed historical. Source: [OKX API guide](https://www.okx.com/docs-v5/en/). Historical schema equivalence still needs raw-sample/collector confirmation.
+
+
+- Follow-up analysis of the 24 per-price-level parts joined events to the final one-second midpoint (exploratory only): 90.5245% of same-second overlap volume fell within 1 bp of that midpoint; same-second overlap / gross reductions was 1.0743% in 0–1 bp, 0.0693% in 1–2 bp, 0.0218% in 2–5 bp and much smaller deeper. 701,381 rows (2.335%) were on the opposite side of the final second midpoint, indicating that final-second midpoint is not a valid event-time depth reference for every update. These are not causal executions or an edge. Full details in the October 7 audit.
+- Next: add event-time best bid/ask/midpoint to replay output; reclassify depth at each update; preserve cross-midpoint rows; add before/same-ms/after event-order buckets before interpreting near-touch overlap.
