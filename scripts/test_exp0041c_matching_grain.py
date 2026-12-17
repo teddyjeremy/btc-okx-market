@@ -75,6 +75,19 @@ expected_buckets = [(1791331199999,1791331199),(1791331200000,1791331200),(17913
 if bucket_rows != expected_buckets:
     raise AssertionError(f"millisecond bucket boundary mismatch: {bucket_rows}")
 print({"millisecond_bucket_boundary": bucket_rows, "status": "PASS"})
+# CSV ingestion uses all_varchar=true; regression-test the exact production cast order.
+con.execute("CREATE TABLE raw_trade_timestamp(ts_ms VARCHAR)")
+con.execute("INSERT INTO raw_trade_timestamp VALUES ('1791331199999'), ('1791331200000')")
+raw_buckets = con.execute("""
+ SELECT CAST(ts_ms AS BIGINT) ts_ms,
+        CAST(CAST(ts_ms AS BIGINT) // 1000 AS BIGINT) sec
+ FROM raw_trade_timestamp ORDER BY ts_ms
+""").fetchall()
+expected_raw = [(1791331199999,1791331199),(1791331200000,1791331200)]
+if raw_buckets != expected_raw:
+    raise AssertionError(f"VARCHAR timestamp cast/bucket mismatch: {raw_buckets}")
+print({"varchar_timestamp_cast_order": raw_buckets, "status": "PASS"})
+
 con.close()
 
 
