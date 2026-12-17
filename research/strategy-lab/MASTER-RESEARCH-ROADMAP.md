@@ -376,3 +376,12 @@ At the start of each continuation:
 ### Immediate next action
 
 Manually dispatch `.github/workflows/exp0041c-staged-pilot.yml` for `2026-10-07`. After the run, audit the new event-state artifact and extend Stage 2 with event-time distance and timestamp-order buckets before selecting additional October dates.
+
+
+## 16. Event-sequence join and event-time distance classification
+
+- Stage 1 now writes a unique monotonically increasing `event_seq` on every raw L2 message into both book deltas and post-message book states. This avoids ambiguous timestamp-only joins when multiple messages share a millisecond.
+- Stage 2 now attaches the exact post-message midpoint to each live update by `event_seq` and adds price-level reduction totals by absolute distance from that event-time midpoint: 0–1, 1–2, 2–5 and >=5 bps, with a separate valid-midpoint reduction total.
+- Commits: [88c5d42](https://github.com/teddyjeremy/btc-okx-market/commit/88c5d42a7f6aab0f043aa4e2b98fddaa95378b3e), [ea4af81](https://github.com/teddyjeremy/btc-okx-market/commit/ea4af81f04ef5f4baa3fd8b94f394a4e76d294b0), [54cbba3](https://github.com/teddyjeremy/btc-okx-market/commit/54cbba353469c6f6a1816fb577a9720f7a46e0e4).
+- A test-only failure in run50070120898 was diagnosed: the DuckDB connection had been closed before the appended event-sequence join test. It was moved to the end of the test file. Run50070224639 is queued; no validation success or source replay is claimed yet.
+- After validation: dispatch October7 source replay, audit row count/order/midpoint consistency, then inspect contemporaneous distance distribution. Next engineering layer remains causal sequencing against aggressive trades (strictly earlier, same-millisecond ambiguous, strictly later), without reusing trade volume. Same-second overlap and unmatched residual must not be called cancellations.
