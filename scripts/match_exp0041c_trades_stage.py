@@ -29,25 +29,30 @@ def main():
     part=work/"hourly"; book_dir=part/"book"; trade_dir=part/"trades"; match_dir=out/"price_level_parts"
     for d in (book_dir,trade_dir,match_dir): d.mkdir(parents=True,exist_ok=True)
 
-    # Partition the staged book deltas sequentially. Snapshot resets are excluded;
-    # only live update rows are eligible for execution-overlap matching.
+    # Load one compact event-state lookup (one row per raw L2 message). The
+    # sequence key, not timestamp alone, disambiguates multiple messages sharing a millisecond.
+    event_mid={}
+    with gzip.open(inp/"book_event_states.csv.gz","rt",newline="",encoding="utf-8") as ef:
+        for er in csv.DictReader(ef):
+            event_mid[int(er["event_seq"])]=er["mid"] or ""
+    # Partition live book deltas and attach the contemporaneous post-message midpoint.
     book_counts=[0]*HOURS
     book_input=inp/"book_deltas.csv.gz"
     with ExitStack() as stack:
         writers=[]
         for h in range(HOURS):
             fh=stack.enter_context(gzip.open(book_dir/f"hour_{h:02d}.csv.gz","wt",newline="",encoding="utf-8"))
-            w=csv.writer(fh); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty"]); writers.append(w)
+            w=csv.writer(fh); w.writerow(["event_seq","ts_ms","sec","side","price","add_qty","reduce_qty","event_mid"]); writers.append(w)
         with gzip.open(book_input,"rt",newline="",encoding="utf-8") as src:
             rd=csv.DictReader(src)
-            required={"ts_ms","sec","side","price","add_qty","reduce_qty","event_type"}
+            required={"event_seq","ts_ms","sec","side","price","add_qty","reduce_qty","event_type"}
             if not required.issubset(set(rd.fieldnames or [])): raise RuntimeError(f"Unexpected staged book schema: {rd.fieldnames}")
             for r in rd:
                 if r["event_type"]!="update": continue
                 sec=int(r["sec"])
                 if lo<=sec<hi:
                     h=(sec-lo)//3600
-                    writers[h].writerow([r["ts_ms"],sec,r["side"],r["price"],r["add_qty"],r["reduce_qty"]])
+                    writers[h].writerow([r["event_seq"],r["ts_ms"],sec,r["side"],r["price"],r["add_qty"],r["reduce_qty"],event_mid.get(int(r["event_seq"]),"")])
                     book_counts[h]+=1
 
     # Stream the monthly archive once and write only this UTC date's source-0 prints
@@ -104,9 +109,10 @@ def main():
         tp=quote_path(trade_dir/f"hour_{h:02d}.csv")
         op=quote_path(match_dir/f"hour_{h:02d}.csv.gz")
         con.execute(f"""CREATE OR REPLACE VIEW b AS
-          SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(sec AS BIGINT) sec,side,
+          SELECT CAST(event_seq AS BIGINT) event_seq,CAST(ts_ms AS BIGINT) ts_ms,CAST(sec AS BIGINT) sec,side,
             CAST(price AS DECIMAL(38,18)) price,CAST(add_qty AS DECIMAL(38,18)) add_qty,
-            CAST(reduce_qty AS DECIMAL(38,18)) reduce_qty
+            CAST(reduce_qty AS DECIMAL(38,18)) reduce_qty,
+            TRY_CAST(NULLIF(event_mid, '') AS DECIMAL(38,18)) event_mid
           FROM read_csv('{bp}',header=true,all_varchar=true)""")
         con.execute(f"""CREATE OR REPLACE VIEW t AS
           SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(CAST(ts_ms AS BIGINT) // 1000 AS BIGINT) sec,
@@ -115,7 +121,12 @@ def main():
           FROM read_csv('{tp}',header=true,all_varchar=true)""")
         con.execute(f"""COPY (
           WITH bsec AS (
-            SELECT sec,side,price,sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,count(*) updates
+            SELECT sec,side,price,sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,count(*) updates,
+              sum(CASE WHEN event_mid IS NOT NULL AND abs((price/event_mid-1)*10000)<1 THEN reduce_qty ELSE 0 END) reduce_0_1bps,
+              sum(CASE WHEN event_mid IS NOT NULL AND abs((price/event_mid-1)*10000)>=1 AND abs((price/event_mid-1)*10000)<2 THEN reduce_qty ELSE 0 END) reduce_1_2bps,
+              sum(CASE WHEN event_mid IS NOT NULL AND abs((price/event_mid-1)*10000)>=2 AND abs((price/event_mid-1)*10000)<5 THEN reduce_qty ELSE 0 END) reduce_2_5bps,
+              sum(CASE WHEN event_mid IS NOT NULL AND abs((price/event_mid-1)*10000)>=5 THEN reduce_qty ELSE 0 END) reduce_ge_5bps,
+              sum(CASE WHEN event_mid IS NOT NULL THEN reduce_qty ELSE 0 END) reduce_with_valid_mid
             FROM b GROUP BY 1,2,3
           ),
           bms AS (
