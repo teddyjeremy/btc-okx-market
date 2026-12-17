@@ -78,7 +78,7 @@ def main():
    CASE WHEN e.gross_reduce>0 THEN e.matched_exact_ms/e.gross_reduce ELSE NULL END match_ratio_exact_ms
   FROM e LEFT JOIN m USING(sec)
  ) TO '""" + str((out/"side_second_summary.csv").resolve()).replace("'","''") + """' (HEADER,DELIMITER ',')""")
- totals=con.execute("SELECT sum(reduce_qty),sum(matched_same_sec),sum(unmatched_same_sec),sum(matched_exact_ms),count(*) FROM read_csv_auto(?)",[str(out/"price_level_matches.csv.gz")]).fetchone()
+ totals=con.execute("SELECT sum(gross_reduce),sum(matched_same_sec),sum(unmatched_same_sec),sum(matched_exact_ms),count(*) FROM read_csv_auto(?)",[str(out/"price_level_matches.csv.gz")]).fetchone()
  con.close()
  meta={"date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"monthly_trade_rows_scanned":scanned,"source0_day_trade_rows":kept,"gross_book_reductions_native_units":totals[0],"matched_same_second_native_units":totals[1],"unmatched_same_second_residual_native_units":totals[2],"matched_exact_ms_native_units":totals[3],"price_level_rows":totals[4],"same_second_match_ratio_pct":100*totals[1]/totals[0] if totals[0] else None,"exact_ms_match_ratio_pct":100*totals[3]/totals[0] if totals[0] else None,"stage":"matching_complete","limitations":["same-second overlap is not causal proof","trade volume is joined once per second/side/price; exact-millisecond reductions are independently aggregated before matching","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]}
  (out/"stage2_metadata.json").write_text(json.dumps(meta,indent=2)); print(json.dumps(meta,indent=2),flush=True)
