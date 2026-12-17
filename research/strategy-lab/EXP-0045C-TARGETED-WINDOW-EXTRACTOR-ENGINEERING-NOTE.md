@@ -23,7 +23,8 @@ It emits:
 1. `window_updates.csv.gz`: live update price-level changes only, repeated per sample where windows overlap; includes old/new/add/reduce quantity and midpoint before/after.
 2. `window_states.csv.gz`: raw book message states during each selected window, including snapshots and updates.
 3. `window_start_depth.csv`: reconstructed displayed depth in 0–1, 1–2, 2–5 and 5–10 bps bands at the first message at/after each window start, with the actual prior-state timestamp and age.
-4. `metadata.json`: raw archive QA counts, output counts, window definitions and limitations.
+4. `window_start_levels.csv.gz`: individual price-level quantities within 10 bps at each window start. This is required to replay depth changes from the baseline; the band totals alone would not be sufficient.
+5. `metadata.json`: raw archive QA counts, output counts, window definitions and limitations.
 
 Snapshot messages reset the in-memory book but are not emitted as live add/reduce events. Decimal quantities are retained. Out-of-order timestamps cause the output to be rejected. A missing/invalid midpoint is retained as missing rather than forward-filled.
 
@@ -39,7 +40,7 @@ Snapshot messages reset the in-memory book but are not emitted as live add/reduc
 
 ## October 7 pilot dispatch
 
-The push-triggered workflow run **50112785584** passed validation and is currently executing the October 7 event-window extraction job. Its input fixture contains exactly 42 EXP-0043 rejection events: 18 high-rejection shorts and 24 low-rejection longs. This pilot intentionally contains events only; it does not yet include matched controls, so its output is descriptive and cannot estimate an event-vs-control effect. The job has not yet reported completion or uploaded an artifact.
+The push-triggered workflow run **50112785584** passed validation and began the October 7 event-window extraction job. A subsequent code correction adds individual baseline price levels (`window_start_levels.csv.gz`) so depth can be reconstructed through the window rather than relying only on band totals. The earlier run uses the pre-correction version; the latest commit triggers a fresh run. Its input fixture contains exactly 42 EXP-0043 rejection events: 18 high-rejection shorts and 24 low-rejection longs. This pilot intentionally contains events only; it does not yet include matched controls, so its output is descriptive and cannot estimate an event-vs-control effect. The job has not yet reported completion or uploaded an artifact.
 
 ## Run contract and next gates
 
