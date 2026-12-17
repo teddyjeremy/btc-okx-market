@@ -193,3 +193,13 @@ The examples of 30 minutes, one hour and two hours are illustrative, not fixed r
 The goal is to derive the useful trade duration from actual 5m-decision opportunities and their supporting lower/higher timeframe evidence—not to assume it in advance.
 
 **Status:** binding research design; no strategy performance is implied.
+
+
+## 12. Implementation status — EXP-0043
+
+The first executable catalogue implementation is now committed as EXP-0043:
+- `scripts/build_exp0043_opportunity_catalogue.py`
+- `.github/workflows/exp0043-opportunity-catalogue.yml`
+- `research/strategy-lab/EXP-0043-OCTOBER-5M-OPPORTUNITY-CATALOGUE.md`
+
+It starts with causal 12-bar range breaks, range-edge rejection and range expansion. It records both directions, uses the next observed second after the completed 5m close, and measures midpoint MFE/MAE and 1R/2R/3R reachability out to 180 minutes. This is an implementation milestone only: no empirical results have been generated yet, no family is ranked, and no composite score or strategy is promoted. The workflow must be run against the validated Q3 one-second artifact before we can report counts or outcomes.
