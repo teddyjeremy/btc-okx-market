@@ -351,3 +351,9 @@ At the start of each continuation:
 - Full audit: [EXP-0041C-OCT07-PILOT-AUDIT.md](EXP-0041C-OCT07-PILOT-AUDIT.md).
 - **Status:** one-date source pilot completed; liquidity mechanism research remains partial. No participant identity or trading edge promoted.
 - Next tasks: verify official order-book/trade size units and contract multiplier; validate absolute-state update semantics on raw samples; add causal timing buckets; segment near-touch versus deep book; build add/reduce/replenishment episodes; test matched controls and forward returns; replicate on selected October regimes before month-wide expansion.
+
+
+### Quantity-unit audit refinement
+
+- Current OKX API documentation states that derivative order-book level quantity and public trade `sz` are both expressed in contracts; `ctVal` separately specifies contract face value. Therefore raw native counts should be comparable if the October archives preserve the same OKX fields/schema. [Official OKX API guide](https://www.okx.com/docs-v5/en/).
+- Still verify archived schema/collector provenance and obtain the historical BTC-USDT-SWAP `ctVal`/multiplier before converting contract counts to BTC or notional. Do not assume the documentation's illustrative 0.01 BTC example is the October historical value.
