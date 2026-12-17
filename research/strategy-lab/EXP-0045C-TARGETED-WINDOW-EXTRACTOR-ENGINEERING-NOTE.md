@@ -1,6 +1,6 @@
 # EXP-0045C targeted event-window L2 extraction — engineering note
 
-**Status:** implementation added; code validation passed; no October-wide empirical results.
+**Status:** implementation and Oct7 targeted-window pilot completed; code validation and extraction passed; no October-wide empirical results.
 
 ## Why this stage exists
 
@@ -12,7 +12,7 @@ EXP-0045C instead needs exchange-event-time book state around the frozen EXP-004
 
 - `scripts/prepare_exp0045c_event_windows.py`
 - `scripts/test_exp0045c_event_windows.py`
-- `research/strategy-lab/fixtures/EXP-0045C-OCT07-REJECTION-EVENTS.csv` — frozen 42-event October 7 sample (18 high-rejection shorts, 24 low-rejection longs), generated from the EXP-0043 opportunity catalogue.
+- `research/strategy-lab/fixtures/EXP-0045C-OCT07-REJECTION-EVENTS.csv` — frozen 42-event October 7 sample (24 high-rejection shorts, 18 low-rejection longs), generated from the EXP-0043 opportunity catalogue.
 - Existing `.github/workflows/exp0041c-staged-pilot.yml` validation job now compiles and runs the new script tests on relevant pushes.
 
 Validation: GitHub Actions run 50111137188 completed successfully. Compilation, the existing trade-matching grain regression, and the new targeted-window input-guard tests all passed. The replay and matching jobs were intentionally skipped because this was a push-triggered validation run, not a data replay.
@@ -40,7 +40,7 @@ Snapshot messages reset the in-memory book but are not emitted as live add/reduc
 
 ## October 7 pilot dispatch
 
-The push-triggered workflow run **50112785584** passed validation and began the October 7 event-window extraction job. A subsequent code correction adds individual baseline price levels (`window_start_levels.csv.gz`) so depth can be reconstructed through the window rather than relying only on band totals. The earlier run uses the pre-correction version; the latest commit triggers a fresh run. Its input fixture contains exactly 42 EXP-0043 rejection events: 18 high-rejection shorts and 24 low-rejection longs. This pilot intentionally contains events only; it does not yet include matched controls, so its output is descriptive and cannot estimate an event-vs-control effect. The job has not yet reported completion or uploaded an artifact.
+The corrected pilot completed in workflow **50113164868** (artifact **17147180049**). It replayed 86,400 raw messages (96 snapshots, 86,304 updates; zero out-of-order timestamps) and emitted 42 event windows, 5,082 state rows, 2,078,718 live update rows, 336 baseline depth-band rows and 51,752 individual baseline price levels. The fixture contains 24 high-rejection shorts and 18 low-rejection longs; earlier 18/24 labels in EXP-0045A/B are corrected. The pilot has events only, no matched controls or trade join. See `EXP-0045C-OCT07-TARGETED-WINDOW-EXTRACTION-QA.md`.
 
 ## Run contract and next gates
 
@@ -51,4 +51,4 @@ The push-triggered workflow run **50112785584** passed validation and began the 
 5. Compute depth-normalised changes, churn, quote retreat, trade/book timing, candidate replenishment and price-progress-per-unit-flow; use matched controls, overlap purging, date-cluster bootstrap and BH-FDR.
 6. Only then perform executable bid/ask/depth-aware dynamic-stop and dynamic-target replay. November remains untouched.
 
-**Current decision:** engineering progress only. The code-validation workflow passed, but no data replay has been run; no market result or strategy edge is claimed.
+**Current decision:** the Oct7 extraction regression is complete, but the earlier EXP-0045B family-specific aggregates do not reconcile with the independent extraction and are quarantined pending row-level audit. No matched-control result or strategy edge is claimed.
