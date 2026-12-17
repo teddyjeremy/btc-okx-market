@@ -92,7 +92,7 @@ def main():
                     else: continue
                     sums[j]+=q
                 for band,val in zip(("0_1","1_2","2_5","5_10"),sums):
-                    bw.writerow([sample["sample_id"],sample["role"],sample["family"],sample["direction"],sample["timestamp_sec"],sample["start"],ts,age,side,band,fmt(val)])
+                    bw.writerow([sample["sample_id"],sample["role"],sample["family"],sample["direction"],sample["timestamp_sec"],sample["start"],last_state_ts if last_state_ts is not None else -1,age,side,band,fmt(val)])
                     baseline_rows+=1
         last_state_ts=None
         with tarfile.open(archive,mode="r|gz") as tar:
