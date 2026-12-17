@@ -62,9 +62,8 @@ def main():
                             cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
     out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
     asks={}; bids={}; best_a=None; best_b=None
-    active={}; next_i=0; prev_ts=None; seq=0; snapshots=updates=ooo=0
+    active={}; next_i=0; prev_ts=None; first_ts=None; last_ts=None; seq=0; snapshots=updates=ooo=0
     window_messages=window_updates=0; invalid_mid=0; baseline_rows=0
-    import bisect
     with gzip.open(out/"window_updates.csv.gz","wt",newline="",encoding="utf-8") as uf, \
          gzip.open(out/"window_states.csv.gz","wt",newline="",encoding="utf-8") as sf, \
          (out/"window_start_depth.csv").open("w",newline="",encoding="utf-8") as bf:
@@ -106,6 +105,7 @@ def main():
                     ts=int(o["ts"]); seq+=1; sec=ts//1000; action=str(o.get("action",""))
                     if not (1_700_000_000_000<=ts<2_000_000_000_000):
                         raise RuntimeError(f"Unexpected timestamp: {ts}")
+                    if first_ts is None: first_ts=ts
                     if prev_ts is not None and ts<prev_ts: ooo+=1
                     while next_i<len(intervals) and intervals[next_i]["start"]<=sec:
                         s=intervals[next_i]
@@ -150,11 +150,14 @@ def main():
                         for s in active.values():
                             sw.writerow([s["sample_id"],s["role"],s["timestamp_sec"],seq,ts,sec,action,fmt(best_b) if best_b else "",fmt(best_a) if best_a else "",fmt(m) if m else "",ts-last_state_ts if last_state_ts is not None else -1])
                             window_messages+=1
-                    last_state_ts=ts; prev_ts=ts
+                    last_state_ts=ts; last_ts=ts; prev_ts=ts
     if ooo: raise RuntimeError(f"Out-of-order L2 timestamps: {ooo}; discard output")
     meta={"experiment":"EXP-0045C-targeted-window-extraction","date_utc":a.date,
-          "archive":rel,"samples_in_date":len(samples),"sample_roles":{},
+          "archive":rel,"samples_in_date":len(samples),
+          "sample_roles":{role:sum(1 for s in samples if s["role"]==role) for role in sorted({s["role"] for s in samples})},
+          "first_raw_ts_ms":first_ts,"last_raw_ts_ms":last_ts,
           "window_before_seconds":a.before,"window_after_seconds":a.after,
+          "requested_windows":len(intervals),"unique_sample_timestamps":len({s["timestamp_sec"] for s in samples}),
           "window_messages":window_messages,"window_live_update_rows":window_updates,
           "baseline_depth_rows":baseline_rows,"invalid_midpoint_window_messages":invalid_mid,
           "raw_snapshots":snapshots,"raw_updates":updates,"raw_messages":seq,
