@@ -745,3 +745,14 @@ After reviewing the successful October 7 artifact logs, Stage 2 was extended to 
 
 Code commit: [ccec1a8](https://github.com/teddyjeremy/btc-okx-market/commit/ccec1a834939bbb4929bbb0a02dc21f6351feb32). Push validation [50082598505](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50082598505) subsequently completed successfully (compile and synthetic regressions passed; replay/matching skipped as expected for a push event). Even if the lightweight validation succeeds, the new source-ledger QA only runs during a workflow_dispatch replay/matching run; the already completed October 7 artifact predates this added QA and must not be described as having passed it. Re-run October 7 after the push validation passes to obtain those actual QA counts.
 
+
+
+## EXP-0042 — October opportunity map and composite directional signal
+
+- **Status:** Registered research specification; computation/results pending.
+- **Plan:** [EXP-0042-OCTOBER-OPPORTUNITY-MAP-AND-COMPOSITE-SIGNAL.md](EXP-0042-OCTOBER-OPPORTUNITY-MAP-AND-COMPOSITE-SIGNAL.md).
+- Build a broad causal October 1m/5m catalogue of long and short opportunities at prior session/day extremes, causal swing/range levels, profile levels, breakouts/retests, failed moves, sweeps/reclaims, pullbacks and range rotations. Liquidity/absorption/replenishment events are gated on EXP-0041C event-time QA.
+- Measure entry, invalidation, MFE/MAE, reachability of R multiples, stop/target ordering, net costs, dynamic exits, drawdown and date replication. Use matched controls, non-overlapping windows and date-clustered inference.
+- Prototype separate long_score and short_score from 0–100 evidence points: structure 20, aggressive flow 20, liquidity 20, price response 15, positioning 10, regime/session 10, execution feasibility 5. Expose component contributions and data coverage; unavailable inputs are not neutral/zero. Liquidity block is disabled pending event-time QA. Hourly positioning is only available from mid-October.
+- Score is not a win probability. Provisional score buckets are for research only; probability display requires chronological calibration and independent outcomes. Avoid correlated-feature double counting and selection leakage.
+- October is discovery; November is frozen-rule independent validation. No opportunity zone, score threshold or trading edge is promoted yet.
