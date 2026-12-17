@@ -1,6 +1,6 @@
 # EXP-0045C targeted event-window L2 extraction — engineering note
 
-**Status:** implementation validated; first Oct7 pilot invalidated due incorrect event fixture; corrected fixture rerun in progress.
+**Status:** implementation validated; corrected Oct7 extraction completed and reconciled against EXP-0043 and EXP-0045B.
 
 ## Why this stage exists
 
@@ -40,7 +40,7 @@ Snapshot messages reset the in-memory book but are not emitted as live add/reduc
 
 ## October 7 pilot dispatch
 
-The first pilot (workflow **50113164868**, artifact **17147180049**) completed technically but is **invalid for event analysis**: only 23/42 rows matched the EXP-0043 catalogue on timestamp, family and direction; 18 submitted timestamps were not catalogue events, 18 true events were omitted, and one overlapping timestamp had the wrong label. The correct cohort is 18 high-rejection shorts and 24 low-rejection longs. The fixture has been regenerated directly from EXP-0043 and an exact timestamp/family/direction regression test added. Corrected fixture commit 1d014eed91fb5e394af1feaac3b867ec004afc21; manifest test commit 06cc5ca394d186cb13765c0a359495e82d0dabbe. Corrected run **50119201960** passed validation and its extraction is in progress. Do not use the first artifact's event-window outputs. See `EXP-0045C-OCT07-TARGETED-WINDOW-EXTRACTION-QA.md`.
+The first pilot (workflow **50113164868**, artifact **17147180049**) is invalid for event analysis: only 23/42 rows matched the EXP-0043 catalogue on timestamp, family and direction. It is withdrawn. The corrected fixture was generated directly from EXP-0043 and an exact timestamp/family/direction regression test added (fixture commit 1d014eed91fb5e394af1feaac3b867ec004afc21; test commit 06cc5ca394d186cb13765c0a359495e82d0dabbe). Corrected workflow **50119274786**, artifact **17146119991**, completed successfully. The corrected extraction matched 42/42 catalogue events, replayed 86,400 source messages, and emitted 5,082 state rows and 1,954,730 selected-window live updates. It independently reproduced the EXP-0045B near-touch gross totals to rounding. See `EXP-0045C-OCT07-CORRECTED-EXTRACTION-RECONCILIATION.md` and the first-pilot invalidation audit.
 
 ## Run contract and next gates
 
@@ -51,4 +51,4 @@ The first pilot (workflow **50113164868**, artifact **17147180049**) completed t
 5. Compute depth-normalised changes, churn, quote retreat, trade/book timing, candidate replenishment and price-progress-per-unit-flow; use matched controls, overlap purging, date-cluster bootstrap and BH-FDR.
 6. Only then perform executable bid/ask/depth-aware dynamic-stop and dynamic-target replay. November remains untouched.
 
-**Current decision:** the first Oct7 extraction is invalid due fixture mismatch. The earlier EXP-0045B figures are not contradicted by that invalid artifact; they remain exploratory pending a valid rerun. No matched-control result or strategy edge is claimed.
+**Current decision:** the corrected Oct7 extraction and arithmetic reconciliation passed. The ask-add/bid-reduce pre-event pattern remains a one-day descriptive hypothesis; no matched controls, cancellation/replenishment proof or strategy edge is established.
