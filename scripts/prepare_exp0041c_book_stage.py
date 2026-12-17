@@ -18,9 +18,8 @@ def main():
  asks={}; bids={}; best_a=None; best_b=None; records=snaps=updates=ooo=0; prev=None; actions={}
  delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; mid_by_sec={}
  import gzip
- with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz, mid_path.open("w",newline="",encoding="utf-8") as mf:
+ with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz:
   w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty"])
-  mw=csv.writer(mf); mw.writerow(["sec","mid"])
   with tarfile.open(path,mode="r|gz") as tar:
    for m in tar:
     if not m.isfile() or not m.name.endswith(".data"): continue
@@ -59,7 +58,9 @@ def main():
      else: raise RuntimeError(f"Unexpected action {act!r}")
      if best_a is not None and best_b is not None and best_a>best_b: mid_by_sec[ts//1000]=(float(best_a)+float(best_b))/2
      prev=ts
- with mid_path.open("w",newline="",encoding="utf-8") as mf:\n  mw=csv.writer(mf); mw.writerow(["sec","mid"])\n  for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])\n meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
+ with mid_path.open("w",newline="",encoding="utf-8") as mf:
+  mw=csv.writer(mf); mw.writerow(["sec","mid"])
+  for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])\n meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
  (out/"stage1_metadata.json").write_text(json.dumps(meta,indent=2))
  print(json.dumps(meta,indent=2),flush=True)
  if ooo: raise RuntimeError("Out-of-order timestamps: artifact retained for audit, do not match")
