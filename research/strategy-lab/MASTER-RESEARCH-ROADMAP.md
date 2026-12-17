@@ -511,3 +511,13 @@ The initial universe includes causal completed-5m 12-bar breakouts/breakdowns, r
 Workflow 50090643372 completed successfully and produced 2,892 candidate events across all 31 October dates from 8,832 complete 5m bars. Range-edge rejections show the largest favourable excursions: high-rejection shorts (n=539) and low-rejection longs (n=572) had median 30m MFE of 2.96R and 2.87R, with 2R reached at some point in the path by 59.9% and 58.0%. However median initial risk was only ~4bps and median 60m MAE was ~-3.9R for both. This is not a trade win rate or an executable edge. Breakout/breakdown candidates had only 2.2–2.8% 30m 2R MFE reachability under their wide prior-range stop.
 
 No setup is promoted. Next: first-passage barrier ordering, realistic executable bid/ask and cost stress, matched controls with purged overlapping windows, date-clustered inference, and dynamic exits on identical cohorts. See `EXP-0043-OCTOBER-FIRST-RESULTS-AUDIT.md`. Workflow's initial run omitted the intended synthetic tests; the workflow was corrected to run pytest first, pending verification.
+
+
+## EXP-0044 implementation — sequential barrier replay
+
+Committed on 2026-12-17:
+- `scripts/run_exp0044_first_passage.py`
+- `.github/workflows/exp0044-first-passage.yml`
+- `research/strategy-lab/EXP-0044-FIRST-PASSAGE-REPLAY.md`
+
+This follow-up uses the same EXP-0043 candidate events but tests target-first versus stop-first, rather than counting any favourable excursion as a target success. It evaluates 1R/2R/3R targets against 1R/1.5R/2R stops over 15–180m. Same-second threshold ties are labelled ambiguous. Run pending; no first-passage rates are yet known. Still midpoint-only, so execution-cost and order-book replay remain necessary.
