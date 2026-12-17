@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Synthetic regression test for EXP-0041C's no-reuse trade matching grain."""
+import duckdb
+
+con = duckdb.connect(":memory:")
+con.execute("CREATE TABLE b(ts_ms BIGINT, sec BIGINT, side VARCHAR, price DECIMAL(38,18), add_qty DOUBLE, reduce_qty DOUBLE)")
+con.execute("CREATE TABLE t(ts_ms BIGINT, side VARCHAR, price DECIMAL(38,18), qty DOUBLE)")
+con.execute("""
+ INSERT INTO b VALUES
+ (1000,1,'ask',100.000000000000000000,0,4),
+ (1500,1,'ask',100.000000000000000000,0,6)
+""")
+con.execute("""
+ INSERT INTO t VALUES
+ (1000,'buy',100.000000000000000000,2),
+ (1200,'buy',100.000000000000000000,5)
+""")
+row = con.execute("""
+ WITH bsec AS (
+   SELECT sec,side,price,sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,count(*) updates
+   FROM b GROUP BY 1,2,3
+ ),
+ bms AS (
+   SELECT ts_ms,sec,side,price,sum(reduce_qty) reduce_qty
+   FROM b GROUP BY 1,2,3,4
+ ),
+ ta AS (
+   SELECT ts_ms,CAST(floor(ts_ms/1000.0) AS BIGINT) sec,
+     CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
+     price,sum(qty) trade_qty,count(*) trades
+   FROM t GROUP BY 1,2,3,4
+ ),
+ ts AS (SELECT sec,side,price,sum(trade_qty) trade_qty FROM ta GROUP BY 1,2,3),
+ exact AS (
+   SELECT x.sec,x.side,x.price,
+     sum(least(x.reduce_qty,coalesce(t.trade_qty,0))) matched_exact_ms
+   FROM bms x LEFT JOIN ta t
+     ON t.ts_ms=x.ts_ms AND t.side=x.side AND t.price=x.price
+   GROUP BY 1,2,3
+ ),
+ joined AS (
+   SELECT bsec.*,coalesce(ts.trade_qty,0) same_sec_trade_qty,
+     coalesce(exact.matched_exact_ms,0) matched_exact_ms
+   FROM bsec
+   LEFT JOIN ts ON bsec.sec=ts.sec AND bsec.side=ts.side AND bsec.price=ts.price
+   LEFT JOIN exact ON bsec.sec=exact.sec AND bsec.side=exact.side AND bsec.price=exact.price
+ )
+ SELECT gross_reduce,same_sec_trade_qty,matched_exact_ms,
+   least(gross_reduce,same_sec_trade_qty) matched_same_sec,
+   greatest(0,gross_reduce-same_sec_trade_qty) unmatched_same_sec
+ FROM joined
+""").fetchone()
+expected = (10.0, 7.0, 2.0, 7.0, 3.0)
+if tuple(float(x) for x in row) != expected:
+    raise AssertionError(f"matching-grain regression: got {row}, expected {expected}")
+print({"synthetic_gross_reduction": row[0], "same_second_trade": row[1],
+       "exact_ms_match": row[2], "matched_once": row[3],
+       "unmatched_residual": row[4], "status": "PASS"})
+con.close()
