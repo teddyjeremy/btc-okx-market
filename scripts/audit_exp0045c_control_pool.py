@@ -175,8 +175,8 @@ def main():
         row = {c: p[c] for c in FEATURES}
         row.update({"sample_id": e.sample_id, "entry_sec": int(e.entry_sec),
                     "signal_bar_start": pre_sec, "family": e.family, "direction": e.direction,
-                    "utc_date": pd.to_datetime(pre_sec, unit="s", utc=True).strftime("%Y-%m-%d"),
-                    "utc_hour": int(pd.to_datetime(pre_sec, unit="s", utc=True).hour)})
+                    "utc_date": pd.to_datetime(int(e.entry_sec), unit="s", utc=True).strftime("%Y-%m-%d"),
+                    "utc_hour": int(pd.to_datetime(int(e.entry_sec), unit="s", utc=True).hour)})
         ev_rows.append(row)
     events_all = pd.DataFrame(ev_rows)
     if events_all.empty:
@@ -193,7 +193,8 @@ def main():
             continue
         candidate_rows.append({**vals, "sample_id": f"control-{entry}", "entry_sec": entry,
                                "signal_bar_start": start,
-                               "utc_date": p.utc_date, "utc_hour": int(p.utc_hour)})
+                               "utc_date": pd.to_datetime(entry, unit="s", utc=True).strftime("%Y-%m-%d"),
+                               "utc_hour": int(pd.to_datetime(entry, unit="s", utc=True).hour)})
     controls_all = pd.DataFrame(candidate_rows)
     if controls_all.empty:
         raise RuntimeError("No eligible complete non-event 5m control bars")
