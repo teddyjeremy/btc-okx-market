@@ -504,3 +504,10 @@ On 2026-12-17, committed the first executable October opportunity-catalogue buil
 - Method report: `research/strategy-lab/EXP-0043-OCTOBER-5M-OPPORTUNITY-CATALOGUE.md`
 
 The initial universe includes causal completed-5m 12-bar breakouts/breakdowns, range-edge rejections and range-expansion context. It measures both long and short midpoint paths from the first observed second after the 5m close, with structural-risk proxy and MFE/MAE through 180m. The run is **pending**; do not report event counts, winning zones or an edge until the workflow artifact is inspected. This first pass deliberately excludes unvalidated liquidity/cancellation features and does not yet incorporate profile, session, swing-pivot or derivatives conditioning.
+
+
+## EXP-0043 first results — 2026-12-17
+
+Workflow 50090643372 completed successfully and produced 2,892 candidate events across all 31 October dates from 8,832 complete 5m bars. Range-edge rejections show the largest favourable excursions: high-rejection shorts (n=539) and low-rejection longs (n=572) had median 30m MFE of 2.96R and 2.87R, with 2R reached at some point in the path by 59.9% and 58.0%. However median initial risk was only ~4bps and median 60m MAE was ~-3.9R for both. This is not a trade win rate or an executable edge. Breakout/breakdown candidates had only 2.2–2.8% 30m 2R MFE reachability under their wide prior-range stop.
+
+No setup is promoted. Next: first-passage barrier ordering, realistic executable bid/ask and cost stress, matched controls with purged overlapping windows, date-clustered inference, and dynamic exits on identical cohorts. See `EXP-0043-OCTOBER-FIRST-RESULTS-AUDIT.md`. Workflow's initial run omitted the intended synthetic tests; the workflow was corrected to run pytest first, pending verification.
