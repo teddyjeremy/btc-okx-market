@@ -98,3 +98,19 @@ hours = [(sec - day_start) // 3600 for sec in samples]
 if hours != [0, 0, 1, 23] or len(set(zip(samples, hours))) != len(samples):
     raise AssertionError(f"hour partition boundary mismatch: {list(zip(samples, hours))}")
 print({"utc_hour_partition_boundaries": list(zip(samples, hours)), "status": "PASS"})
+
+# Event-time midpoint join must use unique message sequence, not timestamp alone.
+con.execute("CREATE TABLE event_state(event_seq BIGINT, ts_ms BIGINT, mid DECIMAL(38,18))")
+con.execute("INSERT INTO event_state VALUES (10,1000,100.0),(11,1000,101.0)")
+con.execute("CREATE TABLE event_delta(event_seq BIGINT, price DECIMAL(38,18), reduce_qty DECIMAL(38,18))")
+con.execute("INSERT INTO event_delta VALUES (10,100.01,3),(11,100.01,4)")
+event_rows=con.execute("""
+ SELECT d.event_seq,s.mid,abs((d.price/s.mid-1)*10000) distance_bps,d.reduce_qty
+ FROM event_delta d JOIN event_state s USING(event_seq)
+ ORDER BY d.event_seq
+""").fetchall()
+if len(event_rows)!=2 or event_rows[0][1] == event_rows[1][1] or event_rows[0][0] != 10 or event_rows[1][0] != 11:
+    raise AssertionError(f"event-sequence midpoint join failed: {event_rows}")
+if abs(float(event_rows[0][2])-1.0)>1e-6 or abs(float(event_rows[1][2])-0.9900990099)>1e-6:
+    raise AssertionError(f"event-time distance calculation failed: {event_rows}")
+print({"same_millisecond_distinct_event_midpoints": [(r[0],str(r[1]),float(r[2])) for r in event_rows], "status":"PASS"})
