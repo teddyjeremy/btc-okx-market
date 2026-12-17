@@ -16,7 +16,7 @@ def main():
  path=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
  out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
  asks={}; bids={}; best_a=None; best_b=None; records=snaps=updates=ooo=0; prev=None; actions={}
- delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"
+ delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; mid_by_sec={}
  import gzip
  with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz, mid_path.open("w",newline="",encoding="utf-8") as mf:
   w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty"])
@@ -57,9 +57,9 @@ def main():
          if side=="ask" and best_a==px: best_a=min((Decimal(z) for z in asks),default=None)
          if side=="bid" and best_b==px: best_b=max((Decimal(z) for z in bids),default=None)
      else: raise RuntimeError(f"Unexpected action {act!r}")
-     if best_a is not None and best_b is not None and best_a>best_b: mw.writerow([ts//1000,(float(best_a)+float(best_b))/2])
+     if best_a is not None and best_b is not None and best_a>best_b: mid_by_sec[ts//1000]=(float(best_a)+float(best_b))/2
      prev=ts
- meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":sum(1 for _ in mid_path.open())-1,"stage":"book_replay_persisted"}
+ with mid_path.open("w",newline="",encoding="utf-8") as mf:\n  mw=csv.writer(mf); mw.writerow(["sec","mid"])\n  for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])\n meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
  (out/"stage1_metadata.json").write_text(json.dumps(meta,indent=2))
  print(json.dumps(meta,indent=2),flush=True)
  if ooo: raise RuntimeError("Out-of-order timestamps: artifact retained for audit, do not match")
