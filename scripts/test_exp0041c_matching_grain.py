@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Synthetic regression test for EXP-0041C's no-reuse trade matching grain."""
 import duckdb
+from pathlib import Path
+
+# Stage 1 must assign a unique sequence before writing either ledger.
+stage1_source = Path("scripts/prepare_exp0041c_book_stage.py").read_text(encoding="utf-8")
+if "records+=1; event_seq=records;" not in stage1_source:
+    raise AssertionError("Stage 1 does not assign event_seq for every raw book message")
 
 con = duckdb.connect(":memory:")
 con.execute("CREATE TABLE b(ts_ms BIGINT, sec BIGINT, side VARCHAR, price DECIMAL(38,18), add_qty DECIMAL(38,18), reduce_qty DECIMAL(38,18))")
