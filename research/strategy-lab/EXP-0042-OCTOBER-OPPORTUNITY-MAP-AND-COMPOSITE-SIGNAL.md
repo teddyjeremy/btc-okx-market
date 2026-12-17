@@ -151,3 +151,28 @@ After signal/exit rules are frozen, test fixed-fractional equity-risk scenarios 
 Every promoted candidate must show score threshold, trade count, distinct dates, win rate, average winner/loser R, payoff ratio, expectancy R, profit factor, maximum drawdown R, worst loss, longest losing streak, average hold, net bps/trade and cost stress. A near-50% win-rate system is acceptable only if net expectancy and drawdown remain robust across chronological October blocks and independent November validation.
 
 **Status:** this changes the research objective and evaluation design; it does not claim a profitable strategy has been found.
+
+
+## 12. High-asymmetry opportunity objective — 5R and 10R research (2026-12-17)
+
+The user's clarified objective is **low-frequency, high-quality opportunities**, not maximizing trade count. Treat 5R and 10R potential reward-to-initial-risk as explicit aspirational research tiers, while testing whether they are actually reachable and repeatable. A sample outcome such as 7 winners and 3 losers in 10 trades is an illustration of the desired combination, not a promised win rate or a required optimization target.
+
+### Opportunity selection
+- Catalogue all eligible long and short events first; do not filter away ordinary or failed events before measuring them.
+- Rank opportunities by net expected value, payoff distribution, tail risk, drawdown and date/regime replication—not by gross MFE or score alone.
+- Report separately the fraction reaching 2R, 3R, 5R and 10R **before** the invalidation/stop, plus time-to-target, adverse excursion beforehand, and whether a realistic entry was available.
+- For 5R/10R candidates, measure target reachability after conservative fees, spread, slippage and funding; include realistic stop distance and price path. A nominal distant target is not a captured win.
+- Report opportunity frequency per day/week/month and the waiting time between qualifying setups. Do not relax thresholds merely to increase trade count.
+
+### Loss control and trade management
+- Define initial R at entry from a causal structural invalidation level plus a validated execution/volatility buffer. Position size is derived from this initial risk.
+- Never widen the protective stop or average down after entry. Test early thesis invalidation separately from the hard protective stop, and record why each exit fired.
+- Compare dynamic stop/trail/partial-exit/runner policies on identical entry cohorts. A winner that reaches 5R or 10R in hindsight counts only what the causal exit policy could actually capture.
+- Include gap/latency and stop-through stress where supported; report worst loss and tail loss, not just average loss.
+
+### Required score and strategy reports
+For each score bucket and each candidate setup, publish trade count, distinct dates, frequency, win rate, average net winner R, average net loser R, payoff ratio, expectancy R/trade, profit factor, maximum drawdown R, worst loss, longest losing streak, MAE/MFE, 2R/3R/5R/10R reach rates, net bps after costs, and sensitivity to cost assumptions. Report long and short separately.
+
+A 7/10 win-rate aspiration combined with 5R/10R winners is a hypothesis to evaluate, not a condition to force through parameter tuning. Also report less frequent systems with lower hit rates if their net expectancy and drawdown are stronger. The composite 0–100 score remains evidence/confluence, not a probability. Optimize for robust net expectancy and controlled downside, with trade frequency as a descriptive constraint rather than the objective.
+
+**No 5R/10R edge is currently established.** This section changes the research target and reporting requirements only.
