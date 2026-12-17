@@ -64,7 +64,6 @@ fractional = con.execute("SELECT sum(q) FROM fractional_book").fetchone()[0]
 if str(fractional) != "0.300000000000000003":
     raise AssertionError(f"fractional quantity precision lost: {fractional}")
 print({"fractional_quantity_sum": str(fractional), "status": "PASS"})
-con.close()
 
 # Integer millisecond-to-second bucketing must handle exact boundaries.
 bucket_rows = con.execute("""
@@ -76,3 +75,4 @@ expected_buckets = [(1791331199999,1791331199),(1791331200000,1791331200),(17913
 if bucket_rows != expected_buckets:
     raise AssertionError(f"millisecond bucket boundary mismatch: {bucket_rows}")
 print({"millisecond_bucket_boundary": bucket_rows, "status": "PASS"})
+con.close()
