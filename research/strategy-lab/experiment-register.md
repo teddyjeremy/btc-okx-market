@@ -630,3 +630,13 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - The earlier push validation [run 50037788807](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50037788807) passed Python compilation, no-volume-reuse matching regression, exact Decimal fractional sum and millisecond-boundary regression; replay/matching were skipped on that push event.
 - At this reconciliation there was no workflow still running. EXP-0041C is blocked pending a bounded-memory Stage2 redesign and successful October 7 rerun.
 - Next work order: Batch 0 EXP-0041C memory-safe pilot; Batch 1 exact price-level liquidity/trade matching and passive-liquidity transitions; Batch 2 participant/derivatives proxies; Batch 3 indicator psychology by family; Batch 4 cross-family transitions and matched controls; Batch 5 complete dynamic trade management and frozen November validation. See roadmap for detailed task list and guardrails.
+
+## EXP-0041C — bounded-memory matcher redesign (2026-12-17)
+
+- Inspected the Stage2 log from run [50040351715](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50040351715): DuckDB failed during the one-shot COPY query with OutOfMemoryException at 5.5 GiB / 5.5 GiB. Stage1 replay and artifact upload succeeded. No matching output was created; this is not a market result.
+- Replaced whole-day matching with 24 UTC-hour partitions. Stage2 now streams book updates and source-0 trades into hourly partitions, processes one hour at a time, uses one DuckDB thread, a 3 GiB memory cap and disk-backed temp storage, and writes per-hour compressed result parts. Final side/second summaries aggregate the parts.
+- Removed unused pandas from the matching job. Added hour-boundary regression while preserving no-volume-reuse, exact Decimal precision and millisecond-bucket tests.
+- Commits: matcher `19cbdca108fa50d0d5ed6c00ff236351bf3653be`; workflow `7e35adc2d842dfc402e72bf6a9917ec349e6d733`; test `0d6e2b0f1c24b264a9c9057ecf7e0965451684d6`.
+- Validation run [50045486641](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50045486641) passed compilation and all synthetic regression checks. Replay/matching skipped because the trigger was push.
+- **Decision: code validation passed; source-data pilot still blocked/not rerun.** No match ratios, cancellation/replenishment estimates, participant inference or edge may be reported.
+- Next action: manually dispatch 2026-10-07; audit complete hourly outputs and accounting before expanding to other October dates.
