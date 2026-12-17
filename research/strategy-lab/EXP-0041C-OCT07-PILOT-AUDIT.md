@@ -1,0 +1,117 @@
+# EXP-0041C — October 7 source-data pilot audit
+
+**Run:** [GitHub Actions 50055809228](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50055809228)  
+**Date:** 2026-10-07 UTC  
+**Status:** Stage 1 replay and Stage 2 matching completed; interpretation remains provisional.  
+**Artifacts:** [Matching results, artifact 17119885864](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50055809228/artifacts/17119885864) · [Book-stage artifact, 17116834334](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50055809228/artifacts/17116834334)
+
+## 1. Execution and coverage audit
+
+All three jobs passed: synthetic validation, book replay and trade matching. Stage 1 replayed 86,400 one-second book records: 96 snapshots and 86,304 updates, with zero out-of-order timestamps. It produced 86,400 valid midpoint seconds from 00:00:00 through 23:59:59 UTC.
+
+The replay persisted 47,807 snapshot-reset delta rows and 30,035,438 live-update delta rows. Snapshot-reset rows were excluded from execution matching.
+
+Stage 2 scanned the monthly trade archive's 72,065,031 rows and retained 2,633,238 October 7 BTC-USDT-SWAP source-0 trade rows. No invalid/non-millisecond timestamps were counted. All 24 UTC-hour partitions completed. The hourly book-update and matched-output row counts reconcile exactly (30,035,438 each).
+
+## 2. Initial aggregate matching output
+
+All quantities below are the source-native values emitted by the pipeline. They are **not yet certified as directly comparable units** pending a contract/specification audit.
+
+| Measure | Result |
+|---|---:|
+| Gross displayed book additions | ~1,372,223,500 (rounded; see note below) |
+| Gross displayed book reductions | 1,372,175,396.45134 |
+| Same-second, same-side, same-price overlap capped at gross reduction | 876,236.3100009758 |
+| Residual not overlapped by source-0 same-second trade volume | 1,371,299,160.141722 |
+| Exact-millisecond overlap | 1,288.0499999999993 |
+| Same-second overlap / gross reductions | 0.063857% |
+| Exact-ms overlap / gross reductions | 0.000093869% |
+| Side-second rows with any same-second overlap | 59,742 / 172,608 (34.6114%) |
+| Side-second rows with any exact-ms overlap | 218 / 172,608 (0.1263%) |
+
+The gross-addition total is approximately 1.372 billion native units; use the exact total from the artifact metadata/CSV for any downstream calculations. Do not use the rounded display here as a precision input.
+
+By side:
+- Ask reductions: 690,160,778.75; same-second overlap 454,870.50; exact-ms overlap 742.75.
+- Bid reductions: 682,014,617.73; same-second overlap 421,365.81; exact-ms overlap 545.30.
+
+For rows with a positive reduction, the median row-level same-second match ratio is zero; the 99th percentile is approximately 1.9588%, and the maximum is approximately 66.0457%. This illustrates a highly sparse/uneven overlap distribution rather than a broad matching of reductions to aggressive trades.
+
+## 3. Hourly same-second overlap diagnostic
+
+| UTC hour | Gross reductions (native) | Same-second overlap (native) | Overlap / reductions | Side-second rows with overlap |
+|---:|---:|---:|---:|---:|
+| 00 | 40,910,599.51 | 12,088.54 | 0.0295% | 27.0% |
+| 01 | 54,867,770.86 | 49,222.15 | 0.0897% | 36.8% |
+| 02 | 91,951,772.41 | 93,951.54 | 0.1022% | 45.6% |
+| 03 | 53,067,962.65 | 45,373.79 | 0.0855% | 41.5% |
+| 04 | 46,304,909.69 | 23,896.99 | 0.0516% | 35.0% |
+| 05 | 43,440,861.45 | 18,873.61 | 0.0434% | 36.1% |
+| 06 | 44,588,283.06 | 21,277.32 | 0.0477% | 33.2% |
+| 07 | 44,810,917.90 | 22,762.29 | 0.0508% | 31.1% |
+| 08 | 50,442,980.98 | 32,858.64 | 0.0651% | 34.4% |
+| 09 | 57,987,116.56 | 47,474.70 | 0.0819% | 39.2% |
+| 10 | 68,265,429.99 | 53,095.98 | 0.0778% | 38.8% |
+| 11 | 60,948,194.17 | 33,858.27 | 0.0556% | 36.1% |
+| 12 | 65,401,581.85 | 53,580.25 | 0.0819% | 38.2% |
+| 13 | 98,803,431.83 | 93,453.49 | 0.0946% | 43.1% |
+| 14 | 81,890,703.80 | 50,531.47 | 0.0617% | 40.8% |
+| 15 | 71,938,039.95 | 54,986.76 | 0.0764% | 40.9% |
+| 16 | 63,893,957.66 | 48,789.10 | 0.0764% | 37.4% |
+| 17 | 64,948,558.30 | 31,174.06 | 0.0480% | 32.3% |
+| 18 | 54,479,754.88 | 19,478.35 | 0.0358% | 27.8% |
+| 19 | 52,058,790.32 | 11,933.74 | 0.0229% | 24.9% |
+| 20 | 46,388,572.26 | 15,857.15 | 0.0342% | 28.2% |
+| 21 | 35,924,239.93 | 17,144.78 | 0.0477% | 29.3% |
+| 22 | 39,719,456.06 | 12,316.62 | 0.0310% | 25.1% |
+| 23 | 39,141,510.41 | 12,256.72 | 0.0313% | 27.8% |
+
+The hourly variation is descriptive only. It is not evidence of a time-of-day trading edge.
+
+## 4. What this does and does not establish
+
+**Established by this pilot**
+- The staged replay and memory-bounded hourly matching pipeline completed for October 7.
+- Snapshot resets were kept out of the live-update matching input.
+- Source-0 trades were grouped by UTC hour and matched by side and exact decimal price.
+- Trade volume is not reused across multiple book reductions within a second/side/price group.
+- Same-second and exact-millisecond overlaps are now measurable and auditable.
+
+**Not established**
+- Same-second overlap is not causal proof: the code does not establish whether the trade preceded or followed the book update within that second.
+- Exact-ms equality is a timestamp coincidence, not proof of execution causality or a common event sequence.
+- The unmatched residual is not a cancellation estimate. It may include cancellations, amendments, repricing, non-trade reductions, unit mismatch, source omissions or timing differences.
+- Same-price additions after reductions have not yet been linked into replenishment episodes.
+- No forward-price outcome or strategy test has been run from this pilot.
+- No market maker, institution, retail trader or individual participant has been identified.
+
+**Critical unit/provenance warning:** The displayed-book reduction aggregate is extremely large relative to the same-second source-0 overlap. Before interpreting any ratio as an economic fraction, independently verify OKX's size units and scaling for both the 5000-level order-book archive and the public trades archive, including instrument contract multiplier/face value and whether the depth size is expressed in contracts or another native unit. Do not normalize by an assumed multiplier.
+
+## 5. Research decision
+
+This is an engineering milestone and an initial matching diagnostic, **not an exploitable edge**. Do not promote the 0.0639% same-second overlap as a cancellation rate or infer that 99.9361% of displayed reductions were cancellations.
+
+Keep October 7 as a completed pilot, not as a representative October-wide estimate. October 21–31 and all other dates must be treated as discovery data, not independent holdouts.
+
+## 6. Next tasks, in order
+
+### Batch 1A — Validate source units and matching semantics
+1. Verify the official OKX historical L2 and public-trade size semantics for BTC-USDT-SWAP.
+2. Compare native trade-size distributions and book-level quantity distributions; document any conversion only when supported by source specification.
+3. Add causal ordering buckets: book reduction before trade, same millisecond (ambiguous ordering), and reduction after trade. Do not label same-second overlap as execution matching without ordering.
+4. Audit whether a book update's size is a new absolute level state and confirm the replay's old-to-new delta calculation against sampled raw update sequences.
+5. Check source-0 vs source-1/RPI coverage and preserve separate analysis.
+
+### Batch 1B — Passive liquidity transitions
+6. Build price-level episodes: add, reduce, persist, replenish, migrate and disappear, with explicit elapsed-time windows.
+7. Link reductions to aggressive prints only under a clearly stated time/price/side rule; retain unmatched as ambiguous.
+8. Separate near-touch liquidity from deeper book levels; test depth bands by distance from contemporaneous midpoint.
+9. Measure replenishment after aggressive executions and whether it slows, absorbs or fails to stop price movement.
+10. Compare each event family with matched non-event controls and use non-overlapping event windows / date-clustered uncertainty.
+
+### Batch 1C — Expand only after pilot QA
+11. Run the corrected pipeline on a small, deliberately varied set of October dates (quiet, high-volume, trending and ranging days), then audit each date.
+12. Expand to the full October month only after units, ordering and reconciliation are accepted.
+13. Add the resulting evidence to player-behaviour research: passive-liquidity providers, aggressive takers, possible liquidity withdrawal and absorption footprints. Keep participant identity claims explicitly probabilistic.
+
+**Promotion rule:** no behavioural edge is promoted until it is replicated across separate October dates, survives matched controls and realistic costs, and is then frozen for independent November validation.
