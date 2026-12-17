@@ -1,5 +1,7 @@
 # 5-Minute BTC Perpetual Strategy Research
 
+> **Research navigation:** Start with the [master chronological inventory and continuation roadmap](MASTER-RESEARCH-ROADMAP.md), then consult the [experiment register](experiment-register.md) for exact runs, metrics, corrections and decisions. The roadmap separates completed, partial, blocked and not-started work and defines the next batched research sequence.
+
 ## Strategy mandate
 
 The primary trading chart is the **5-minute chart** for OKX `BTC-USDT-SWAP`.
