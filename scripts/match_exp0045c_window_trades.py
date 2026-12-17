@@ -219,7 +219,7 @@ def main():
       "invalid_or_non_ms_timestamps":bad_ts,"source0_trade_rows_in_selected_windows":source0_window,
       "source1_rpi_trade_rows_in_selected_windows_excluded":source1_window,
       "invalid_selected_trade_values":bad_values,
-      "selected_trade_timestamp_min_ms":ts_min,"selected_trade_timestamp_max_ms":ts_max,
+      "monthly_btc_trade_timestamp_min_ms":ts_min,"monthly_btc_trade_timestamp_max_ms":ts_max,
       "book_update_rows_loaded":counts[0],"book_sample_ids":counts[1],
       "source0_trade_rows_loaded":tcounts[0],"trade_sample_ids":tcounts[1],
       "timing_group_summary":[{"timing_class":x[0],"groups":x[1],"gross_reduce_native":x[2]} for x in timing],
