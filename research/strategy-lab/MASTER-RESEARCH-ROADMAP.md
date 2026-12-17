@@ -327,3 +327,13 @@ At the start of each continuation:
 6. Run indicator-psychology families using one shared causal panel: trend/crossover, oscillators, volatility/breakout, VWAP/volume-flow and price-memory references.
 7. Combine only the strongest replicated behaviours; then test structural invalidation and dynamic exits on identical trade cohorts.
 8. Freeze any October-discovered candidate before November validation. No live bot until validation succeeds.
+
+
+## 13. EXP-0041C follow-up — VARCHAR timestamp binding defect (2026-12-17)
+
+- Latest manual run [50048814660](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50048814660): Stage1 succeeded and uploaded its book artifact; Stage2 failed when DuckDB evaluated integer division on a CSV timestamp column read as VARCHAR (`all_varchar=true`). This is a code/schema binding defect, not an order-book or market finding.
+- Fixed the SQL to cast the timestamp to BIGINT before integer division: [commit 3c88089](https://github.com/teddyjeremy/btc-okx-market/commit/3c88089d00244a4b1f2f1330198aa555270f6b50).
+- Added a production-shaped VARCHAR timestamp regression: [commit 22ebce0](https://github.com/teddyjeremy/btc-okx-market/commit/22ebce0e2b39bb5af8aded5356ee9d80e70a8d6a).
+- Validation runs [50053331589](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053331589) and [50053338076](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053338076) were queued at documentation time; check outcomes before dispatching again.
+- **Status: BLOCKED pending validation and another October 7 source-data matching run.** No empirical matching outputs exist.
+- Next action order: (1) inspect both push-run results; (2) fix any validation defect; (3) rerun October 7; (4) QA all 24 UTC-hour partitions and accounting; (5) only then select additional October dates; (6) resume Batch 1 liquidity/player-footprint research.
