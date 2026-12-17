@@ -341,3 +341,13 @@ At the start of each continuation:
 
 - Validation run [50053338076](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053338076) passed on the updated branch. Its logs explicitly confirm the production-shaped VARCHAR timestamp cast regression, no-reuse matching, Decimal precision, millisecond-boundary and UTC-hour partition tests all passed. Replay/matching jobs were skipped on the push event.
 - EXP-0041C status advances from code-defect correction to **CODE VALIDATED / SOURCE PILOT NOT YET RERUN**. Manually dispatch the workflow for 2026-10-07; do not interpret synthetic tests as source-data findings.
+
+
+## 14. EXP-0041C October 7 pilot — source matching completed (2026-12-17)
+
+- Run [50055809228](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50055809228) succeeded end-to-end. Stage1 replay: 86,400 book records (96 snapshots, 86,304 updates), zero out-of-order timestamps, 86,400 midpoint seconds, 47,807 snapshot-reset deltas excluded, 30,035,438 live-update delta rows. Stage2: 72,065,031 monthly trades scanned, 2,633,238 source-0 Oct7 prints retained, zero invalid timestamps, all 24 UTC-hour partitions complete, 30,035,438 output price-level rows.
+- Initial matching diagnostics: gross reductions 1,372,175,396.45134 native units; same-second/same-side/same-price overlap 876,236.3100009758 (0.063857%); ambiguous residual 1,371,299,160.141722; exact-ms overlap 1,288.0499999999993 (0.000093869%). Positive same-second overlap appears in 59,742/172,608 side-second rows (34.6114%). These are descriptive overlaps only, not causal executions or cancellation estimates.
+- Important caveats: same-second grouping does not order book and trade events within the second; exact-ms timestamp equality does not prove sequence; source-0 only, RPI excluded; native unit equivalence is not yet independently certified; no replenishment or forward outcome analysis yet.
+- Full audit: [EXP-0041C-OCT07-PILOT-AUDIT.md](EXP-0041C-OCT07-PILOT-AUDIT.md).
+- **Status:** one-date source pilot completed; liquidity mechanism research remains partial. No participant identity or trading edge promoted.
+- Next tasks: verify official order-book/trade size units and contract multiplier; validate absolute-state update semantics on raw samples; add causal timing buckets; segment near-touch versus deep book; build add/reduce/replenishment episodes; test matched controls and forward returns; replicate on selected October regimes before month-wide expansion.
