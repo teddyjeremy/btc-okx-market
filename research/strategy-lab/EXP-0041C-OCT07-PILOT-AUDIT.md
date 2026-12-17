@@ -115,3 +115,16 @@ Keep October 7 as a completed pilot, not as a representative October-wide estima
 13. Add the resulting evidence to player-behaviour research: passive-liquidity providers, aggressive takers, possible liquidity withdrawal and absorption footprints. Keep participant identity claims explicitly probabilistic.
 
 **Promotion rule:** no behavioural edge is promoted until it is replicated across separate October dates, survives matched controls and realistic costs, and is then frozen for independent November validation.
+
+
+## 7. Official OKX quantity-unit check
+
+The current OKX API guide specifies that order-book level quantity is a **number of contracts for derivatives** and that public trade `sz` is also a **number of contracts for FUTURES/SWAP/OPTION**. It separately defines `ctVal` as the face value of one contract; for linear BTC-USDT-SWAP the documentation gives 0.01 BTC as an example, while the actual instrument metadata is authoritative. See [OKX API guide — order book and public trades](https://www.okx.com/docs-v5/en/).
+
+This resolves the generic unit question at the API-schema level: if the archived 5000-level book and trade files preserve these native OKX fields for the same BTC-USDT-SWAP instrument, their raw quantities are both contract counts and can be compared without converting one side to BTC first. However:
+- This does **not** explain the very large gross book-reduction total; it may reflect cumulative full-depth liquidity churn and non-execution state changes.
+- It does not turn the 99.936% unmatched residual into cancellations.
+- To express quantities in BTC or USDT notional, retrieve and record the instrument's historical `ctVal`, `ctMult`, `ctValCcy` and contract type for the relevant date. Do not blindly apply the documentation's illustrative 0.01 BTC example as a historical constant.
+- Confirm the archived schema is the same API field semantics by checking raw sample records and dataset collection code before treating this as fully closed.
+
+The unit audit is therefore **API-definition checked; historical contract-value conversion still pending**.
