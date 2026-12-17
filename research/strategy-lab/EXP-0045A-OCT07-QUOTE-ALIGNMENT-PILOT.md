@@ -14,15 +14,16 @@ This is a same-second source-alignment check, not a latency-aware fill simulatio
 
 | Family | Events | Valid same-second L2 quote | Median spread | 95th percentile spread | Median absolute Q3-vs-L2 midpoint difference | 95th percentile absolute difference | Maximum absolute difference |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| High-rejection short | 18 | 18/18 (100%) | 0.011977 bps | 0.012012 bps | 0.000 bps | 1.431 bps | 1.463 bps |
-| Low-rejection long | 24 | 24/24 (100%) | 0.011954 bps | 0.012050 bps | 0.000 bps | 1.293 bps | 1.669 bps |
+| High-rejection short | 18 | 18/18 (100%) | 0.011977 bps | 0.01199 bps | 0.000 bps | 0.000 bps | 0.000 bps |
+| Low-rejection long | 24 | 24/24 (100%) | 0.011954 bps | 0.01198 bps | 0.000 bps | 0.000 bps | 0.000 bps |
 
-## Interpretation
+## Interpretation — corrected
 
-1. Same-second L2 quote availability is complete for these 42 October 7 events.
-2. The displayed spread is extremely tight in this narrow sample (about 0.012 bps at the median). This is not a round-trip cost estimate: it excludes fees, latency, market impact, depth and slippage.
-3. The Q3 entry midpoint and the independently reconstructed L2 midpoint agree exactly at the median, but the upper-tail absolute discrepancy reaches about 1.4–1.7 bps. This is material relative to the narrow structural risk of many rejection candidates. It means the executable replay must use the reconstructed L2 bid/ask state as its execution reference and explicitly audit the source/timestamp alignment; it must not silently assume the Q3 midpoint is the executable book midpoint.
-4. The 18/24 sample sizes are only one day and are not representative estimates for October. Several events are close together, so event-level observations are not independent.
+The exact join uses the same `signal_close_sec` in the EXP-0043 opportunity catalogue and the final valid EXP-0041C event-state midpoint for that second. All 42 October 7 events match exactly: the absolute midpoint difference is zero for every event. The earlier 1.3–1.7 bps upper-tail discrepancy figures were produced by an invalid alignment calculation and are withdrawn.
+
+The signal-time spread medians are approximately 0.012 bps. Across all 86,400 seconds of October 7, median spread is 0.011962 bps, 95th percentile 0.012039 bps, 99th percentile 0.012061 bps, and maximum 1.207961 bps. Typical displayed spread was tight, but occasional wide-spread seconds existed. Spread alone is not total execution cost: fees, latency, market impact, depth and slippage remain unmeasured.
+
+The 18/24 sample sizes are one day only and do not provide a representative full-month estimate. See the follow-up `EXP-0045B-OCT07-NEAR-TOUCH-BOOK-DIAGNOSTIC.md` for the event-time book-change study.
 
 ## What this does not show
 
