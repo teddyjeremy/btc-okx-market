@@ -1,0 +1,56 @@
+name: EXP-0041C staged price-level matching pilot
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "October 2026 UTC pilot date"
+        required: true
+        default: "2026-10-07"
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "huggingface_hub>=0.27.0"
+      - name: Replay book and persist deltas
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/prepare_exp0041c_book_stage.py --date "${{ inputs.date }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp0041c-book-stage-${{ github.run_id }}
+          path: stage-output/
+          if-no-files-found: error
+          retention-days: 30
+  matching:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: exp0041c-book-stage-${{ github.run_id }}
+          path: stage-output/
+      - name: Install matching dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0"
+      - name: Match source-0 trades to persisted book deltas
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/match_exp0041c_trades_stage.py --date "${{ inputs.date }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exp0041c-matching-results-${{ github.run_id }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
