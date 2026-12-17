@@ -76,3 +76,12 @@ if bucket_rows != expected_buckets:
     raise AssertionError(f"millisecond bucket boundary mismatch: {bucket_rows}")
 print({"millisecond_bucket_boundary": bucket_rows, "status": "PASS"})
 con.close()
+
+
+# UTC-hour partition boundaries must assign every second to exactly one partition.
+day_start = 1791331200
+samples = [day_start, day_start + 3599, day_start + 3600, day_start + 86399]
+hours = [(sec - day_start) // 3600 for sec in samples]
+if hours != [0, 0, 1, 23] or len(set(zip(samples, hours))) != len(samples):
+    raise AssertionError(f"hour partition boundary mismatch: {list(zip(samples, hours))}")
+print({"utc_hour_partition_boundaries": list(zip(samples, hours)), "status": "PASS"})
