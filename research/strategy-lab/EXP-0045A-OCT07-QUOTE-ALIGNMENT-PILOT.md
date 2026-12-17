@@ -37,3 +37,4 @@ The 18/24 sample sizes are one day only and do not provide a representative full
 ## Next step
 
 Extend the quote-state comparison across all October dates and resolve any timestamp/source discrepancies before replaying candidate entries. Then add depth-aware bid/ask fills, fee/slippage stress, funding cashflows and matched controls. Keep November frozen.
+\n\n## Audit correction — event-family counts\n\nThe frozen fixture and corrected EXP-0045C extraction establish 24 high-rejection shorts and 18 low-rejection longs (not 18/24 as stated in the original table and text above). All 42 same-second quote joins remain valid; this correction changes only the family labels/count allocation, not the all-event exact-midpoint-match result. See `EXP-0045C-OCT07-TARGETED-WINDOW-EXTRACTION-QA.md`.\n
