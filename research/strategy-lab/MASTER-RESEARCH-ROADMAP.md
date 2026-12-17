@@ -364,3 +364,15 @@ At the start of each continuation:
 - Exploratory per-price-level audit on Oct7 found 90.5245% of same-second overlap volume within 1 bp of the final one-second midpoint; same-second overlap/gross-reduction ratio was 1.0743% in 0–1 bp, 0.0693% in 1–2 bp, 0.0218% in 2–5 bp and smaller farther away.
 - However 701,381 rows (2.335%) had negative signed distance against the final second midpoint, including 22.16m native gross reductions. This is evidence that second-end midpoint is not an event-time reference for all updates. Treat the near-touch pattern as exploratory only.
 - Next code task: persist best bid/ask/midpoint at each individual book update timestamp (or reconstruct event-time midpoint from the replay state); calculate distance using that event-time reference; retain cross-midpoint rows as a separate category; then run causal before/same-ms/after matching and matched-control price-response tests. See the Oct7 pilot audit.
+
+
+## 15. EXP-0041C — event-time midpoint state capture (2026-12-17)
+
+- Added a compressed per-message state ledger, `book_event_states.csv.gz`, to Stage 1. Each L2 message now records its timestamp, UTC second, action and post-message best bid/ask/midpoint. Snapshot rows are retained in the state ledger for book-state reconstruction; snapshot-reset deltas remain separately labelled and excluded from Stage 2 execution matching. The legacy per-second midpoint file is retained.
+- Commit: [0662920](https://github.com/teddyjeremy/btc-okx-market/commit/0662920403d236bca139f230cad376b14932e87b).
+- **Not yet source-run validated.** The previous October 7 artifact predates this change. The next manual run must verify exactly 86,400 state rows, monotonic timestamps, valid/crossed/missing midpoint counts, and equality between each second's final valid event midpoint and the legacy midpoint series. Only after those checks should Stage 2 calculate distance from contemporaneous midpoint and distinguish book reductions occurring before, at the same millisecond as, or after aggressive trades.
+- Keep the prior final-second midpoint distance bins marked exploratory; no causal execution, cancellation rate, participant identity or trading edge is established.
+
+### Immediate next action
+
+Manually dispatch `.github/workflows/exp0041c-staged-pilot.yml` for `2026-10-07`. After the run, audit the new event-state artifact and extend Stage 2 with event-time distance and timestamp-order buckets before selecting additional October dates.
