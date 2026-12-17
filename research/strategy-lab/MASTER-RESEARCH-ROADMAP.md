@@ -494,3 +494,13 @@ Holding period must remain short-term: often around 30 minutes to 1–2 hours, s
 ## 5. EXP-0042 holding-time clarification
 
 Holding periods are not fixed to the illustrative 30m/1h/2h examples. Derive them empirically from October 5m-decision opportunities and causal trade-path replay. 1m/event data refine execution; 15m/1h/4h add context. Report actual holding-time distributions and 2R/3R/5R/10R reachability before invalidation and after costs. The short-term research envelope remains approximately 1m–3h; 8h holds are outside scope. No fixed-duration exit is assumed.
+
+
+## 8. Continuation update — EXP-0043 implementation
+
+On 2026-12-17, committed the first executable October opportunity-catalogue builder:
+- Script: `scripts/build_exp0043_opportunity_catalogue.py`
+- Workflow: `.github/workflows/exp0043-opportunity-catalogue.yml`
+- Method report: `research/strategy-lab/EXP-0043-OCTOBER-5M-OPPORTUNITY-CATALOGUE.md`
+
+The initial universe includes causal completed-5m 12-bar breakouts/breakdowns, range-edge rejections and range-expansion context. It measures both long and short midpoint paths from the first observed second after the 5m close, with structural-risk proxy and MFE/MAE through 180m. The run is **pending**; do not report event counts, winning zones or an edge until the workflow artifact is inspected. This first pass deliberately excludes unvalidated liquidity/cancellation features and does not yet incorporate profile, session, swing-pivot or derivatives conditioning.
