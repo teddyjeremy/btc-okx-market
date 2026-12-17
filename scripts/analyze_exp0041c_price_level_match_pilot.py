@@ -99,6 +99,7 @@ def main():
         trade_sec[(int(r.ts_ms)//1000,pk,side)]+=float(r.qty)
 
     asks={}; bids={}
+    best_ask=None; best_bid=None
     changes=defaultdict(lambda:[0.0,0.0,0])
     mid_by_sec={}
     records=snaps=updates=out_of_order=0
@@ -115,6 +116,8 @@ def main():
                 if previous_ts is not None and ts<previous_ts: out_of_order+=1
                 if action=="snapshot":
                     apply_snapshot(asks,obj.get("asks",[])); apply_snapshot(bids,obj.get("bids",[]))
+                    best_ask=min((Decimal(p) for p in asks),default=None)
+                    best_bid=max((Decimal(p) for p in bids),default=None)
                     snaps+=1
                     if initial_levels is None: initial_levels={"asks":len(asks),"bids":len(bids)}
                 elif action=="update":
@@ -125,12 +128,21 @@ def main():
                             pk=price_key(item[0]); new=float(item[1]); old=float(book.get(pk,0.0))
                             if new>old: changes[(ts,side,pk)][0]+=new-old
                             elif new<old: changes[(ts,side,pk)][1]+=old-new
-                            if new>0: book[pk]=new
-                            else: book.pop(pk,None)
+                            px=Decimal(pk)
+                            if new>0:
+                                book[pk]=new
+                                if side=="ask" and (best_ask is None or px<best_ask): best_ask=px
+                                if side=="bid" and (best_bid is None or px>best_bid): best_bid=px
+                            else:
+                                book.pop(pk,None)
+                                if side=="ask" and best_ask==px:
+                                    best_ask=min((Decimal(p) for p in asks),default=None)
+                                if side=="bid" and best_bid==px:
+                                    best_bid=max((Decimal(p) for p in bids),default=None)
                             changes[(ts,side,pk)][2]+=1
                 else: raise RuntimeError(f"Unexpected L2 action {action!r}")
-                if asks and bids:
-                    mid_by_sec[ts//1000]=(float(min(Decimal(p) for p in asks))+float(max(Decimal(p) for p in bids)))/2.0
+                if best_ask is not None and best_bid is not None:
+                    mid_by_sec[ts//1000]=(float(best_ask)+float(best_bid))/2.0
                 previous_ts=ts
     print(f"Book replay complete: {records:,} records, {snaps:,} snapshots, {updates:,} updates. Matching price levels.",flush=True)
     (out/"progress.json").write_text(json.dumps({"stage":"book_replay_complete","date_utc":args.date,"source0_trade_rows_retained":kept,"trade_timestamp_price_side_rows":len(trade_df),"book_records_replayed":records,"snapshots":snaps,"updates":updates,"out_of_order_timestamps":out_of_order,"book_seconds_with_mid":len(mid_by_sec)},indent=2))
