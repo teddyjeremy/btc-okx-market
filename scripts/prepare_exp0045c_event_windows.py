@@ -92,6 +92,8 @@ def main():
                     elif d<10: j=3
                     else: continue
                     sums[j]+=q
+                    lw.writerow([sample["sample_id"],sample["role"],sample["family"],sample["direction"],sample["timestamp_sec"],sample["start"],last_state_ts if last_state_ts is not None else -1,age,side,pxs,fmt(d),fmt(q)])
+                    baseline_level_rows+=1
                 for band,val in zip(("0_1","1_2","2_5","5_10"),sums):
                     bw.writerow([sample["sample_id"],sample["role"],sample["family"],sample["direction"],sample["timestamp_sec"],sample["start"],last_state_ts if last_state_ts is not None else -1,age,side,band,fmt(val)])
                     baseline_rows+=1
