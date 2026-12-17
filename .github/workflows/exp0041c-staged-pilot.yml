@@ -21,8 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Compile both pipeline stages
-        run: python -m py_compile scripts/prepare_exp0041c_book_stage.py scripts/match_exp0041c_trades_stage.py
+      - name: Install lightweight SQL test dependency
+        run: pip install 'duckdb>=1.2.0'
+      - name: Compile pipeline and regression test
+        run: python -m py_compile scripts/prepare_exp0041c_book_stage.py scripts/match_exp0041c_trades_stage.py scripts/test_exp0041c_matching_grain.py
+      - name: Verify same-second trade volume is not reused
+        run: python scripts/test_exp0041c_matching_grain.py
   replay:
     if: github.event_name == 'workflow_dispatch'
     needs: validate
