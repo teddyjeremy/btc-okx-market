@@ -211,7 +211,7 @@ def main():
       TO '{str(out/'baseline_depth_by_sample.csv').replace("'","''")}' (HEADER,DELIMITER ',')""")
     counts=con.execute("SELECT count(*),count(DISTINCT sample_id) FROM updates").fetchone()
     tcounts=con.execute("SELECT count(*),count(DISTINCT sample_id) FROM trades").fetchone()
-    timing=con.execute("""SELECT timing_class,count(*),sum(gross_reduce) FROM paired_sec GROUP BY 1 ORDER BY 1""").fetchall()
+    timing=con.execute("""SELECT timing_class,count(*),sum(gross_reduce) FROM paired_sec WHERE window_name<>'5_30s_primary' GROUP BY 1 ORDER BY 1""").fetchall()
     con.close()
     meta={
       "experiment":"EXP-0045C source0 trade/book matched-window timing",
@@ -226,7 +226,7 @@ def main():
       "outputs":["book_trade_by_sample_window.csv","source0_flow_by_sample_window.csv",
                  "quote_retreat_by_sample_window.csv","baseline_depth_by_sample.csv",
                  "source0_window_trades.csv.gz"],
-      "limitations":["same-second overlap is not causal proof","same-millisecond overlap is ambiguous because cross-feed sequence IDs are unavailable",
+      "limitations":["timing_group_summary counts only disjoint secondary windows; the separate 5_30s_primary output intentionally overlaps 6_15s and 16_30s windows","same-second overlap is not causal proof","same-millisecond overlap is ambiguous because cross-feed sequence IDs are unavailable",
                      "unmatched reductions are ambiguous, not cancellation","source1/RPI is excluded from source0 matching",
                      "native units retained; no BTC/notional conversion","no forward outcome analysis in this stage"]
     }
