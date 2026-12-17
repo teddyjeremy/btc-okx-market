@@ -203,3 +203,12 @@ The first executable catalogue implementation is now committed as EXP-0043:
 - `research/strategy-lab/EXP-0043-OCTOBER-5M-OPPORTUNITY-CATALOGUE.md`
 
 It starts with causal 12-bar range breaks, range-edge rejection and range expansion. It records both directions, uses the next observed second after the completed 5m close, and measures midpoint MFE/MAE and 1R/2R/3R reachability out to 180 minutes. This is an implementation milestone only: no empirical results have been generated yet, no family is ranked, and no composite score or strategy is promoted. The workflow must be run against the validated Q3 one-second artifact before we can report counts or outcomes.
+
+
+## EXP-0043 first results — run 50090643372
+
+The first full October catalogue completed successfully: 2,892 events across all 31 dates from 8,832 complete 5m bars. The 12-bar high-rejection short family had 539 events and low-rejection long had 572. Their median initial structural risk was ~4.0bps; median MFE reached 2R in 30m on 59.9% and 58.0% of event paths respectively. But median 60m MAE was approximately -3.94R and -3.89R, respectively. These are favourable-excursion statistics, not target-before-stop win rates. The breakout/breakdown definitions showed only 2.2–2.8% 30m 2R MFE reachability and wide median structural risk (~37–38bps).
+
+No family is promoted. The rejection results are vulnerable to tiny-stop execution costs, overlapping events, and severe adverse excursions. The required next test is sequential first-passage (+1R/+2R/+3R before -1R/-1.5R/-2R), spread/fee/slippage stress, matched non-event controls and date-clustered inference. Full details: `research/strategy-lab/EXP-0043-OCTOBER-FIRST-RESULTS-AUDIT.md`.
+
+The workflow's first successful run did not execute the synthetic pytest step despite tests being present. The workflow has now been amended to install pytest and run `tests/test_exp0043_opportunity_catalogue.py` before building; this amendment is not yet verified by a subsequent run.
