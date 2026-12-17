@@ -192,3 +192,33 @@ A source review after synthetic validation found a production defect the previou
 - Source replay status: not run. The October 7 replay remains blocked until the new validation passes and the user manually dispatches `.github/workflows/exp0041c-staged-pilot.yml` with date `2026-10-07`.
 
 Do not interpret old second-midpoint distance bins as event-time results. After the corrected source run, first verify 86,400 raw event-state rows, unique contiguous event_seq, monotonic exchange timestamps (allowing equal timestamps), valid/crossed/missing midpoint counts, and last-valid-event-midpoint agreement with the legacy per-second midpoint file. Then calculate causal trade-order buckets; same-millisecond events remain ambiguous unless an authoritative sequence ordering exists. No cancellation, player identity, replenishment, or trading edge is promoted.
+
+
+## 18. EXP-0041C October 7 source-data pilot completed (2026-12-17)
+
+Workflow [50072861651](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50072861651) completed successfully across validate, replay, and matching jobs. The manual dispatch input was `2026-10-07`. Artifacts: book stage [17127387498](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50072861651/artifacts/17127387498), matching results [17128192877](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50072861651/artifacts/17128192877).
+
+### Stage 1 source replay
+- 86,400 raw L2 messages: 96 snapshots + 86,304 updates; zero out-of-order timestamps.
+- 86,400 valid per-second midpoint rows, covering 2026-10-07 00:00:00 through 23:59:59 UTC.
+- 47,807 snapshot-reset delta rows kept separately; 30,035,438 live-update price-level rows.
+- Event-state ledger 787,880 bytes; delta ledger 163,911,136 bytes.
+
+### Stage 2 trade matching
+- Scanned all 72,065,031 rows in the October monthly trade archive; retained 2,633,238 October 7 BTC-USDT-SWAP source-0 trades. Invalid/non-millisecond timestamps: 0. All 24 UTC-hour partitions completed.
+- Gross displayed reductions: 1,372,175,396.4513295 native units.
+- Same-second, same-side, same-price aggregate trade overlap capped against reductions: 876,236.3100009932 units (0.0638574567% of gross reductions).
+- Exact-millisecond, same-side, same-price overlap: 1,288.0499999999993 units (0.0000938692% of gross reductions).
+- Unmatched same-second residual: 1,371,299,160.1417348 units. This is **not** a cancellation quantity or cancellation rate.
+
+### Interpretation and limitations
+The tiny same-second/exact-ms overlap shows that this simple public source-0 same-price matching rule explains very little of the gross reduction quantity in this one-day pilot. It does not establish that the rest was cancelled: reductions can reflect executions not represented in the joined source subset, queue/aggregation and message timing effects, price-level changes, snapshot/reconstruction issues, or other unclassified mechanisms. Same-second overlap is not causal proof; exact-ms overlap is still ambiguous without a trusted cross-feed event sequence. Source-1 RPI prints are excluded. Native quantities are not yet converted to BTC/notional using a verified historical contract specification. No participant identity or intent is observable.
+
+### Next required work before any behavioural conclusion
+1. Independently QA event-state sequence continuity, monotonic/equal timestamp handling, valid/crossed/missing midpoints, and per-second legacy midpoint agreement.
+2. Rebuild trade/book temporal ordering into strictly earlier, same-millisecond ambiguous, and strictly later buckets, while preventing trade-volume reuse and retaining side/price matching grain.
+3. Measure price-level replenishment after reductions, distinguishing new additions from snapshot resets and avoiding treating repeated updates as independent episodes.
+4. Add near-touch versus depth bands, event-time midpoint/quote response, and forward midpoint outcomes with matched controls and dependence-aware inference.
+5. Repeat selected diagnostics on additional October dates before considering any strategy rule. October 7 is a pilot day, not independent validation; November remains reserved for frozen-rule validation.
+
+No cancellation mechanism, market-maker behaviour, institution identity, or trading edge is promoted by this pilot.
