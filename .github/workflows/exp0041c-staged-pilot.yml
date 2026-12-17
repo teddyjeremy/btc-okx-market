@@ -64,7 +64,7 @@ jobs:
           name: exp0041c-book-stage-${{ github.run_id }}
           path: stage-output/
       - name: Install matching dependencies
-        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0"
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0"
       - name: Match source-0 trades to persisted book deltas
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
