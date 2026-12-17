@@ -30,7 +30,9 @@ jobs:
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install dependencies
-        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" pytest
+      - name: Verify causal rolling references
+        run: pytest -q tests/test_exp0043_opportunity_catalogue.py
       - name: Build opportunity catalogue
         run: python scripts/build_exp0043_opportunity_catalogue.py
       - name: Upload catalogue and summary
