@@ -640,3 +640,14 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Validation run [50045486641](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50045486641) passed compilation and all synthetic regression checks. Replay/matching skipped because the trigger was push.
 - **Decision: code validation passed; source-data pilot still blocked/not rerun.** No match ratios, cancellation/replenishment estimates, participant inference or edge may be reported.
 - Next action: manually dispatch 2026-10-07; audit complete hourly outputs and accounting before expanding to other October dates.
+
+
+## EXP-0041C — source-data rerun failure and timestamp-cast correction (2026-12-17)
+
+- Manual source-data run [50048814660](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50048814660), pilot date 2026-10-07: validation passed; Stage1 book replay passed and uploaded artifact [17116571192](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50048814660); Stage2 downloaded the artifact and streamed/partitioned the monthly trade archive, then failed while binding the DuckDB trade view.
+- Exact failure: DuckDB read the partition CSV with `all_varchar=true`, so `ts_ms` was VARCHAR. SQL attempted `ts_ms // 1000` before casting, raising BinderException: no function for `//(VARCHAR, INTEGER_LITERAL)`. This is a deterministic SQL type-order defect, not an OOM and not a market-data result.
+- Corrected the production expression to `CAST(CAST(ts_ms AS BIGINT) // 1000 AS BIGINT)` in commit [3c88089](https://github.com/teddyjeremy/btc-okx-market/commit/3c88089d00244a4b1f2f1330198aa555270f6b50).
+- Added a regression that reproduces the production `all_varchar=true` timestamp input and verifies pre-boundary and exact-boundary UTC-second assignment in commit [22ebce0](https://github.com/teddyjeremy/btc-okx-market/commit/22ebce0e2b39bb5af8aded5356ee9d80e70a8d6a).
+- Push validation runs [50053331589](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053331589) (matcher commit) and [50053338076](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50053338076) (regression commit) were queued when this note was written; their outcomes must be checked before another source-data dispatch.
+- **Current decision:** October 7 matching remains incomplete. The hourly/memory-bounded matcher has passed only its earlier synthetic validation; the actual source-data run now fails at SQL binding before matching. No match ratio, cancellation estimate, replenishment result, player inference or trading edge is available.
+- Next: verify both push runs; inspect any further failure logs; once validation is green, manually rerun 2026-10-07. Audit all 24 hourly partitions, exact/same-second matching totals, decimal totals, midpoint joins and memory use before expanding to other dates.
