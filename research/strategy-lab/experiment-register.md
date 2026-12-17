@@ -573,3 +573,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - The matching phase still materializes large in-memory change and second/side/price maps. This is a plausible engineering bottleneck, not a confirmed cause. Next step is to split replay/persistence from matching/summarisation, with a durable intermediate artifact and explicit integrity checks.
 - **Decision: incomplete; no matching ratio, unmatched-reduction ratio, replenishment statistic, event outcome, strategy edge or participant mechanism promoted.** Do not infer cancellations or identity. October only; November reserved.
 - Full audit: [EXP-0041C attempt 5 cancellation audit](EXP-0041C-pilot-attempt-5-cancelled.md).
+
+## EXP-0041C — staged pipeline implementation (not yet executed)
+
+- Added [book replay stage](../../scripts/prepare_exp0041c_book_stage.py), which replays the October 2026 daily 5000-level archive and writes compressed, price-level book deltas plus a midpoint time series as durable outputs.
+- Added [matching stage](../../scripts/match_exp0041c_trades_stage.py), which separately streams the October monthly trade archive, retains the selected UTC day's source-0 BTC-USDT-SWAP prints, and uses DuckDB to aggregate and match persisted book deltas. It reports exact-millisecond and same-second overlap separately; residual reductions remain ambiguous.
+- Added [staged GitHub Actions workflow](../../.github/workflows/exp0041c-staged-pilot.yml). The replay job uploads an artifact; the matching job runs on a separate runner and downloads that artifact. This isolates the expensive stages and preserves replay output if matching fails.
+- Implementation commits: `7aa14d7b04db2402584d6804d9158a8fb2711309` (book stage), `0e1da7336f075d6b279f6d3a9abccdaf5098c64b` (matching stage), `2e03f95511e37a7cef9d32d740579b1bf7630a2d` (workflow).
+- **Status: implementation committed, not executed or validated.** No new market measurements, cancellation estimate, replenishment statistic or trading edge. The workflow is manually dispatched for a chosen October date; this environment exposes no workflow-dispatch action, so no run is claimed.
+- Before interpreting results, independently verify timestamp semantics, book snapshot/update correctness, trade/book quantity-unit compatibility, Decimal price-key normalization, row counts, timestamp coverage and no out-of-order book records. Same-second overlap is not causal proof; unmatched reductions are not cancellations.
