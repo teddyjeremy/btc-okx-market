@@ -685,3 +685,6 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - Validation follow-up: run50070224639 compiled the pipeline but failed a test assertion because the expected distance for price100.01 vs midpoint101.00 was wrong; actual SQL value ~98.0198bps was mathematically correct. Corrected test expectation in [4d15c69](https://github.com/teddyjeremy/btc-okx-market/commit/4d15c6979f1da9d9c1a92a5820dcc4cdd9b75a42). Run50070369455 queued. This is a test expectation correction, not a market finding; source-data replay remains pending.
+
+
+- **Validation passed:** [run50070369455](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50070369455) succeeded for compile plus all synthetic regression tests, including same-millisecond distinct event-sequence midpoint joins and distance calculation. Push-triggered run skipped replay/matching. October7 source replay still required.
