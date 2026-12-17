@@ -63,19 +63,19 @@ def main():
     out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
     asks={}; bids={}; best_a=None; best_b=None
     active={}; next_i=0; prev_ts=None; first_ts=None; last_ts=None; seq=0; snapshots=updates=ooo=0
-    window_messages=window_updates=0; invalid_mid=0; baseline_rows=0
+    window_messages=window_updates=0; invalid_mid=0; baseline_rows=baseline_level_rows=0
     with gzip.open(out/"window_updates.csv.gz","wt",newline="",encoding="utf-8") as uf, \
          gzip.open(out/"window_states.csv.gz","wt",newline="",encoding="utf-8") as sf, \
-         (out/"window_start_depth.csv").open("w",newline="",encoding="utf-8") as bf:
+         (out/"window_start_depth.csv").open("w",newline="",encoding="utf-8") as bf, \\\n         gzip.open(out/"window_start_levels.csv.gz","wt",newline="",encoding="utf-8") as lf:
         uw=csv.writer(uf); uw.writerow(["sample_id","role","family","direction","event_sec","event_seq","ts_ms","sec","side","price","old_qty","new_qty","add_qty","reduce_qty","mid_before","mid_after"])
         sw=csv.writer(sf); sw.writerow(["sample_id","role","event_sec","event_seq","ts_ms","sec","action","best_bid","best_ask","mid","quote_age_ms"])
-        bw=csv.writer(bf); bw.writerow(["sample_id","role","family","direction","event_sec","window_start_sec","baseline_ts_ms","baseline_age_ms","side","distance_band_bps","depth_native"])
+        bw=csv.writer(bf); bw.writerow(["sample_id","role","family","direction","event_sec","window_start_sec","baseline_ts_ms","baseline_age_ms","side","distance_band_bps","depth_native"])\n        lw=csv.writer(lf); lw.writerow(["sample_id","role","family","direction","event_sec","window_start_sec","baseline_ts_ms","baseline_age_ms","side","price","distance_bps","quantity_native"])
         def valid_mid():
             return best_a is not None and best_b is not None and best_a>best_b
         def midval():
             return (best_a+best_b)/2 if valid_mid() else None
         def depth_rows(sample, ts):
-            nonlocal baseline_rows
+            nonlocal baseline_rows, baseline_level_rows
             m=midval()
             if m is None: return
             age=ts-last_state_ts if last_state_ts is not None else -1
@@ -159,10 +159,10 @@ def main():
           "window_before_seconds":a.before,"window_after_seconds":a.after,
           "requested_windows":len(intervals),"unique_sample_timestamps":len({s["timestamp_sec"] for s in samples}),
           "window_messages":window_messages,"window_live_update_rows":window_updates,
-          "baseline_depth_rows":baseline_rows,"invalid_midpoint_window_messages":invalid_mid,
+          "baseline_depth_rows":baseline_rows,"baseline_price_level_rows":baseline_level_rows,"invalid_midpoint_window_messages":invalid_mid,
           "raw_snapshots":snapshots,"raw_updates":updates,"raw_messages":seq,
           "out_of_order_timestamps":ooo,
-          "outputs":["window_updates.csv.gz","window_states.csv.gz","window_start_depth.csv"],
+          "outputs":["window_updates.csv.gz","window_states.csv.gz","window_start_depth.csv","window_start_levels.csv.gz"],
           "limitations":["window outputs are repeated per sample when windows overlap",
                          "snapshot resets initialise state and are not live updates",
                          "displayed quantity changes are not cancellation or participant identity",
