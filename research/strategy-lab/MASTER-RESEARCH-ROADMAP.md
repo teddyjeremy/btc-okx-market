@@ -390,3 +390,6 @@ Manually dispatch `.github/workflows/exp0041c-staged-pilot.yml` for `2026-10-07`
 ### Validation correction — distance test expectation
 
 Run50070224639 compiled the pipeline and failed only the synthetic expected-value assertion. For the second test row, price100.01 against midpoint101.00 yields ~98.0198bps absolute distance, not ~0.9901bps. The production SQL output was correct; the test expectation was corrected in [4d15c69](https://github.com/teddyjeremy/btc-okx-market/commit/4d15c6979f1da9d9c1a92a5820dcc4cdd9b75a42). Run50070369455 is queued. Continue only after validation passes; then dispatch the October7 source replay.
+
+
+**Validation gate passed:** run [50070369455](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50070369455) completed successfully; compile and synthetic tests passed, including same-millisecond distinct sequence joins and contemporaneous distance math. Since it was push-triggered, source replay and matching were skipped. The next step is a manual October7 replay; do not treat this as source-data validation.
