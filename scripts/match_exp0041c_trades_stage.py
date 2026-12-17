@@ -32,9 +32,44 @@ def main():
     # Load one compact event-state lookup (one row per raw L2 message). The
     # sequence key, not timestamp alone, disambiguates multiple messages sharing a millisecond.
     event_mid={}
+    event_last_mid_by_sec={}
+    event_state_count=0; event_valid_mid_count=0; event_missing_mid_count=0
+    event_duplicate_or_gap_count=0; event_out_of_order_count=0
+    previous_seq=0; previous_ts=None
     with gzip.open(inp/"book_event_states.csv.gz","rt",newline="",encoding="utf-8") as ef:
         for er in csv.DictReader(ef):
-            event_mid[int(er["event_seq"])]=er["mid"] or ""
+            seq=int(er["event_seq"]); ts=int(er["ts_ms"]); sec=int(er["sec"]); mid=er["mid"] or ""
+            event_state_count+=1
+            if seq != previous_seq+1: event_duplicate_or_gap_count+=1
+            if previous_ts is not None and ts<previous_ts: event_out_of_order_count+=1
+            if mid:
+                event_valid_mid_count+=1; event_last_mid_by_sec[sec]=mid
+            else:
+                event_missing_mid_count+=1; event_last_mid_by_sec.pop(sec,None)
+            event_mid[seq]=mid
+            previous_seq=seq; previous_ts=ts
+    legacy_mid_by_sec={}
+    with (inp/"book_midpoints.csv").open("r",newline="",encoding="utf-8") as mf:
+        for mr in csv.DictReader(mf):
+            legacy_mid_by_sec[int(mr["sec"])]=mr["mid"]
+    event_mid_mismatch_count=0
+    for sec in set(event_last_mid_by_sec)|set(legacy_mid_by_sec):
+        em=event_last_mid_by_sec.get(sec); lm=legacy_mid_by_sec.get(sec)
+        if em is None or lm is None or Decimal(em)!=Decimal(lm):
+            event_mid_mismatch_count+=1
+    event_state_qa={
+        "event_state_rows":event_state_count,
+        "event_seq_first":1 if event_state_count else None,
+        "event_seq_last":previous_seq if event_state_count else None,
+        "event_seq_gap_or_duplicate_count":event_duplicate_or_gap_count,
+        "timestamp_out_of_order_count":event_out_of_order_count,
+        "valid_midpoint_event_rows":event_valid_mid_count,
+        "missing_or_invalid_midpoint_event_rows":event_missing_mid_count,
+        "legacy_midpoint_rows":len(legacy_mid_by_sec),
+        "event_vs_legacy_last_midpoint_mismatch_seconds":event_mid_mismatch_count
+    }
+    if event_duplicate_or_gap_count or event_out_of_order_count or event_mid_mismatch_count:
+        raise RuntimeError(f"Event-state QA failed: {event_state_qa}")
     # Partition live book deltas and attach the contemporaneous post-message midpoint.
     book_counts=[0]*HOURS
     book_input=inp/"book_deltas.csv.gz"
@@ -189,6 +224,7 @@ def main():
       "unmatched_same_second_residual_native_units":str(totals[2]) if totals[2] is not None else None,
       "matched_exact_ms_native_units":str(totals[3]) if totals[3] is not None else None,
       "price_level_rows":totals[4],
+      "event_state_qa":event_state_qa,
       "same_second_match_ratio_pct":float(100*totals[1]/totals[0]) if totals[0] else None,
       "exact_ms_match_ratio_pct":float(100*totals[3]/totals[0]) if totals[0] else None,
       "stage":"matching_complete",
