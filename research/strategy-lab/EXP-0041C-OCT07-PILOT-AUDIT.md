@@ -128,3 +128,25 @@ This resolves the generic unit question at the API-schema level: if the archived
 - Confirm the archived schema is the same API field semantics by checking raw sample records and dataset collection code before treating this as fully closed.
 
 The unit audit is therefore **API-definition checked; historical contract-value conversion still pending**.
+
+
+## 8. Exploratory depth-distance diagnostic (second-level midpoint proxy)
+
+The 24 per-price-level output partitions were joined to the one-second midpoint table. For each row, distance was calculated as ask price minus midpoint or midpoint minus bid price, in basis points. This is only an exploratory proxy: the midpoint is the final valid midpoint recorded for that second, not the midpoint at the individual book-update timestamp.
+
+| Distance from second midpoint | Rows | Gross reductions (native) | Same-second overlap (native) | Same-second overlap / reductions | Share of all same-second overlap |
+|---|---:|---:|---:|---:|---:|
+| 0–1 bps | 3,813,647 | 71,425,170 | 767,316.84 | 1.0743% | 90.5245% |
+| 1–2 bps | 3,661,201 | 69,576,460 | 48,225.64 | 0.0693% | 5.6894% |
+| 2–5 bps | 7,054,592 | 101,952,300 | 22,188.66 | 0.0218% | 2.6177% |
+| 5–10 bps | 5,514,865 | 344,914,100 | 7,441.44 | 0.0022% | 0.8779% |
+| 10–25 bps | 5,129,029 | 513,465,400 | 2,461.43 | 0.0005% | 0.2904% |
+| 25–50 bps | 1,813,699 | 196,848,900 | 0.00 | 0.0000% | 0.0000% |
+| 50–100 bps | 2,342,378 | 51,802,320 | 0.00 | 0.0000% | 0.0000% |
+| >100 bps | 4,646 | 28,033.50 | 0.00 | 0.0000% | 0.0000% |
+
+A further 701,381 rows (2.335% of all output rows) had a negative signed distance relative to the second's final midpoint. These rows carried 22,162,773.90 gross reductions, 28,602.30 same-second overlap and zero gross additions. This is consistent with within-second price/midpoint movement making a level that was on one side earlier appear across the final midpoint; it demonstrates why final-second midpoint is not a valid event-time depth classifier. Those rows are excluded from the non-negative distance bins above.
+
+**Exploratory observation:** 90.5% of same-second overlap volume lies within 1 bp of the final second midpoint, and the same-second overlap / gross reduction ratio is much higher in that band than deeper bands. This is a useful near-touch hypothesis for follow-up, not proof of executions, cancellations, market-maker activity or a trading edge. It may partly reflect the expected fact that aggressive trades execute at or near the touch.
+
+**Required next correction:** replay or retain best bid/ask/midpoint at each individual update timestamp and calculate event-time distance. Then repeat the distance analysis with causal event ordering and matched controls. Keep negative-distance events as their own category until their event-time location is resolved.
