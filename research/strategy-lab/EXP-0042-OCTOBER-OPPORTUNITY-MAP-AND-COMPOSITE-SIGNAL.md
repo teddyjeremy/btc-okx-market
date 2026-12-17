@@ -178,19 +178,18 @@ A 7/10 win-rate aspiration combined with 5R/10R winners is a hypothesis to evalu
 **No 5R/10R edge is currently established.** This section changes the research target and reporting requirements only.
  
 
-## 13. Short-horizon opportunity and holding-period constraint (2026-12-17)
+## 13. Data-derived holding period and multi-timeframe policy (2026-12-17)
 
-The user clarified that the example of seven winners out of ten was illustrative only. **Do not impose a fixed win rate or require a particular number of winners.** Evaluate win rate jointly with average winner/loser, payoff ratio, net expectancy, drawdown and tail risk. The system should seek selective, high-quality opportunities, but must not force a trade quota or a hit-rate target.
+The examples of 30 minutes, one hour and two hours are illustrative, not fixed requirements or preselected buckets. **Derive the actual holding-period distribution from the October opportunity catalogue and trade-path replay.** Do not hard-code a preferred duration or force trades to last a chosen number of minutes.
 
-**Holding-period objective:** trades are short-term, generally around 30 minutes to 1–2 hours, with flexibility for shorter trades and occasional longer trades within the established approximate 1-minute to 3-hour research envelope. An 8-hour hold is outside the intended strategy. The primary decision chart remains 5-minute; 1-minute and trade/book sequencing refine entries and exits, while 15-minute/1-hour/4-hour data provide context.
+- The 5-minute timeframe is the primary decision timeframe. Entry/exit timing can use 1-minute and event/trade/book sequencing. Completed 15-minute, 1-hour and 4-hour candles provide higher-timeframe context, not substitute entry decisions.
+- For each candidate setup and exit policy, report realised holding time, time-to-target, time-to-invalidation, MFE/MAE path, and the distribution of outcomes by actual elapsed time.
+- Analyse a broad enough path to discover where the edge exists. Then determine whether the best net opportunities naturally resolve in minutes, tens of minutes or a few hours.
+- The intended strategy is short-term, approximately within the prior 1-minute to 3-hour research envelope. This is a broad research boundary, not a fixed hold time. An 8-hour hold is outside the intended strategy objective.
+- A time-based maximum may be tested as a risk safeguard, but it must not replace structural invalidation or dynamic trade management. Do not use fixed-time exits as the primary strategy.
+- Test whether a trade reaches 2R/3R/5R/10R before invalidation within the empirically observed holding horizon, after costs. Count only what a causal exit policy could capture.
+- Report holding-time distributions separately by long/short, setup, volatility/regime and exit policy. Avoid selecting a time bucket after looking at all outcomes without chronological validation.
 
-### Required holding-period tests
-- Report realised/causal holding-time distributions for each setup and exit policy; do not force every trade to last 30 minutes or an hour.
-- Evaluate dynamic exits and time-to-invalidation/target across short horizons, with candidate maximum-hold safeguards no longer than the intended 3-hour envelope for the primary strategy.
-- A time limit is a risk/strategy boundary, not a substitute for a valid exit thesis. Compare exits based on structural invalidation, opposing flow, volatility-aware trailing, partial profit and runner management.
-- Reject apparent 5R/10R opportunities that require an 8-hour hold or exceed the intended horizon. Report the fraction of 2R/3R/5R/10R moves reachable within the intended holding window, before invalidation and after costs.
-- Compare performance by actual holding-time buckets (e.g. under 5m, 5–15m, 15–30m, 30–60m, 60–120m, 120–180m) without treating those buckets as fixed exit rules.
+The goal is to derive the useful trade duration from actual 5m-decision opportunities and their supporting lower/higher timeframe evidence—not to assume it in advance.
 
-The goal is selective short-term trades with controlled losses and favourable payoff distributions—not a fixed win rate, not high trade frequency, and not overnight/8-hour holding.
-
-**Status:** binding research constraint; no strategy performance is implied.
+**Status:** binding research design; no strategy performance is implied.
