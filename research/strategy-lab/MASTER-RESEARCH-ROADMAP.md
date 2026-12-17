@@ -385,3 +385,8 @@ Manually dispatch `.github/workflows/exp0041c-staged-pilot.yml` for `2026-10-07`
 - Commits: [88c5d42](https://github.com/teddyjeremy/btc-okx-market/commit/88c5d42a7f6aab0f043aa4e2b98fddaa95378b3e), [ea4af81](https://github.com/teddyjeremy/btc-okx-market/commit/ea4af81f04ef5f4baa3fd8b94f394a4e76d294b0), [54cbba3](https://github.com/teddyjeremy/btc-okx-market/commit/54cbba353469c6f6a1816fb577a9720f7a46e0e4).
 - A test-only failure in run50070120898 was diagnosed: the DuckDB connection had been closed before the appended event-sequence join test. It was moved to the end of the test file. Run50070224639 is queued; no validation success or source replay is claimed yet.
 - After validation: dispatch October7 source replay, audit row count/order/midpoint consistency, then inspect contemporaneous distance distribution. Next engineering layer remains causal sequencing against aggressive trades (strictly earlier, same-millisecond ambiguous, strictly later), without reusing trade volume. Same-second overlap and unmatched residual must not be called cancellations.
+
+
+### Validation correction — distance test expectation
+
+Run50070224639 compiled the pipeline and failed only the synthetic expected-value assertion. For the second test row, price100.01 against midpoint101.00 yields ~98.0198bps absolute distance, not ~0.9901bps. The production SQL output was correct; the test expectation was corrected in [4d15c69](https://github.com/teddyjeremy/btc-okx-market/commit/4d15c6979f1da9d9c1a92a5820dcc4cdd9b75a42). Run50070369455 is queued. Continue only after validation passes; then dispatch the October7 source replay.
