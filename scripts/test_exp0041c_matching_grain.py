@@ -57,3 +57,11 @@ print({"synthetic_gross_reduction": row[0], "same_second_trade": row[1],
        "exact_ms_match": row[2], "matched_once": row[3],
        "unmatched_residual": row[4], "status": "PASS"})
 con.close()
+
+# Fractional-quantity precision regression: aggregation must retain exact decimal sums.
+con.execute("CREATE TABLE fractional_book(q DECIMAL(38,18))")
+con.execute("INSERT INTO fractional_book VALUES (0.100000000000000001), (0.200000000000000002)")
+fractional = con.execute("SELECT sum(q) FROM fractional_book").fetchone()[0]
+if str(fractional) != "0.300000000000000003":
+    raise AssertionError(f"fractional quantity precision lost: {fractional}")
+print({"fractional_quantity_sum": str(fractional), "status": "PASS"})
