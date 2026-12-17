@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build pre-signal, same-date/hour 1:1 controls for EXP-0045C.
+"""Build pre-signal, same-date/session 1:1 controls for EXP-0045C.
 
 No forward outcomes are read. Matching uses only the last completed 5m bar
 strictly before the candidate signal bar starts. Primary 30m and secondary
@@ -84,10 +84,10 @@ def match_one_to_one(events: pd.DataFrame, controls: pd.DataFrame, scales: dict[
                      horizon_s: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     pairs = []
     controls_by_key = {}
-    for key, g in controls.groupby(["utc_date", "utc_hour"], sort=False):
+    for key, g in controls.groupby(["utc_date", "utc_session"], sort=False):
         controls_by_key[key] = g
     for _, ev in events.iterrows():
-        key = (ev.utc_date, int(ev.utc_hour))
+        key = (ev.utc_date, int(ev.utc_session))
         pool = controls_by_key.get(key)
         if pool is None or pool.empty:
             continue
@@ -96,6 +96,7 @@ def match_one_to_one(events: pd.DataFrame, controls: pd.DataFrame, scales: dict[
         diff = (cv - evv) / np.array([scales[c] for c in FEATURES])
         valid = np.isfinite(diff).all(axis=1)
         valid &= (np.abs(diff) <= CALIPER_SD).all(axis=1)
+        valid &= (np.abs(pool.utc_hour.to_numpy(dtype=int) - int(ev.utc_hour)) <= 2)
         for j in np.flatnonzero(valid):
             pairs.append((float(np.sqrt(np.square(diff[j]).sum())), str(ev.sample_id),
                           str(pool.iloc[j].sample_id), int(ev.entry_sec), int(pool.iloc[j].entry_sec),
@@ -176,7 +177,8 @@ def main():
         row.update({"sample_id": e.sample_id, "entry_sec": int(e.entry_sec),
                     "signal_bar_start": pre_sec, "family": e.family, "direction": e.direction,
                     "utc_date": pd.to_datetime(int(e.entry_sec), unit="s", utc=True).strftime("%Y-%m-%d"),
-                    "utc_hour": int(pd.to_datetime(int(e.entry_sec), unit="s", utc=True).hour)})
+                    "utc_hour": int(pd.to_datetime(int(e.entry_sec), unit="s", utc=True).hour),
+                    "utc_session": int(pd.to_datetime(int(e.entry_sec), unit="s", utc=True).hour // 6)})
         ev_rows.append(row)
     events_all = pd.DataFrame(ev_rows)
     if events_all.empty:
@@ -194,7 +196,8 @@ def main():
         candidate_rows.append({**vals, "sample_id": f"control-{entry}", "entry_sec": entry,
                                "signal_bar_start": start,
                                "utc_date": pd.to_datetime(entry, unit="s", utc=True).strftime("%Y-%m-%d"),
-                               "utc_hour": int(pd.to_datetime(entry, unit="s", utc=True).hour)})
+                               "utc_hour": int(pd.to_datetime(entry, unit="s", utc=True).hour),
+                               "utc_session": int(pd.to_datetime(entry, unit="s", utc=True).hour // 6)})
     controls_all = pd.DataFrame(candidate_rows)
     if controls_all.empty:
         raise RuntimeError("No eligible complete non-event 5m control bars")
@@ -220,7 +223,7 @@ def main():
         events = nonoverlap_events(events_all, horizon_s)
         # Candidate availability per event before feature calipers and without replacement.
         for _, ev in events.iterrows():
-            pool = controls[(controls.utc_date==ev.utc_date)&(controls.utc_hour==ev.utc_hour)]
+            pool = controls[(controls.utc_date==ev.utc_date)&(controls.utc_session==ev.utc_session)&((controls.utc_hour-ev.utc_hour).abs()<=2)]
             candidate_audit.append({"horizon":label,"event_id":ev.sample_id,"family":ev.family,
                                     "event_entry_sec":int(ev.entry_sec),"same_date_hour_control_pool":len(pool)})
         m, samples, balance = match_one_to_one(events, controls, scales, horizon_s)
@@ -240,7 +243,7 @@ def main():
             "candidate_controls_after_event_purge":len(controls),
             "matched_pairs":len(m),"unmatched_events":len(events)-len(m),
             "caliper_sd":CALIPER_SD,"one_to_one_without_replacement":True,
-            "same_utc_date_and_exact_utc_hour":True,
+            "same_utc_date_and_6h_utc_session":True,"maximum_utc_hour_difference":2,
             "matching_features":FEATURES,
             "outcomes_read":False,
         })
@@ -252,7 +255,7 @@ def main():
         "rejection_catalogue_events":len(reject),
         "features":FEATURES,"caliper_sd":CALIPER_SD,
         "matching_rule":"1:1 greedy global minimum standardized Euclidean distance, no control reuse, selected control outcome windows mutually non-overlapping",
-        "time_rule":"same UTC date and exact UTC hour",
+        "time_rule":"same UTC date and 6-hour UTC session, with maximum absolute UTC-hour difference of 2 hours",
         "pre_signal_rule":"covariates from last completed 5m panel row closing exactly at signal_bar_start; the signal bar itself and all forward outcomes are excluded",
         "control_exclusions":"all EXP-0043 catalogue timestamps and any candidate control whose forward outcome interval overlaps a rejection event's forward interval",
         "horizons":summaries,
