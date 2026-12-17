@@ -15,7 +15,7 @@ def main():
  rel=f"raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-{a.date}.tar.gz"
  path=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
  out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
- asks={}; bids={}; best_a=None; best_b=None; records=snaps=updates=ooo=0; prev=None; actions={}
+ asks={}; bids={}; best_a=None; best_b=None; records=snaps=updates=ooo=0; snapshot_delta_rows=update_delta_rows=0; prev=None; actions={}
  delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; mid_by_sec={}
  import gzip
  with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz:
@@ -38,7 +38,7 @@ def main():
        for k in set(old_book)|set(new_book):
         old_q=float(old_book.get(k,0)); new_q=float(new_book.get(k,0))
         add=max(0.0,new_q-old_q); red=max(0.0,old_q-new_q)
-        if add or red: w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"])
+        if add or red:\n         w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
       asks.clear(); asks.update(new_asks); bids.clear(); bids.update(new_bids)
       best_a=min((Decimal(x) for x in asks),default=None); best_b=max((Decimal(x) for x in bids),default=None); snaps+=1
      elif act=="update":
@@ -48,7 +48,7 @@ def main():
         if len(x)<2: continue
         k=pk(x[0]); new=float(x[1]); old=float(book.get(k,0))
         add=max(0.0,new-old); red=max(0.0,old-new)
-        if add or red: w.writerow([ts,ts//1000,side,k,add,red,"update"])
+        if add or red:\n         w.writerow([ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
         px=Decimal(k)
         if new>0:
          book[k]=new
@@ -65,7 +65,7 @@ def main():
  with mid_path.open("w",newline="",encoding="utf-8") as mf:
   mw=csv.writer(mf); mw.writerow(["sec","mid"])
   for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])
- meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
+ meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"snapshot_delta_rows":snapshot_delta_rows,"update_delta_rows":update_delta_rows,"midpoint_rows":len(mid_by_sec),"first_valid_midpoint_sec":min(mid_by_sec) if mid_by_sec else None,"last_valid_midpoint_sec":max(mid_by_sec) if mid_by_sec else None,"stage":"book_replay_persisted"}
  (out/"stage1_metadata.json").write_text(json.dumps(meta,indent=2))
  print(json.dumps(meta,indent=2),flush=True)
  if ooo: raise RuntimeError("Out-of-order timestamps: artifact retained for audit, do not match")
