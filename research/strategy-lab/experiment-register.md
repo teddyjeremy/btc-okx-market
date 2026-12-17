@@ -594,3 +594,7 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - Added a push-triggered lightweight Actions validation job that runs Python bytecode compilation; the expensive replay/matching jobs remain restricted to explicit manual dispatch. Workflow commit: `e348c91`.
 - The commit-run lookup returned no push-triggered Actions run. No local DuckDB runtime was available in this environment. Therefore the code changes remain **statically reviewed but not execution-validated**. Do not dispatch the expensive pilot or interpret any matching output until syntax validation and a small synthetic matching test pass.
 - No new October measurements, execution-match ratio, replenishment result, cancellation estimate, participant inference or trading edge. Existing EXP-0041B conclusion remains unchanged: no robust liquidity-state edge has been promoted.
+
+
+- Added synthetic DuckDB regression test `scripts/test_exp0041c_matching_grain.py`: two book reductions (4 + 6 units) at the same second/price are compared with 7 units of aggressive-buy prints. Expected result is 10 gross reductions, 7 matched once (not 14), 2 exact-millisecond matched, and 3 ambiguous residual. The validation job installs DuckDB and runs this test after compilation. Commits: `5677ae2`, `a027cf9`, `733d997`.
+- The push-run lookup still returns no workflow run, so the regression test is authored but not yet executed. It must pass before the full October 7 pilot is dispatched.
