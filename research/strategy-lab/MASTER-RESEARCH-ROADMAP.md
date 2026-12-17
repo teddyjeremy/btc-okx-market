@@ -513,11 +513,10 @@ Workflow 50090643372 completed successfully and produced 2,892 candidate events 
 No setup is promoted. Next: first-passage barrier ordering, realistic executable bid/ask and cost stress, matched controls with purged overlapping windows, date-clustered inference, and dynamic exits on identical cohorts. See `EXP-0043-OCTOBER-FIRST-RESULTS-AUDIT.md`. Workflow's initial run omitted the intended synthetic tests; the workflow was corrected to run pytest first, pending verification.
 
 
-## EXP-0044 implementation — sequential barrier replay
+## EXP-0044 results — sequential barrier replay (2026-12-17)
 
-Committed on 2026-12-17:
-- `scripts/run_exp0044_first_passage.py`
-- `.github/workflows/exp0044-first-passage.yml`
-- `research/strategy-lab/EXP-0044-FIRST-PASSAGE-REPLAY.md`
+The first attempt failed before analysis because the script imported its sibling module as `scripts.build_exp0043_opportunity_catalogue`; this was repaired with a sibling import and documented in `EXP-0044-IMPLEMENTATION-REPAIR.md`. Successful workflow: 50099223400; artifact 17137069170.
 
-This follow-up uses the same EXP-0043 candidate events but tests target-first versus stop-first, rather than counting any favourable excursion as a target success. It evaluates 1R/2R/3R targets against 1R/1.5R/2R stops over 15–180m. Same-second threshold ties are labelled ambiguous. Run pending; no first-passage rates are yet known. Still midpoint-only, so execution-cost and order-book replay remain necessary.
+The replay processed 2,892 EXP-0043 candidates and emitted 129,924 target/stop/horizon outcomes across 15–180m. At 60m with a 2R target and 2R stop, high-rejection shorts had 48.0% target-first, 45.0% stop-first and 7.1% neither; low-rejection longs had 41.1%, 50.0% and 8.9%. The high-rejection short target-minus-stop incidence difference was only +2.97 percentage points, with a 95% date-cluster bootstrap interval [-4.02%, +10.00%]. Its interval includes zero at all tested horizons. Breakout/breakdown candidates mostly reached neither barrier. These are one-second midpoint outcomes, not executable trade results.
+
+**No strategy is promoted.** High-rejection shorts are the leading follow-up candidate, not a proven edge. Next: executable bid/ask and depth-aware replay, fees/slippage/latency stress, matched controls with purged overlapping windows, and dynamic invalidation/trailing exits on identical cohorts. Keep November untouched for frozen validation. Full findings and limitations: `EXP-0044-FIRST-PASSAGE-REPLAY.md`.
