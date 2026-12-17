@@ -10,7 +10,6 @@ import argparse, csv, gzip, json, os, tarfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from huggingface_hub import hf_hub_download
 
 REPO = "ndeda/btc-okx-market-data"
 
@@ -58,6 +57,7 @@ def main():
     intervals=[{**s,"start":max(lo,s["timestamp_sec"]-a.before),
                 "end":min(hi-1,s["timestamp_sec"]+a.after)} for s in samples]
     rel=f"raw/okx/orderbook_5000/2026/10/BTC-USDT-SWAP-L2orderbook-5000lv-{a.date}.tar.gz"
+    from huggingface_hub import hf_hub_download
     archive=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,
                             cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
     out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
