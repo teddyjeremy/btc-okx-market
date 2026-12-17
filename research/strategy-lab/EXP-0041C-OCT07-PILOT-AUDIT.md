@@ -161,3 +161,12 @@ Code commit: [0662920](https://github.com/teddyjeremy/btc-okx-market/commit/0662
 **Status: instrumentation committed, not yet source-run validated.** The October 7 artifacts previously analysed do not contain this new per-message state file. Do not reuse the old final-second midpoint bins as event-time results. The next manual dispatch must confirm 86,400 event-state rows, valid/crossed/missing midpoint counts, timestamp monotonicity, and consistency of the last valid event midpoint per second with the legacy midpoint output. Only then should per-price-level rows be reclassified by event-time distance and temporal order.
 
 No market conclusion changes: same-second overlap remains descriptive, unmatched reductions remain ambiguous, and no participant or strategy edge is promoted.
+
+
+## 10. Event-sequence join and contemporaneous distance pipeline (2026-12-17)
+
+Stage 1 now assigns a monotonically increasing `event_seq` to every raw L2 message and writes it to both the delta ledger and the event-state ledger. This is required because exchange timestamps can be shared by multiple book messages; joining on milliseconds alone could attach the wrong post-message midpoint. Stage 2 loads the event-state midpoint keyed by `event_seq` and attaches it to each live update before aggregation. Its price-level output now includes gross reductions partitioned by absolute distance from the event-time midpoint: 0–1, 1–2, 2–5 and >=5 bps, plus reductions with a valid midpoint.
+
+Commits: Stage 1 sequence key [88c5d42](https://github.com/teddyjeremy/btc-okx-market/commit/88c5d42a7f6aab0f043aa4e2b98fddaa95378b3e); Stage 2 join/buckets [ea4af81](https://github.com/teddyjeremy/btc-okx-market/commit/ea4af81f04ef5f4baa3fd8b94f394a4e76d294b0); regression test [54cbba3](https://github.com/teddyjeremy/btc-okx-market/commit/54cbba353469c6f6a1816fb577a9720f7a46e0e4).
+
+Validation history: run [50070120898](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50070120898) failed because the new regression test appended after `con.close()`; the production scripts compiled successfully and the existing matching/precision/boundary tests passed. The test was corrected to close the connection only after the event-time join test. Validation run [50070224639](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50070224639) is queued at the time of this update. No source-data run has yet tested the new output. No event-time distance or cancellation findings are claimed until that validation and the October 7 source replay succeed.
