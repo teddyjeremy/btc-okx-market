@@ -56,3 +56,4 @@ It is **not yet evidence of a tradable mechanism**. We have no matched non-event
 - Keep November frozen.
 
 **No strategy promotion.**
+\n\n## Audit correction — cohort counts and metric quarantine\n\nThe committed fixture and independent EXP-0045C extraction establish 24 high-rejection shorts and 18 low-rejection longs, not the reversed counts shown above. More importantly, the new targeted-window aggregation does not reproduce the family-specific gross additions/reductions in this report under its recorded dynamic midpoint-band calculation. Until both calculations are reconciled on identical event IDs, midpoint convention, distance bands and update inclusion, the family-specific totals and directional interpretation in Sections 3–4 are **quarantined and must not be used as evidence or a strategy feature**. The new audit is `EXP-0045C-OCT07-TARGETED-WINDOW-EXTRACTION-QA.md`. Gross reductions remain non-identifying and are not cancellation rates.\n
