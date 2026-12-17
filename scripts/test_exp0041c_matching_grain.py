@@ -25,7 +25,7 @@ row = con.execute("""
    FROM b GROUP BY 1,2,3,4
  ),
  ta AS (
-   SELECT ts_ms,CAST(floor(ts_ms/1000.0) AS BIGINT) sec,
+   SELECT ts_ms,CAST(ts_ms // 1000 AS BIGINT) sec,
      CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
      price,sum(qty) trade_qty,count(*) trades
    FROM t GROUP BY 1,2,3,4
@@ -65,3 +65,14 @@ if str(fractional) != "0.300000000000000003":
     raise AssertionError(f"fractional quantity precision lost: {fractional}")
 print({"fractional_quantity_sum": str(fractional), "status": "PASS"})
 con.close()
+
+# Integer millisecond-to-second bucketing must handle exact boundaries.
+bucket_rows = con.execute("""
+ SELECT ts_ms, CAST(ts_ms // 1000 AS BIGINT) sec
+ FROM (VALUES (1791331199999::BIGINT), (1791331200000::BIGINT), (1791331200999::BIGINT))
+ AS v(ts_ms) ORDER BY ts_ms
+""").fetchall()
+expected_buckets = [(1791331199999,1791331199),(1791331200000,1791331200),(1791331200999,1791331200)]
+if bucket_rows != expected_buckets:
+    raise AssertionError(f"millisecond bucket boundary mismatch: {bucket_rows}")
+print({"millisecond_bucket_boundary": bucket_rows, "status": "PASS"})
