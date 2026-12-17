@@ -564,9 +564,12 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - **Decision: incomplete; no edge promoted.** Full audit: [EXP-0041C attempt 4 cancellation audit](EXP-0041C-pilot-attempt-4-cancelled.md). Keep the one-day October pilot; do not scale until a complete artifact is available.
 
 
-## EXP-0041C — attempt 5 (cancelled; replay optimization identified)
+## EXP-0041C — attempt 5 (runner shutdown during price-level matching; no artifact)
 
-- Workflow [50018577541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50018577541), job `154185882645`: dependency installation and `py_compile` passed; replay step cancelled; artifact upload skipped. Job-log blob unavailable, so the exact last executed stage is unknown.
-- Code inspection found that the replay recalculated min(asks)/max(bids) across the entire 5,000-level maps on every book record. This is an avoidable repeated full-book scan. Commit [6c9ef62](https://github.com/teddyjeremy/btc-okx-market/commit/6c9ef626a60c77f02aadcf34c5f53bc129e9ed71) replaces it with cached best bid/ask updates and only rescans when the current best level is removed; snapshots rebuild the cached best prices.
-- This is a performance correction, not a market finding. It remains unverified until a completed run produces an artifact. **No cancellation rate, replenishment rate, edge or participant inference is promoted.**
+- Workflow [50018577541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50018577541), job `154185882645`, commit `92e3ffb573f04b15ad9c7ffd85a1f3405063b375`. Dependencies and `py_compile` passed.
+- Available logs confirm 72,065,031 monthly trade rows scanned, 2,633,238 October 7 source-0 trades retained, 1,179,966 timestamp/price/side trade aggregates created, and all 86,400 book records replayed (96 snapshots, 86,304 updates).
+- The last successful log line confirms book replay completion and entry into price-level matching. About 44 seconds later, the runner received a shutdown signal. The job was cancelled and artifact upload skipped. The workflow's 180-minute timeout was not reached; the shutdown initiator and cause are unknown.
+- The previous audit's statement that logs were unavailable is superseded. The cached best-bid/ask replay optimization was already present, so repeated full-book scans do not explain this run.
+- The matching phase still materializes large in-memory change and second/side/price maps. This is a plausible engineering bottleneck, not a confirmed cause. Next step is to split replay/persistence from matching/summarisation, with a durable intermediate artifact and explicit integrity checks.
+- **Decision: incomplete; no matching ratio, unmatched-reduction ratio, replenishment statistic, event outcome, strategy edge or participant mechanism promoted.** Do not infer cancellations or identity. October only; November reserved.
 - Full audit: [EXP-0041C attempt 5 cancellation audit](EXP-0041C-pilot-attempt-5-cancelled.md).
