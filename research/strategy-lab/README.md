@@ -1,6 +1,6 @@
 # 5-Minute BTC Perpetual Strategy Research
 
-> **Research navigation:** Start with the [master chronological inventory and continuation roadmap](MASTER-RESEARCH-ROADMAP.md), then consult the [experiment register](experiment-register.md) for exact runs, metrics, corrections and decisions. The roadmap separates completed, partial, blocked and not-started work and defines the next batched research sequence.
+> **Research navigation:** Start with the [master chronological inventory and continuation roadmap](MASTER-RESEARCH-ROADMAP.md), then consult the [experiment register](experiment-register.md) for exact runs, metrics, corrections and decisions. The roadmap separates completed, partial, blocked and not-started work and defines the next batched research sequence. The first successful source-data liquidity-matching pilot is documented in [EXP-0041C October 7 audit](EXP-0041C-OCT07-PILOT-AUDIT.md).
 
 ## Strategy mandate
 
