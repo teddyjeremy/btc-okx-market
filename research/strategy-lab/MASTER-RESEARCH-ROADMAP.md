@@ -461,3 +461,10 @@ The research now starts from the actual October price path and asks where long a
 The plan defines separate 0–100 long and short evidence scores, initially budgeted across structure/location (20), aggressive flow (20), liquidity behaviour (20), price response/acceptance (15), positioning (10), regime/session (10) and execution feasibility (5). These are model evidence points, **not win probabilities**. Every score must expose component contributions and available-data coverage. Liquidity scoring remains disabled until EXP-0041C source QA and causal matching pass; hourly positioning is unavailable before its October 13 coverage start and must not be imputed. Score thresholds are provisional; calibration to probability requires later chronological out-of-sample outcomes.
 
 October remains discovery (including previously inspected late October); use chronological robustness blocks but do not call them pristine holdouts. Freeze definitions, weights, thresholds, costs and exits before independent November validation. No profitable zone or signal has yet been computed; this is the registered plan, not a result.
+
+
+## 21. EXP-0042 objective refinement — expectancy and loss control (2026-12-17)
+
+The user clarified that a 50/50 win-loss split is acceptable; the system should not chase a high win rate at the expense of payoff. EXP-0042 now evaluates net expectancy in R, average winner/loser, payoff ratio, profit factor, drawdown, losing streaks, tail loss, MAE/MFE, cost sensitivity and date replication. Entry, structural invalidation, protective stops and dynamic exits must be tested jointly on identical entry cohorts. Fixed-time exits are not the primary strategy. Long/short 0–100 scores remain evidence scores, not win probabilities; score buckets are judged by expectancy and payoff, not win rate alone. See EXP-0042 section 11. No positive edge is claimed yet.
+
+Current workflow status at this update: EXP-0041C run 50083311380 is in progress; validation succeeded and replay is running. Its new source event-state QA has not yet been reported as passed.
