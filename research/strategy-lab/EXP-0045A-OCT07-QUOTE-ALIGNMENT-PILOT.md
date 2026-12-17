@@ -14,8 +14,8 @@ This is a same-second source-alignment check, not a latency-aware fill simulatio
 
 | Family | Events | Valid same-second L2 quote | Median spread | 95th percentile spread | Median absolute Q3-vs-L2 midpoint difference | 95th percentile absolute difference | Maximum absolute difference |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| High-rejection short | 18 | 18/18 (100%) | 0.011977 bps | 0.01199 bps | 0.000 bps | 0.000 bps | 0.000 bps |
-| Low-rejection long | 24 | 24/24 (100%) | 0.011954 bps | 0.01198 bps | 0.000 bps | 0.000 bps | 0.000 bps |
+| High-rejection short | 18 | 18/18 (100%) | 0.011977 bps | 0.012012 bps | 0.000 bps | 0.000 bps | 0.000 bps |
+| Low-rejection long | 24 | 24/24 (100%) | 0.011954 bps | 0.012050 bps | 0.000 bps | 0.000 bps | 0.000 bps |
 
 ## Interpretation — corrected
 
