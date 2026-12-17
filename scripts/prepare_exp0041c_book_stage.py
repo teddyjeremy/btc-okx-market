@@ -19,8 +19,8 @@ def main():
  delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; event_path=out/"book_event_states.csv.gz"; mid_by_sec={}
  import gzip
  with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz, gzip.open(event_path,"wt",newline="",encoding="utf-8") as egz:
-  w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty","event_type"])
-  ew=csv.writer(egz); ew.writerow(["ts_ms","sec","event_type","best_bid","best_ask","mid"])
+  w=csv.writer(gz); w.writerow(["event_seq","ts_ms","sec","side","price","add_qty","reduce_qty","event_type"])
+  ew=csv.writer(egz); ew.writerow(["event_seq","ts_ms","sec","event_type","best_bid","best_ask","mid"])
   with tarfile.open(path,mode="r|gz") as tar:
    for m in tar:
     if not m.isfile() or not m.name.endswith(".data"): continue
@@ -41,7 +41,7 @@ def main():
         old_q=old_book.get(k,Decimal(0)); new_q=new_book.get(k,Decimal(0))
         add=max(0.0,new_q-old_q); red=max(0.0,old_q-new_q)
         if add or red:
-         w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
+         w.writerow([event_seq,ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
       asks.clear(); asks.update(new_asks); bids.clear(); bids.update(new_bids)
       best_a=min((Decimal(x) for x in asks),default=None); best_b=max((Decimal(x) for x in bids),default=None); snaps+=1
      elif act=="update":
@@ -52,7 +52,7 @@ def main():
         k=pk(x[0]); new=Decimal(str(x[1])); old=book.get(k,Decimal(0))
         add=max(0.0,new-old); red=max(0.0,old-new)
         if add or red:
-         w.writerow([ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
+         w.writerow([event_seq,ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
         px=Decimal(k)
         if new>0:
          book[k]=new
@@ -65,7 +65,7 @@ def main():
      else: raise RuntimeError(f"Unexpected action {act!r}")
      valid_mid=best_a is not None and best_b is not None and best_a>best_b
      mid=(best_a+best_b)/2 if valid_mid else None
-     ew.writerow([ts,ts//1000,act,pk(best_b) if best_b is not None else "",pk(best_a) if best_a is not None else "",pk(mid) if mid is not None else ""])
+     ew.writerow([event_seq,ts,ts//1000,act,pk(best_b) if best_b is not None else "",pk(best_a) if best_a is not None else "",pk(mid) if mid is not None else ""])
      if mid is not None: mid_by_sec[ts//1000]=float(mid)
      else: mid_by_sec.pop(ts//1000,None)
      prev=ts
