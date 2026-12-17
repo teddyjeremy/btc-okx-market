@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import numpy as np
 import pandas as pd
-from scripts.build_exp0043_opportunity_catalogue import load_panel, build_events
+from build_exp0043_opportunity_catalogue import load_panel, build_events
 
 SRC=Path("q3-source/q3_joined.parquet")
 OUT=Path("research-output/exp0044-first-passage")
