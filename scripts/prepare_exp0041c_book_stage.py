@@ -60,7 +60,8 @@ def main():
      prev=ts
  with mid_path.open("w",newline="",encoding="utf-8") as mf:
   mw=csv.writer(mf); mw.writerow(["sec","mid"])
-  for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])\n meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
+  for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])
+ meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"midpoint_rows":len(mid_by_sec),"stage":"book_replay_persisted"}
  (out/"stage1_metadata.json").write_text(json.dumps(meta,indent=2))
  print(json.dumps(meta,indent=2),flush=True)
  if ooo: raise RuntimeError("Out-of-order timestamps: artifact retained for audit, do not match")
