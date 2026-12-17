@@ -48,7 +48,7 @@ def main():
     FROM b GROUP BY 1,2,3,4
   ),
   ta AS (
-    SELECT ts_ms,CAST(floor(ts_ms/1000.0) AS BIGINT) sec,
+    SELECT ts_ms,CAST(ts_ms // 1000 AS BIGINT) sec,
       CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
       price,sum(qty) trade_qty,count(*) trades
     FROM t GROUP BY 1,2,3,4
