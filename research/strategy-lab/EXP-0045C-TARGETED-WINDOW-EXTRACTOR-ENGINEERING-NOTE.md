@@ -1,0 +1,46 @@
+# EXP-0045C targeted event-window L2 extraction — engineering note
+
+**Status:** implementation added; code validation pending; no October-wide empirical results.
+
+## Why this stage exists
+
+The EXP-0041C daily pilot is a source-ledger QA pipeline, not an efficient month-wide strategy-research pipeline. It writes every live price-level delta for a day and its matching stage scans the full monthly trade ZIP again for each selected day. Repeating that design across 31 dates would multiply trade-archive I/O and create large intermediate artifacts unrelated to the event windows.
+
+EXP-0045C instead needs exchange-event-time book state around the frozen EXP-0043 event catalogue and pre-signal-matched control timestamps. The full L2 state must still be replayed in order so that the book is correct at each window boundary, but only rows inside selected windows should be persisted.
+
+## Added implementation
+
+- `scripts/prepare_exp0045c_event_windows.py`
+- `scripts/test_exp0045c_event_windows.py`
+- Existing `.github/workflows/exp0041c-staged-pilot.yml` validation job now compiles and runs the new script tests on relevant pushes.
+
+The extractor accepts a CSV with a unique `sample_id` (or `event_id`), a timestamp column (`timestamp_sec`, `entry_sec`, `signal_close_sec`, or `sec`), and optional `role`, `family`, and `direction`. It filters to the requested October UTC day, defaults to 60 seconds before and after each timestamp, downloads that day's 5000-level OKX archive, and replays the complete book in raw exchange-event order.
+
+It emits:
+1. `window_updates.csv.gz`: live update price-level changes only, repeated per sample where windows overlap; includes old/new/add/reduce quantity and midpoint before/after.
+2. `window_states.csv.gz`: raw book message states during each selected window, including snapshots and updates.
+3. `window_start_depth.csv`: reconstructed displayed depth in 0–1, 1–2, 2–5 and 5–10 bps bands at the first message at/after each window start, with the actual prior-state timestamp and age.
+4. `metadata.json`: raw archive QA counts, output counts, window definitions and limitations.
+
+Snapshot messages reset the in-memory book but are not emitted as live add/reduce events. Decimal quantities are retained. Out-of-order timestamps cause the output to be rejected. A missing/invalid midpoint is retained as missing rather than forward-filled.
+
+## Important interpretation safeguards
+
+- Book reductions are displayed-depth changes, not automatically cancellations.
+- Same-millisecond trade/book overlap remains ambiguous.
+- Re-additions at the same price are only candidate replenishment footprints, not proof of iceberg orders or a single participant.
+- Native quantities remain native; no BTC conversion is assumed.
+- The window-start depth timestamp is the last raw book message before the first message at/after the requested start; its age is recorded.
+- Overlapping windows intentionally duplicate rows by sample ID. Any later inference must deduplicate the underlying event/control timestamp appropriately and purge overlapping outcome windows.
+- This extractor does not yet join trades, compute matched-control features, or replay executable fills.
+
+## Run contract and next gates
+
+1. Supply the frozen event timestamps and separately generated, pre-signal-matched controls as a single CSV with unique sample IDs. Matching covariates must end before the signal bar begins; never match on signal-bar flow, close location or rejection geometry.
+2. Run October 7 first and compare the reconstructed states/spreads to the validated EXP-0041C October 7 fixture and EXP-0045A/B diagnostics.
+3. Only after that regression passes, run the remaining October dates.
+4. Scan the monthly source-0 trade archive once for all selected dates/windows, rather than once per day. Preserve source 1/RPI separately.
+5. Compute depth-normalised changes, churn, quote retreat, trade/book timing, candidate replenishment and price-progress-per-unit-flow; use matched controls, overlap purging, date-cluster bootstrap and BH-FDR.
+6. Only then perform executable bid/ask/depth-aware dynamic-stop and dynamic-target replay. November remains untouched.
+
+**Current decision:** engineering progress only. The GitHub workflow has not yet been observed running against the new code, and no market result or strategy edge is claimed.
