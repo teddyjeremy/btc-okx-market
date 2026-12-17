@@ -19,7 +19,7 @@ All quantities below are the source-native values emitted by the pipeline. They 
 
 | Measure | Result |
 |---|---:|
-| Gross displayed book additions | ~1,372,223,500 (rounded; see note below) |
+| Gross displayed book additions | 1,372,223,533.63 |
 | Gross displayed book reductions | 1,372,175,396.45134 |
 | Same-second, same-side, same-price overlap capped at gross reduction | 876,236.3100009758 |
 | Residual not overlapped by source-0 same-second trade volume | 1,371,299,160.141722 |
@@ -29,7 +29,7 @@ All quantities below are the source-native values emitted by the pipeline. They 
 | Side-second rows with any same-second overlap | 59,742 / 172,608 (34.6114%) |
 | Side-second rows with any exact-ms overlap | 218 / 172,608 (0.1263%) |
 
-The gross-addition total is approximately 1.372 billion native units; use the exact total from the artifact metadata/CSV for any downstream calculations. Do not use the rounded display here as a precision input.
+The gross-addition total from the exported side/second CSV is 1,372,223,533.63 native units. The CSV is emitted as decimal text and read here through floating-point parsing for diagnostics; preserve the original CSV strings/metadata precision for any downstream calculation.
 
 By side:
 - Ask reductions: 690,160,778.75; same-second overlap 454,870.50; exact-ms overlap 742.75.
