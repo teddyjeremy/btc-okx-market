@@ -37,4 +37,4 @@ The 18/24 sample sizes are one day only and do not provide a representative full
 ## Next step
 
 Extend the quote-state comparison across all October dates and resolve any timestamp/source discrepancies before replaying candidate entries. Then add depth-aware bid/ask fills, fee/slippage stress, funding cashflows and matched controls. Keep November frozen.
-\n
+\n\n\n## Independent extraction verification\n\nThe corrected EXP-0045C extraction (workflow 50119274786, artifact 17146119991) independently confirms the same 42-event manifest against EXP-0043 and reproduces 42/42 exact event-second midpoint matches. The verified cohort remains 18 high-rejection shorts and 24 low-rejection longs. See `EXP-0045C-OCT07-CORRECTED-EXTRACTION-RECONCILIATION.md`.\n
