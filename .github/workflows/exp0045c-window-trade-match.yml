@@ -1,0 +1,81 @@
+name: EXP-0045C Matched-Window Source0 Trade and Book Timing
+
+on:
+  workflow_run:
+    workflows:
+      - "EXP-0045C October Matched Event-Control L2 Extraction"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  trade-book-match:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download frozen matched event/control manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-control-pool-audit-50124370194
+          path: control-pool-artifact
+          repository: ${{ github.repository }}
+          run-id: 50124370194
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download L2 window shard 0
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-october-matched-windows-shard-0-${{ github.event.workflow_run.id }}
+          path: windows/shard0
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download L2 window shard 1
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-october-matched-windows-shard-1-${{ github.event.workflow_run.id }}
+          path: windows/shard1
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download L2 window shard 2
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-october-matched-windows-shard-2-${{ github.event.workflow_run.id }}
+          path: windows/shard2
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install analysis dependencies
+        run: python -m pip install --upgrade pip pandas duckdb huggingface_hub
+
+      - name: Scan October trades once and match to selected L2 windows
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/match_exp0045c_window_trades.py \
+            --samples control-pool-artifact/matched_samples_primary_30m.csv \
+            --windows-root windows \
+            --output research-output/exp0045c-window-trade-match
+
+      - name: Upload source0 trade/book timing audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-window-trade-book-match-${{ github.event.workflow_run.id }}
+          path: research-output/exp0045c-window-trade-match/
+          if-no-files-found: error
+          retention-days: 30
