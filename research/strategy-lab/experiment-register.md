@@ -562,3 +562,11 @@ A rule can move from candidate to validated only after it demonstrates positive 
 - No price-level match ratio, replenishment statistic, event outcome or market finding was generated. Do not infer cancellations or participant identity.
 - Checkpoint update commit [92e3ffb](https://github.com/teddyjeremy/btc-okx-market/commit/92e3ffb573f04b15ad9c7ffd85a1f3405063b375) writes progress markers after each major stage and saves the price-level table before the later event aggregation. This improves diagnostics but cannot guarantee artifact upload if the runner is forcibly shut down.
 - **Decision: incomplete; no edge promoted.** Full audit: [EXP-0041C attempt 4 cancellation audit](EXP-0041C-pilot-attempt-4-cancelled.md). Keep the one-day October pilot; do not scale until a complete artifact is available.
+
+
+## EXP-0041C — attempt 5 (cancelled; replay optimization identified)
+
+- Workflow [50018577541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50018577541), job `154185882645`: dependency installation and `py_compile` passed; replay step cancelled; artifact upload skipped. Job-log blob unavailable, so the exact last executed stage is unknown.
+- Code inspection found that the replay recalculated min(asks)/max(bids) across the entire 5,000-level maps on every book record. This is an avoidable repeated full-book scan. Commit [6c9ef62](https://github.com/teddyjeremy/btc-okx-market/commit/6c9ef626a60c77f02aadcf34c5f53bc129e9ed71) replaces it with cached best bid/ask updates and only rescans when the current best level is removed; snapshots rebuild the cached best prices.
+- This is a performance correction, not a market finding. It remains unverified until a completed run produces an artifact. **No cancellation rate, replenishment rate, edge or participant inference is promoted.**
+- Full audit: [EXP-0041C attempt 5 cancellation audit](EXP-0041C-pilot-attempt-5-cancelled.md).
