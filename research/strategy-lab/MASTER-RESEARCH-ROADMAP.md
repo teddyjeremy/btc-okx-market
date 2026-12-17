@@ -357,3 +357,10 @@ At the start of each continuation:
 
 - Current OKX API documentation states that derivative order-book level quantity and public trade `sz` are both expressed in contracts; `ctVal` separately specifies contract face value. Therefore raw native counts should be comparable if the October archives preserve the same OKX fields/schema. [Official OKX API guide](https://www.okx.com/docs-v5/en/).
 - Still verify archived schema/collector provenance and obtain the historical BTC-USDT-SWAP `ctVal`/multiplier before converting contract counts to BTC or notional. Do not assume the documentation's illustrative 0.01 BTC example is the October historical value.
+
+
+### EXP-0041C next refinement — event-time depth distance
+
+- Exploratory per-price-level audit on Oct7 found 90.5245% of same-second overlap volume within 1 bp of the final one-second midpoint; same-second overlap/gross-reduction ratio was 1.0743% in 0–1 bp, 0.0693% in 1–2 bp, 0.0218% in 2–5 bp and smaller farther away.
+- However 701,381 rows (2.335%) had negative signed distance against the final second midpoint, including 22.16m native gross reductions. This is evidence that second-end midpoint is not an event-time reference for all updates. Treat the near-touch pattern as exploratory only.
+- Next code task: persist best bid/ask/midpoint at each individual book update timestamp (or reconstruct event-time midpoint from the replay state); calculate distance using that event-time reference; retain cross-midpoint rows as a separate category; then run causal before/same-ms/after matching and matched-control price-response tests. See the Oct7 pilot audit.
