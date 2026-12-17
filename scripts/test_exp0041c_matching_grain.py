@@ -88,8 +88,6 @@ if raw_buckets != expected_raw:
     raise AssertionError(f"VARCHAR timestamp cast/bucket mismatch: {raw_buckets}")
 print({"varchar_timestamp_cast_order": raw_buckets, "status": "PASS"})
 
-con.close()
-
 
 # UTC-hour partition boundaries must assign every second to exactly one partition.
 day_start = 1791331200
@@ -114,3 +112,5 @@ if len(event_rows)!=2 or event_rows[0][1] == event_rows[1][1] or event_rows[0][0
 if abs(float(event_rows[0][2])-1.0)>1e-6 or abs(float(event_rows[1][2])-0.9900990099)>1e-6:
     raise AssertionError(f"event-time distance calculation failed: {event_rows}")
 print({"same_millisecond_distinct_event_midpoints": [(r[0],str(r[1]),float(r[2])) for r in event_rows], "status":"PASS"})
+
+con.close()
