@@ -81,7 +81,24 @@ Mean baseline displayed depth within 0–5 bps at the start of each pre-event wi
 
 Gross add/reduce turnover is large relative to this starting depth, which is a warning that the sums reflect repeated price-level churn, not a count of unique orders or a static inventory change. The band is also defined relative to each second's midpoint; price movement can move a level into or out of the band.
 
-## 6. Decision and next experiment
+## 6. Depth-normalised churn diagnostic
+
+For each event and side, gross additions/reductions in the 0–5 bps band were divided by that sample's starting 0–5 bps displayed depth and by 60 seconds, then averaged across events. These are **gross book-change turnover rates**, not order arrival/cancellation rates.
+
+| Family | Phase | Side | Gross adds / baseline depth / sec | Gross reductions / baseline depth / sec | Net / baseline depth / sec |
+|---|---|---|---:|---:|---:|
+| High-rejection short | Pre | Ask | 10.75% | 9.82% | +0.93% |
+| High-rejection short | Pre | Bid | 10.61% | 11.49% | -0.88% |
+| High-rejection short | Post | Ask | 10.58% | 10.57% | +0.01% |
+| High-rejection short | Post | Bid | 12.29% | 11.94% | +0.35% |
+| Low-rejection long | Pre | Ask | 15.45% | 15.57% | -0.12% |
+| Low-rejection long | Pre | Bid | 16.35% | 16.29% | +0.06% |
+| Low-rejection long | Post | Ask | 17.15% | 17.48% | -0.33% |
+| Low-rejection long | Post | Bid | 18.59% | 18.66% | -0.08% |
+
+This adds an important nuance: the book is changing rapidly on both sides. In the high-rejection-short pre-window, the net directional imbalance is much smaller than gross churn (about +0.93% of starting ask depth and -0.88% of starting bid depth per second). It is therefore not accurate to say a large static sell wall simply appears or that the bid book is wholly withdrawn. Repeated additions, reductions and repricing dominate the raw tape. The next matched event/control test must determine whether the *directional balance and persistence* are unusual, not merely whether there is a lot of book activity.
+
+## 7. Decision and next experiment
 
 - The corrected event selection, L2 source replay, quote alignment and EXP-0045B aggregation now reconcile.
 - Retain the ask-add/bid-reduce pre-event pattern as a **one-day hypothesis**, not a discovered edge.
