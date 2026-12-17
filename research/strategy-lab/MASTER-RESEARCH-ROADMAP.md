@@ -543,3 +543,6 @@ Using the 30,035,438 live-update price-level delta rows (snapshot resets exclude
 ### EXP-0045C — failed-acceptance lead/lag and matched-control design (frozen; not run)
 
 Created `EXP-0045C-FAILED-ACCEPTANCE-LEAD-LAG-AND-CONTROL-DESIGN.md`. This freezes a test of whether pre-signal near-touch depth-normalised ask additions and bid reductions, aggressive trade pressure, quote retreat and candidate replenishment footprints distinguish high-rejection shorts from matched non-event 5m controls. It specifies pre-signal windows, source-0 trade/book timing buckets, no look-ahead matching, overlapping-window purging, date-cluster inference and BH-FDR correction. The Oct7 observation remains hypothesis-generating only. **Not run:** month-wide L2 event-time state and trade-match coverage is still missing; no new empirical edge, cancellation rate, replenishment proof or participant identity is claimed. November remains frozen.
+
+
+**EXP-0045C design safeguard:** control matching is restricted to covariates measured before the signal bar begins. Signal-bar flow, close location and rejection geometry remain explanatory exposures, not matching variables; otherwise matching could overcontrol the rejection mechanism. This correction was made before any EXP-0045C outcomes were run.
