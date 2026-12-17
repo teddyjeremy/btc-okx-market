@@ -57,6 +57,7 @@ def main():
          if side=="bid" and best_b==px: best_b=max((Decimal(z) for z in bids),default=None)
      else: raise RuntimeError(f"Unexpected action {act!r}")
      if best_a is not None and best_b is not None and best_a>best_b: mid_by_sec[ts//1000]=(float(best_a)+float(best_b))/2
+     else: mid_by_sec.pop(ts//1000,None)
      prev=ts
  with mid_path.open("w",newline="",encoding="utf-8") as mf:
   mw=csv.writer(mf); mw.writerow(["sec","mid"])
