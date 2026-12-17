@@ -109,7 +109,7 @@ def main():
             CAST(reduce_qty AS DECIMAL(38,18)) reduce_qty
           FROM read_csv('{bp}',header=true,all_varchar=true)""")
         con.execute(f"""CREATE OR REPLACE VIEW t AS
-          SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(ts_ms // 1000 AS BIGINT) sec,
+          SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(CAST(ts_ms AS BIGINT) // 1000 AS BIGINT) sec,
             CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
             CAST(price AS DECIMAL(38,18)) price,CAST(qty AS DECIMAL(38,18)) qty
           FROM read_csv('{tp}',header=true,all_varchar=true)""")
