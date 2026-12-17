@@ -26,7 +26,9 @@ def main():
    for r in rd:
     scanned+=1
     try: ts=int(r["created_time"])
-    except: continue
+    except: bad_ts+=1; continue
+    ts_min=ts if ts_min is None else min(ts_min,ts); ts_max=ts if ts_max is None else max(ts_max,ts)
+    if not (1_700_000_000_000 <= ts < 2_000_000_000_000): bad_ts+=1; continue
     if r["instrument_name"]=="BTC-USDT-SWAP" and r["source"]=="0" and lo<=ts<hi and r["side"].lower() in ("buy","sell") and r["price"] and r["size"] and float(r["price"])>0 and float(r["size"])>0:
      wr.writerow(r); kept+=1
  if kept==0: raise RuntimeError(f"No source-0 day trades retained; timestamp range={ts_min}..{ts_max}, invalid timestamps={bad_ts}. Check schema/time units.")\n con=duckdb.connect("work/match.duckdb"); con.execute("SET threads=2"); con.execute("SET memory_limit='6GB'")
@@ -80,6 +82,6 @@ def main():
  ) TO '""" + str((out/"side_second_summary.csv").resolve()).replace("'","''") + """' (HEADER,DELIMITER ',')""")
  totals=con.execute("SELECT sum(gross_reduce),sum(matched_same_sec),sum(unmatched_same_sec),sum(matched_exact_ms),count(*) FROM read_csv_auto(?)",[str(out/"price_level_matches.csv.gz")]).fetchone()
  con.close()
- meta={"date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"monthly_trade_rows_scanned":scanned,"source0_day_trade_rows":kept,"created_time_min":ts_min,"created_time_max":ts_max,"invalid_or_non_ms_timestamps":bad_ts,"gross_book_reductions_native_units":totals[0],"matched_same_second_native_units":totals[1],"unmatched_same_second_residual_native_units":totals[2],"matched_exact_ms_native_units":totals[3],"price_level_rows":totals[4],"same_second_match_ratio_pct":100*totals[1]/totals[0] if totals[0] else None,"exact_ms_match_ratio_pct":100*totals[3]/totals[0] if totals[0] else None,"stage":"matching_complete","limitations":["same-second overlap is not causal proof","trade volume is joined once per second/side/price; exact-millisecond reductions are independently aggregated before matching","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]}
+ meta={"date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"monthly_trade_rows_scanned":scanned,"source0_day_trade_rows":kept,"created_time_min":ts_min,"created_time_max":ts_max,"invalid_or_non_ms_timestamps":bad_ts,"created_time_min":ts_min,"created_time_max":ts_max,"invalid_or_non_ms_timestamps":bad_ts,"gross_book_reductions_native_units":totals[0],"matched_same_second_native_units":totals[1],"unmatched_same_second_residual_native_units":totals[2],"matched_exact_ms_native_units":totals[3],"price_level_rows":totals[4],"same_second_match_ratio_pct":100*totals[1]/totals[0] if totals[0] else None,"exact_ms_match_ratio_pct":100*totals[3]/totals[0] if totals[0] else None,"stage":"matching_complete","limitations":["same-second overlap is not causal proof","trade volume is joined once per second/side/price; exact-millisecond reductions are independently aggregated before matching","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]}
  (out/"stage2_metadata.json").write_text(json.dumps(meta,indent=2)); print(json.dumps(meta,indent=2),flush=True)
 if __name__=="__main__": main()
