@@ -480,3 +480,17 @@ User clarified that the objective is not frequent trading: identify a small numb
 User clarified that a 7/10 win example is illustrative, not a required win rate. Do not impose any fixed hit-rate target. Evaluate win rate with net expectancy, average winner/loser, payoff ratio, profit factor, drawdown and tail risk. Opportunity frequency is not an objective and no trade quota should be forced.
 
 Holding period must remain short-term: often around 30 minutes to 1–2 hours, sometimes shorter, with flexibility within the previously specified approximate 1-minute to 3-hour envelope. Explicitly exclude 8-hour holds from the primary strategy. Keep 5m as the decision timeframe, 1m/trade data for entry/exit refinement, and 15m/1h/4h for context. Measure how many realistic 2R/3R/5R/10R opportunities are reachable within the intended horizon before invalidation and after costs. Report actual hold-time distributions; do not force fixed 30m/1h exits. See EXP-0042 section 13.
+
+
+## 4. Latest continuation — EXP-0041C October 7 source QA passed (2026-12-17)
+
+- Run [50083311380](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50083311380) completed successfully: validate, replay and matching jobs all passed.
+- Event-state source QA passed for October 7: 86,400 rows; event_seq 1–86,400 with zero gaps/duplicates; zero timestamp-order violations; all 86,400 event midpoints valid; zero mismatch against the final event midpoint per second and the legacy midpoint.
+- Replay: 96 snapshots, 86,304 updates, 47,807 snapshot-reset delta rows kept separate, 30,035,438 live-update delta rows; 86,400 valid one-second midpoint states.
+- Matching: 72,065,031 monthly trades scanned; 2,633,238 Oct7 source-0 trades; all 24 UTC hours; zero invalid/non-ms timestamps. Gross displayed reductions 1,372,175,396.4513295 native units; same-second same-side same-price overlap 876,236.3100009932 (0.063857%); exact-ms overlap 1,288.05 (0.0000939%). Residual is ambiguous, not cancellation. RPI source1 excluded; native units not converted.
+- Audit: `research/strategy-lab/EXP-0041C-OCT07-SOURCE-QA-AND-MATCHING-AUDIT.md`. This is a one-day source QA/matching diagnostic, not a full-October result or trading edge.
+- Next: cross-feed causal ordering buckets; replenishment/near-touch/deep liquidity and forward-price response with non-overlapping controls. Then expand to selected October dates after the event-time pipeline is stable.
+
+## 5. EXP-0042 holding-time clarification
+
+Holding periods are not fixed to the illustrative 30m/1h/2h examples. Derive them empirically from October 5m-decision opportunities and causal trade-path replay. 1m/event data refine execution; 15m/1h/4h add context. Report actual holding-time distributions and 2R/3R/5R/10R reachability before invalidation and after costs. The short-term research envelope remains approximately 1m–3h; 8h holds are outside scope. No fixed-duration exit is assumed.
