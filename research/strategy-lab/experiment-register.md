@@ -790,3 +790,6 @@ The examples of 30m, 1h and 2h are not fixed trade durations. Derive holding-tim
 
 
 | EXP-0043 | First causal October 5m opportunity catalogue | 12-bar range breakout/breakdown; range-edge rejection; range expansion | Both directions | Completed 5m close, next observed second | Structural prior-range stop; midpoint MFE/MAE and R reachability to 180m | Oct 1–31 | None; Nov frozen validation | Completed: run 50090643372 success, artifact 17131814390 | 2,892 events across 31 dates | Rejection families: 30m 2R MFE reach 58.0–59.9%; breakout/breakdown 2.2–2.8% | Not tested | Rejections are candidates for first-passage/cost-aware follow-up only. MFE is not a realised trade; rejection median risk ~4bps and median MAE ~-3.9R at 60m. Midpoint only, overlapping events, no fills/costs. See EXP-0043 first-results audit. Synthetic tests were not included in run; workflow amended to run them next time. |
+
+
+| EXP-0044 | Sequential first-passage replay for EXP-0043 candidates | Existing EXP-0043 event universe | Both | Same next-second midpoint entry | Target 1R/2R/3R before stop 1R/1.5R/2R; horizons 15–180m; same-second tie ambiguous | October | November frozen validation | Implementation committed; run pending | Pending | Pending | Pending | Midpoint only; no executable costs yet. Daily counts retained for date-clustered inference. See EXP-0044 report. |
