@@ -12,6 +12,7 @@ EXP-0045C instead needs exchange-event-time book state around the frozen EXP-004
 
 - `scripts/prepare_exp0045c_event_windows.py`
 - `scripts/test_exp0045c_event_windows.py`
+- `research/strategy-lab/fixtures/EXP-0045C-OCT07-REJECTION-EVENTS.csv` — frozen 42-event October 7 sample (18 high-rejection shorts, 24 low-rejection longs), generated from the EXP-0043 opportunity catalogue.
 - Existing `.github/workflows/exp0041c-staged-pilot.yml` validation job now compiles and runs the new script tests on relevant pushes.
 
 Validation: GitHub Actions run 50111137188 completed successfully. Compilation, the existing trade-matching grain regression, and the new targeted-window input-guard tests all passed. The replay and matching jobs were intentionally skipped because this was a push-triggered validation run, not a data replay.
@@ -35,6 +36,10 @@ Snapshot messages reset the in-memory book but are not emitted as live add/reduc
 - The window-start depth timestamp is the last raw book message before the first message at/after the requested start; its age is recorded.
 - Overlapping windows intentionally duplicate rows by sample ID. Any later inference must deduplicate the underlying event/control timestamp appropriately and purge overlapping outcome windows.
 - This extractor does not yet join trades, compute matched-control features, or replay executable fills.
+
+## October 7 pilot dispatch
+
+The push-triggered workflow run **50112785584** passed validation and is currently executing the October 7 event-window extraction job. Its input fixture contains exactly 42 EXP-0043 rejection events: 18 high-rejection shorts and 24 low-rejection longs. This pilot intentionally contains events only; it does not yet include matched controls, so its output is descriptive and cannot estimate an event-vs-control effect. The job has not yet reported completion or uploaded an artifact.
 
 ## Run contract and next gates
 
