@@ -150,3 +150,14 @@ A further 701,381 rows (2.335% of all output rows) had a negative signed distanc
 **Exploratory observation:** 90.5% of same-second overlap volume lies within 1 bp of the final second midpoint, and the same-second overlap / gross reduction ratio is much higher in that band than deeper bands. This is a useful near-touch hypothesis for follow-up, not proof of executions, cancellations, market-maker activity or a trading edge. It may partly reflect the expected fact that aggressive trades execute at or near the touch.
 
 **Required next correction:** replay or retain best bid/ask/midpoint at each individual update timestamp and calculate event-time distance. Then repeat the distance analysis with causal event ordering and matched controls. Keep negative-distance events as their own category until their event-time location is resolved.
+
+
+## 9. Event-time midpoint instrumentation added (2026-12-17)
+
+The Stage 1 replay now writes an additional compressed artifact, `book_event_states.csv.gz`, with one row for every raw L2 message: exchange timestamp in milliseconds, UTC second, message action, best bid, best ask and midpoint after applying that message. Snapshot rows are retained in this state ledger because they establish/re-establish the book; the existing `book_deltas.csv.gz` continues to mark snapshot-reset deltas separately so they remain excluded from trade matching. The original one-second midpoint file remains for compatibility.
+
+Code commit: [0662920](https://github.com/teddyjeremy/btc-okx-market/commit/0662920403d236bca139f230cad376b14932e87b).
+
+**Status: instrumentation committed, not yet source-run validated.** The October 7 artifacts previously analysed do not contain this new per-message state file. Do not reuse the old final-second midpoint bins as event-time results. The next manual dispatch must confirm 86,400 event-state rows, valid/crossed/missing midpoint counts, timestamp monotonicity, and consistency of the last valid event midpoint per second with the legacy midpoint output. Only then should per-price-level rows be reclassified by event-time distance and temporal order.
+
+No market conclusion changes: same-second overlap remains descriptive, unmatched reductions remain ambiguous, and no participant or strategy edge is promoted.
