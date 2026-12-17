@@ -1,0 +1,61 @@
+name: EXP-0045C October Matched Event-Control L2 Extraction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/run_exp0045c_monthly_matched_windows.py"
+      - ".github/workflows/exp0045c-monthly-matched-window-extract.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  extract:
+    name: Extract matched windows — shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download frozen 97-pair matched sample
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-control-pool-audit-50124370194
+          path: control-pool-artifact
+          repository: ${{ github.repository }}
+          run-id: 50124370194
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install extraction dependencies
+        run: python -m pip install --upgrade pip pandas huggingface_hub
+
+      - name: Extract selected October daily windows
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/run_exp0045c_monthly_matched_windows.py \
+            --samples control-pool-artifact/matched_samples_primary_30m.csv \
+            --output research-output/exp0045c-monthly-matched-windows \
+            --shard-index ${{ matrix.shard }} \
+            --shard-count 3
+
+      - name: Upload shard outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-october-matched-windows-shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: research-output/exp0045c-monthly-matched-windows/
+          if-no-files-found: error
+          retention-days: 30
