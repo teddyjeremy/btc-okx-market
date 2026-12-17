@@ -766,3 +766,8 @@ User requirement: a strategy near 50% wins can be acceptable if average net winn
 ## EXP-0042 objective refinement — selective high-asymmetry trades (2026-12-17)
 
 User's latest requirement: prioritize a small number of large opportunities over frequent trades. Explicitly test 5R and 10R potential reward-to-initial-risk and strong win-rate combinations (e.g. 7 winners / 3 losers as an aspiration), while treating these as hypotheses rather than promised outcomes. Measure whether targets are reached before causal invalidation, MAE before target, actual dynamic-exit capture, cost sensitivity, frequency, worst loss, drawdown and date/regime replication. Losses must be cut when the thesis is invalidated; stops must not be widened and losing positions must not be averaged down. Rank by robust net expectancy and downside control, not raw score, gross MFE or trade count. No 5R/10R edge is established. Full requirements in EXP-0042 section 12.
+
+
+### EXP-0042 clarification — no fixed hit rate; short-term trades only (2026-12-17)
+
+The illustrative 7-wins/3-losses example is not a required win rate. Do not optimize for a predetermined hit rate or trade count. Assess win rate jointly with payoff ratio, average net winner/loser, expectancy, drawdown and tail risk. The intended holding period is flexible and short-term: typically about 30 minutes to 1–2 hours, sometimes shorter, within the established approximate 1-minute–3-hour envelope. An 8-hour hold is outside scope for the primary strategy. Keep 5m as the decision timeframe, with 1m/trade refinement and 15m/1h/4h context. Test target reachability and dynamic exits within this horizon; do not impose fixed-duration exits. Full specification: EXP-0042 section 13.
