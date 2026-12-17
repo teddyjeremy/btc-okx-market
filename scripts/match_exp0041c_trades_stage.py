@@ -36,22 +36,41 @@ def main():
  con.execute(f"""CREATE VIEW m AS SELECT CAST(sec AS BIGINT) sec,CAST(mid AS DOUBLE) mid FROM read_csv('{mp}',header=true,all_varchar=true)""")
  # Decimal canonicalisation is done at extraction; DuckDB joins exact string keys.
  con.execute("""COPY (
-  WITH ba AS (SELECT ts_ms,sec,side,price,sum(add_qty) add_qty,sum(reduce_qty) reduce_qty,count(*) updates
-   FROM b GROUP BY 1,2,3,4),
-  ta AS (SELECT ts_ms,CAST(floor(ts_ms/1000.0) AS BIGINT) sec,
-    CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,price,sum(qty) trade_qty,count(*) trades
-    FROM t GROUP BY 1,2,3,4),
+  WITH bsec AS (
+    SELECT sec,side,price,sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,count(*) updates
+    FROM b GROUP BY 1,2,3
+  ),
+  bms AS (
+    SELECT ts_ms,sec,side,price,sum(reduce_qty) reduce_qty
+    FROM b GROUP BY 1,2,3,4
+  ),
+  ta AS (
+    SELECT ts_ms,CAST(floor(ts_ms/1000.0) AS BIGINT) sec,
+      CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
+      price,sum(qty) trade_qty,count(*) trades
+    FROM t GROUP BY 1,2,3,4
+  ),
   ts AS (SELECT sec,side,price,sum(trade_qty) trade_qty FROM ta GROUP BY 1,2,3),
-  joined AS (SELECT ba.*,coalesce(ts.trade_qty,0) same_sec_trade_qty,
-    coalesce((SELECT sum(x.trade_qty) FROM ta x WHERE x.ts_ms=ba.ts_ms AND x.side=ba.side AND x.price=ba.price),0) exact_ms_trade_qty
-   FROM ba LEFT JOIN ts ON ba.sec=ts.sec AND ba.side=ts.side AND ba.price=ts.price)
-  SELECT j.*,least(j.reduce_qty,j.same_sec_trade_qty) matched_same_sec,
-    greatest(0,j.reduce_qty-j.same_sec_trade_qty) unmatched_same_sec,
-    least(j.reduce_qty,j.exact_ms_trade_qty) matched_exact_ms
-  FROM joined j
+  exact AS (
+    SELECT x.sec,x.side,x.price,
+      sum(least(x.reduce_qty,coalesce(t.trade_qty,0))) matched_exact_ms
+    FROM bms x LEFT JOIN ta t
+      ON t.ts_ms=x.ts_ms AND t.side=x.side AND t.price=x.price
+    GROUP BY 1,2,3
+  ),
+  joined AS (
+    SELECT bsec.*,coalesce(ts.trade_qty,0) same_sec_trade_qty,
+      coalesce(exact.matched_exact_ms,0) matched_exact_ms
+    FROM bsec
+    LEFT JOIN ts ON bsec.sec=ts.sec AND bsec.side=ts.side AND bsec.price=ts.price
+    LEFT JOIN exact ON bsec.sec=exact.sec AND bsec.side=exact.side AND bsec.price=exact.price
+  )
+  SELECT *,least(gross_reduce,same_sec_trade_qty) matched_same_sec,
+    greatest(0,gross_reduce-same_sec_trade_qty) unmatched_same_sec
+  FROM joined
  ) TO '""" + str((out/"price_level_matches.csv.gz").resolve()).replace("'","''") + """' (HEADER,DELIMITER ',',COMPRESSION GZIP)""")
  con.execute("""COPY (
-  WITH e AS (SELECT sec,side,sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,
+  WITH e AS (SELECT sec,side,sum(gross_add) gross_add,sum(gross_reduce) gross_reduce,
    sum(matched_same_sec) matched_same_sec,sum(unmatched_same_sec) unmatched_same_sec,
    sum(matched_exact_ms) matched_exact_ms,count(*) price_levels_changed
    FROM read_csv_auto('""" + str((out/"price_level_matches.csv.gz").resolve()).replace("'","''") + """',header=true) GROUP BY 1,2)
@@ -61,6 +80,6 @@ def main():
  ) TO '""" + str((out/"side_second_summary.csv").resolve()).replace("'","''") + """' (HEADER,DELIMITER ',')""")
  totals=con.execute("SELECT sum(reduce_qty),sum(matched_same_sec),sum(unmatched_same_sec),sum(matched_exact_ms),count(*) FROM read_csv_auto(?)",[str(out/"price_level_matches.csv.gz")]).fetchone()
  con.close()
- meta={"date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"monthly_trade_rows_scanned":scanned,"source0_day_trade_rows":kept,"gross_book_reductions_native_units":totals[0],"matched_same_second_native_units":totals[1],"unmatched_same_second_residual_native_units":totals[2],"matched_exact_ms_native_units":totals[3],"price_level_rows":totals[4],"same_second_match_ratio_pct":100*totals[1]/totals[0] if totals[0] else None,"exact_ms_match_ratio_pct":100*totals[3]/totals[0] if totals[0] else None,"stage":"matching_complete","limitations":["same-second overlap is not causal proof","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]}
+ meta={"date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"monthly_trade_rows_scanned":scanned,"source0_day_trade_rows":kept,"gross_book_reductions_native_units":totals[0],"matched_same_second_native_units":totals[1],"unmatched_same_second_residual_native_units":totals[2],"matched_exact_ms_native_units":totals[3],"price_level_rows":totals[4],"same_second_match_ratio_pct":100*totals[1]/totals[0] if totals[0] else None,"exact_ms_match_ratio_pct":100*totals[3]/totals[0] if totals[0] else None,"stage":"matching_complete","limitations":["same-second overlap is not causal proof","trade volume is joined once per second/side/price; exact-millisecond reductions are independently aggregated before matching","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]}
  (out/"stage2_metadata.json").write_text(json.dumps(meta,indent=2)); print(json.dumps(meta,indent=2),flush=True)
 if __name__=="__main__": main()
