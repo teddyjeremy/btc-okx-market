@@ -1,6 +1,6 @@
 # EXP-0045C — Failed-acceptance lead/lag and matched-control design
 
-**Status:** Design frozen; NOT RUN.  
+**Status:** design frozen; pre-signal control pool generated; L2 outcome-window extraction pending.  
 **Discovery window:** October 2026 only.  
 **Validation:** November remains frozen.  
 **Parent:** EXP-0043/0044 rejection events; EXP-0045A/B October 7 diagnostics.
@@ -63,4 +63,4 @@ Before running EXP-0045C, extend the validated EXP-0041C staged L2 pipeline acro
 
 ## 7. Decision
 
-**No strategy promotion and no participant attribution.** EXP-0045C is a frozen analysis specification, not an empirical result. The Oct7 pattern is worth testing only after full-month event-time L2 coverage and matched controls are available. November remains untouched for later independent validation.
+**No strategy promotion and no participant attribution.** EXP-0045C has a completed one-day L2 regression and a pre-signal 30m matched-control sample, but no matched L2 feature or forward-outcome analysis yet. The 180m same-date control design is infeasible under the observed event density. November remains untouched for later independent validation.
