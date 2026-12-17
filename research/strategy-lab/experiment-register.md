@@ -688,3 +688,17 @@ A rule can move from candidate to validated only after it demonstrates positive 
 
 
 - **Validation passed:** [run50070369455](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50070369455) succeeded for compile plus all synthetic regression tests, including same-millisecond distinct event-sequence midpoint joins and distance calculation. Push-triggered run skipped replay/matching. October7 source replay still required.
+
+
+## 17. EXP-0041C code audit — missing event_seq assignment found and fixed (2026-12-17)
+
+A source review after synthetic validation found a production defect the previous tests had not exercised: Stage 1 wrote `event_seq` into both ledgers but never assigned it inside the raw-message loop. The first source-data replay after the event-sequence change would therefore have failed with an undefined variable on the first snapshot/update message. This was not a market-data finding; it invalidates any claim that the event-sequence implementation was ready for source replay.
+
+- Fixed Stage 1 by assigning `event_seq=records` immediately after incrementing the raw-message counter. Since `records` increments once for every non-empty raw L2 message, this produces a unique, increasing sequence across snapshots and updates.
+- Added a regression guard to the existing validation script that checks Stage 1 contains the per-message sequence assignment.
+- Fix commit: [bfebbe7](https://github.com/teddyjeremy/btc-okx-market/commit/bfebbe7954a8ce84e12b6203de3019630191ff31).
+- Regression commit: [c555536](https://github.com/teddyjeremy/btc-okx-market/commit/c555536c07eaf09f1a5495384fa5bc0ceb3b90e5).
+- Validation status: pending a new push-triggered Actions run. The prior run 50070369455 remains a green synthetic run for the previous code and did not detect this defect; it is not validation of these two new commits.
+- Source replay status: not run. The October 7 replay remains blocked until the new validation passes and the user manually dispatches `.github/workflows/exp0041c-staged-pilot.yml` with date `2026-10-07`.
+
+Do not interpret old second-midpoint distance bins as event-time results. After the corrected source run, first verify 86,400 raw event-state rows, unique contiguous event_seq, monotonic exchange timestamps (allowing equal timestamps), valid/crossed/missing midpoint counts, and last-valid-event-midpoint agreement with the legacy per-second midpoint file. Then calculate causal trade-order buckets; same-millisecond events remain ambiguous unless an authoritative sequence ordering exists. No cancellation, player identity, replenishment, or trading edge is promoted.
