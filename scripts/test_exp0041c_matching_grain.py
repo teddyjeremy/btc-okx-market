@@ -3,8 +3,8 @@
 import duckdb
 
 con = duckdb.connect(":memory:")
-con.execute("CREATE TABLE b(ts_ms BIGINT, sec BIGINT, side VARCHAR, price DECIMAL(38,18), add_qty DOUBLE, reduce_qty DOUBLE)")
-con.execute("CREATE TABLE t(ts_ms BIGINT, side VARCHAR, price DECIMAL(38,18), qty DOUBLE)")
+con.execute("CREATE TABLE b(ts_ms BIGINT, sec BIGINT, side VARCHAR, price DECIMAL(38,18), add_qty DECIMAL(38,18), reduce_qty DECIMAL(38,18))")
+con.execute("CREATE TABLE t(ts_ms BIGINT, side VARCHAR, price DECIMAL(38,18), qty DECIMAL(38,18))")
 con.execute("""
  INSERT INTO b VALUES
  (1000,1,'ask',100.000000000000000000,0,4),
