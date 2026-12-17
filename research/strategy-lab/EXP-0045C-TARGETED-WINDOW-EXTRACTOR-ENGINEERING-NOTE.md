@@ -14,7 +14,9 @@ EXP-0045C instead needs exchange-event-time book state around the frozen EXP-004
 - `scripts/test_exp0045c_event_windows.py`
 - Existing `.github/workflows/exp0041c-staged-pilot.yml` validation job now compiles and runs the new script tests on relevant pushes.
 
-Validation: GitHub Actions run 50111137188 completed successfully. Compilation, the existing trade-matching grain regression, and the new targeted-window input-guard tests all passed. The replay and matching jobs were intentionally skipped because this was a push-triggered validation run, not a data replay.\n\nThe extractor accepts a CSV with a unique `sample_id` (or `event_id`), a timestamp column (`timestamp_sec`, `entry_sec`, `signal_close_sec`, or `sec`), and optional `role`, `family`, and `direction`. It filters to the requested October UTC day, defaults to 60 seconds before and after each timestamp, downloads that day's 5000-level OKX archive, and replays the complete book in raw exchange-event order.
+Validation: GitHub Actions run 50111137188 completed successfully. Compilation, the existing trade-matching grain regression, and the new targeted-window input-guard tests all passed. The replay and matching jobs were intentionally skipped because this was a push-triggered validation run, not a data replay.
+
+The extractor accepts a CSV with a unique `sample_id` (or `event_id`), a timestamp column (`timestamp_sec`, `entry_sec`, `signal_close_sec`, or `sec`), and optional `role`, `family`, and `direction`. It filters to the requested October UTC day, defaults to 60 seconds before and after each timestamp, downloads that day's 5000-level OKX archive, and replays the complete book in raw exchange-event order.
 
 It emits:
 1. `window_updates.csv.gz`: live update price-level changes only, repeated per sample where windows overlap; includes old/new/add/reduce quantity and midpoint before/after.
