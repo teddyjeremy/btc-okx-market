@@ -117,3 +117,37 @@ A 3:1 target is a research objective, not an assumed achieved result. No strateg
 7. Record negative results; freeze a small number of candidate rules for November validation.
 
 **Current finding:** this document defines the research design. It does not claim that any October zone, score threshold or strategy is profitable.
+
+## 11. Risk-first evaluation: a 50% win rate can be profitable
+
+The objective is not to maximize win rate. A strategy may be viable near 50% winners if average winners are materially larger than average losers and execution costs are controlled. Evaluate entry quality, invalidation and exit management jointly.
+
+For every trade define initial risk R as the entry-to-initial-stop distance, converted consistently to bps/notional. Report net trade outcomes in R after fees, spread, slippage and funding. Mandatory metrics: win rate; average net winner R; average net loser R; payoff ratio; expectancy; profit factor; cumulative R; maximum drawdown R; longest losing streak; tail loss/expected shortfall; trade count and date concentration; MAE/MFE in R; and whether stop or target was reached first.
+
+Illustration only: 50% wins with +3R average winners and -1R average losers has +1R expectancy before omitted costs. 50% wins with +1R winners and -2R losers has -0.5R expectancy. Never optimize hit rate alone or assume a nominal 3R target is reachable.
+
+### Initial risk and invalidation
+- Initial stop belongs where the setup thesis is invalidated, not at an arbitrary fixed percentage or time.
+- Stop distance determines position size; never widen the stop after entry to avoid realizing a loss. No averaging down.
+- Exit when a predeclared structural invalidation condition occurs, even before the protective stop if the rule specifies it.
+- Use volatility/spread buffers only when causal and validated. Reject entries whose next realistic opposing level does not offer sufficient net reward after conservative costs.
+
+### Dynamic management families on identical entry cohorts
+1. Structural invalidation exit.
+2. Hard protective stop plus structural early exit.
+3. Break-even transition only after a predeclared favourable excursion, accounting for fees/spread.
+4. Volatility-aware trailing stop behind causal swing/volatility structure.
+5. Opposing-flow exit when independently defined opposing flow and price acceptance weaken the thesis; unvalidated EXP-0041C liquidity features remain disabled.
+6. Partial profit plus dynamically managed runner.
+
+Compare every policy on identical entries. Use 1m paths and the finest trustworthy event sequencing. If stop/target ordering is ambiguous within a bar, mark ambiguous or conservatively apply stop-first. Fixed-time exits are not the primary strategy; time may only be a separate risk safeguard.
+
+### Composite signal percentage
+Long_score and short_score are 0–100 evidence/confluence scores, not win probabilities. A score of 80 must never be presented as an 80% chance of winning. Publish component contributions, missing-data coverage and directional conflict. Judge score buckets by net expectancy and payoff ratio, not just win rate. Report sample count, distinct dates, win rate, average winner/loser R, expectancy R/trade, profit factor, drawdown and cost sensitivity. Only after chronological out-of-sample calibration may a separate empirical probability estimate be shown, with uncertainty and sample count.
+
+### Risk-policy evaluation
+After signal/exit rules are frozen, test fixed-fractional equity-risk scenarios such as 0.25%, 0.5% and 1% per trade as simulations, not recommendations. Preserve clustering in drawdown/risk-of-ruin resampling. Start with one position at a time; evaluate overlapping entries separately.
+
+Every promoted candidate must show score threshold, trade count, distinct dates, win rate, average winner/loser R, payoff ratio, expectancy R, profit factor, maximum drawdown R, worst loss, longest losing streak, average hold, net bps/trade and cost stress. A near-50% win-rate system is acceptable only if net expectancy and drawdown remain robust across chronological October blocks and independent November validation.
+
+**Status:** this changes the research objective and evaluation design; it does not claim a profitable strategy has been found.
