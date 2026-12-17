@@ -31,8 +31,8 @@ def main():
      wr.writerow(r); kept+=1
  con=duckdb.connect("work/match.duckdb"); con.execute("SET threads=2"); con.execute("SET memory_limit='6GB'")
  tp=str(trade.resolve()).replace("'","''"); bp=str((inp/"book_deltas.csv.gz").resolve()).replace("'","''"); mp=str((inp/"book_midpoints.csv").resolve()).replace("'","''")
- con.execute(f"""CREATE VIEW t AS SELECT CAST(created_time AS BIGINT) ts_ms, CAST(price AS VARCHAR) price, lower(side) side, CAST(size AS DOUBLE) qty FROM read_csv('{tp}',header=true,all_varchar=true)""")
- con.execute(f"""CREATE VIEW b AS SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(sec AS BIGINT) sec,side,CAST(price AS VARCHAR) price,CAST(add_qty AS DOUBLE) add_qty,CAST(reduce_qty AS DOUBLE) reduce_qty FROM read_csv('{bp}',header=true,all_varchar=true)""")
+ con.execute(f"""CREATE VIEW t AS SELECT CAST(created_time AS BIGINT) ts_ms, CAST(price AS DECIMAL(38,18)) price, lower(side) side, CAST(size AS DOUBLE) qty FROM read_csv('{tp}',header=true,all_varchar=true)""")
+ con.execute(f"""CREATE VIEW b AS SELECT CAST(ts_ms AS BIGINT) ts_ms,CAST(sec AS BIGINT) sec,side,CAST(price AS DECIMAL(38,18)) price,CAST(add_qty AS DOUBLE) add_qty,CAST(reduce_qty AS DOUBLE) reduce_qty FROM read_csv('{bp}',header=true,all_varchar=true)""")
  con.execute(f"""CREATE VIEW m AS SELECT CAST(sec AS BIGINT) sec,CAST(mid AS DOUBLE) mid FROM read_csv('{mp}',header=true,all_varchar=true)""")
  # Decimal canonicalisation is done at extraction; DuckDB joins exact string keys.
  con.execute("""COPY (
