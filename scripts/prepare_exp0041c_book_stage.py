@@ -31,13 +31,13 @@ def main():
      if not (1_700_000_000_000 <= ts < 2_000_000_000_000): raise RuntimeError(f"Unexpected book timestamp unit/value: {ts}")
      if prev is not None and ts<prev: ooo+=1
      if act=="snapshot":
-      new_asks={pk(x[0]):float(x[1]) for x in o.get("asks",[]) if float(x[1])>0}
-      new_bids={pk(x[0]):float(x[1]) for x in o.get("bids",[]) if float(x[1])>0}
+      new_asks={pk(x[0]):Decimal(str(x[1])) for x in o.get("asks",[]) if Decimal(str(x[1]))>0}
+      new_bids={pk(x[0]):Decimal(str(x[1])) for x in o.get("bids",[]) if Decimal(str(x[1]))>0}
       # Persist snapshot-to-snapshot/update-state differences separately. They are
       # state resets, not executions, so stage 2 must exclude them from trade matching.
       for side,old_book,new_book in (("ask",asks,new_asks),("bid",bids,new_bids)):
        for k in set(old_book)|set(new_book):
-        old_q=float(old_book.get(k,0)); new_q=float(new_book.get(k,0))
+        old_q=old_book.get(k,Decimal(0)); new_q=new_book.get(k,Decimal(0))
         add=max(0.0,new_q-old_q); red=max(0.0,old_q-new_q)
         if add or red:
          w.writerow([ts,ts//1000,side,k,add,red,"snapshot_reset"]); snapshot_delta_rows+=1
@@ -48,7 +48,7 @@ def main():
       for side,book,levels in (("ask",asks,o.get("asks",[])),("bid",bids,o.get("bids",[]))):
        for x in levels:
         if len(x)<2: continue
-        k=pk(x[0]); new=float(x[1]); old=float(book.get(k,0))
+        k=pk(x[0]); new=Decimal(str(x[1])); old=book.get(k,Decimal(0))
         add=max(0.0,new-old); red=max(0.0,old-new)
         if add or red:
          w.writerow([ts,ts//1000,side,k,add,red,"update"]); update_delta_rows+=1
