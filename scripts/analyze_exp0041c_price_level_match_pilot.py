@@ -70,6 +70,7 @@ def main():
                 if scanned % 5_000_000 == 0:
                     print(f"Trade CSV scan: {scanned:,} rows; retained {kept:,} pilot-day rows.",flush=True)
     print(f"Trade day extraction complete: scanned {scanned:,}, retained {kept:,}; reading exact decimal prices.",flush=True)
+    (out/"progress.json").write_text(json.dumps({"stage":"trade_day_extracted","date_utc":args.date,"trade_csv_rows_scanned":scanned,"source0_trade_rows_retained":kept},indent=2))
     db=duckdb.connect("work/exp0041c.duckdb")
     db.execute("SET threads TO 2")
     db.execute("SET memory_limit='6GB'")
@@ -82,14 +83,15 @@ def main():
         columns={{'instrument_name':'VARCHAR','trade_id':'VARCHAR','side':'VARCHAR',
         'price':'VARCHAR','size':'VARCHAR','created_time':'BIGINT','source':'VARCHAR'}},
         parallel=true,ignore_errors=false)
-      WHERE price<>'' AND qty>0
-    """.replace("AND qty>0","AND CAST(size AS DOUBLE)>0"))
+      WHERE price<>'' AND CAST(size AS DOUBLE)>0
+    """)
     trade_df=db.execute("""
       SELECT ts_ms,price,side,sum(qty) qty,count(*) trade_count
       FROM trades GROUP BY 1,2,3 ORDER BY 1,2,3
     """).fetchdf()
     db.close()
     print(f"Trade aggregation complete: {len(trade_df):,} timestamp/price/side rows. Replaying L2 book.",flush=True)
+    (out/"progress.json").write_text(json.dumps({"stage":"trade_aggregation_complete","date_utc":args.date,"source0_trade_rows_retained":kept,"trade_timestamp_price_side_rows":len(trade_df)},indent=2))
     trade_ms=defaultdict(float); trade_sec=defaultdict(float)
     for r in trade_df.itertuples(index=False):
         pk=price_key(r.price); side="ask" if r.side=="buy" else "bid"
@@ -131,6 +133,7 @@ def main():
                     mid_by_sec[ts//1000]=(float(min(Decimal(p) for p in asks))+float(max(Decimal(p) for p in bids)))/2.0
                 previous_ts=ts
     print(f"Book replay complete: {records:,} records, {snaps:,} snapshots, {updates:,} updates. Matching price levels.",flush=True)
+    (out/"progress.json").write_text(json.dumps({"stage":"book_replay_complete","date_utc":args.date,"source0_trade_rows_retained":kept,"trade_timestamp_price_side_rows":len(trade_df),"book_records_replayed":records,"snapshots":snaps,"updates":updates,"out_of_order_timestamps":out_of_order,"book_seconds_with_mid":len(mid_by_sec)},indent=2))
     # Aggregate millisecond updates to second/price/side and compute two matching strictness levels.
     second=defaultdict(lambda:{"add":0.0,"reduce":0.0,"update_count":0,
        "exact_trade":0.0,"exact_match":0.0})
@@ -154,6 +157,9 @@ def main():
           "mid":mid_by_sec.get(sec,np.nan)})
     levels=pd.DataFrame(level_rows)
     if levels.empty: raise RuntimeError("No price-level changes found")
+    levels.to_csv(out/f"price_level_changes_{args.date}.csv.gz",index=False,compression="gzip")
+    print(f"Price-level table checkpoint saved: {len(levels):,} rows.",flush=True)
+    (out/"progress.json").write_text(json.dumps({"stage":"price_level_table_saved","date_utc":args.date,"price_level_change_rows":len(levels),"positive_reduction_rows":int((levels.gross_reduce>0).sum())},indent=2))
     add_map={(int(r.sec),r.side,r.price):float(r.gross_add) for r in levels.itertuples(index=False)}
     event_rows=[]
     for (sec,side),g in levels.groupby(["sec","side"],sort=True):
@@ -181,8 +187,9 @@ def main():
             row[f"directional_mid_bps_{h}s"]=sign*np.log(future/mid)*10000 if np.isfinite(future) and np.isfinite(mid) and mid>0 and future>0 else np.nan
         event_rows.append(row)
     events=pd.DataFrame(event_rows)
-    levels.to_csv(out/f"price_level_changes_{args.date}.csv.gz",index=False,compression="gzip")
     events.to_csv(out/f"side_second_events_{args.date}.csv.gz",index=False,compression="gzip")
+    print(f"Side-second event table saved: {len(events):,} rows.",flush=True)
+    (out/"progress.json").write_text(json.dumps({"stage":"event_table_saved","date_utc":args.date,"price_level_change_rows":len(levels),"side_second_event_rows":len(events)},indent=2))
     reductions=levels[levels.gross_reduce>0]
     total_reduce=float(reductions.gross_reduce.sum())
     metadata={
@@ -217,6 +224,7 @@ def main():
         "Native contract quantity units are retained; no BTC/USD conversion assumed.",
         "Book update replay order is used; out-of-order timestamps are counted and must be zero or explained."]}
     (out/"metadata.json").write_text(json.dumps(metadata,indent=2,default=str))
+    (out/"progress.json").write_text(json.dumps({"stage":"complete","date_utc":args.date,"price_level_change_rows":len(levels),"side_second_event_rows":len(events)},indent=2))
     print(json.dumps(metadata,indent=2,default=str),flush=True)
     if out_of_order: print("WARNING: out-of-order book timestamps; audit before interpreting",flush=True)
 
