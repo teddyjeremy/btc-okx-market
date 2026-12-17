@@ -16,10 +16,11 @@ def main():
  path=hf_hub_download(repo_id=REPO,repo_type="dataset",filename=rel,cache_dir="hf-cache",token=os.getenv("HF_TOKEN") or None)
  out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
  asks={}; bids={}; best_a=None; best_b=None; records=snaps=updates=ooo=0; snapshot_delta_rows=update_delta_rows=0; prev=None; actions={}
- delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; mid_by_sec={}
+ delta_path=out/"book_deltas.csv.gz"; mid_path=out/"book_midpoints.csv"; event_path=out/"book_event_states.csv.gz"; mid_by_sec={}
  import gzip
- with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz:
+ with gzip.open(delta_path,"wt",newline="",encoding="utf-8") as gz, gzip.open(event_path,"wt",newline="",encoding="utf-8") as egz:
   w=csv.writer(gz); w.writerow(["ts_ms","sec","side","price","add_qty","reduce_qty","event_type"])
+  ew=csv.writer(egz); ew.writerow(["ts_ms","sec","event_type","best_bid","best_ask","mid"])
   with tarfile.open(path,mode="r|gz") as tar:
    for m in tar:
     if not m.isfile() or not m.name.endswith(".data"): continue
@@ -62,13 +63,16 @@ def main():
          if side=="ask" and best_a==px: best_a=min((Decimal(z) for z in asks),default=None)
          if side=="bid" and best_b==px: best_b=max((Decimal(z) for z in bids),default=None)
      else: raise RuntimeError(f"Unexpected action {act!r}")
-     if best_a is not None and best_b is not None and best_a>best_b: mid_by_sec[ts//1000]=(float(best_a)+float(best_b))/2
+     valid_mid=best_a is not None and best_b is not None and best_a>best_b
+     mid=(best_a+best_b)/2 if valid_mid else None
+     ew.writerow([ts,ts//1000,act,pk(best_b) if best_b is not None else "",pk(best_a) if best_a is not None else "",pk(mid) if mid is not None else ""])
+     if mid is not None: mid_by_sec[ts//1000]=float(mid)
      else: mid_by_sec.pop(ts//1000,None)
      prev=ts
  with mid_path.open("w",newline="",encoding="utf-8") as mf:
   mw=csv.writer(mf); mw.writerow(["sec","mid"])
   for sec,mid in sorted(mid_by_sec.items()): mw.writerow([sec,mid])
- meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"snapshot_delta_rows":snapshot_delta_rows,"update_delta_rows":update_delta_rows,"midpoint_rows":len(mid_by_sec),"first_valid_midpoint_sec":min(mid_by_sec) if mid_by_sec else None,"last_valid_midpoint_sec":max(mid_by_sec) if mid_by_sec else None,"stage":"book_replay_persisted"}
+ meta={"date_utc":a.date,"book_archive":rel,"records":records,"snapshots":snaps,"updates":updates,"actions":actions,"out_of_order_timestamps":ooo,"delta_file_bytes":delta_path.stat().st_size,"event_state_file_bytes":event_path.stat().st_size,"snapshot_delta_rows":snapshot_delta_rows,"update_delta_rows":update_delta_rows,"midpoint_rows":len(mid_by_sec),"first_valid_midpoint_sec":min(mid_by_sec) if mid_by_sec else None,"last_valid_midpoint_sec":max(mid_by_sec) if mid_by_sec else None,"stage":"book_replay_persisted"}
  (out/"stage1_metadata.json").write_text(json.dumps(meta,indent=2))
  print(json.dumps(meta,indent=2),flush=True)
  if ooo: raise RuntimeError("Out-of-order timestamps: artifact retained for audit, do not match")
