@@ -450,3 +450,14 @@ After reviewing the successful October 7 artifact logs, Stage 2 was extended to 
 
 Code commit: [ccec1a8](https://github.com/teddyjeremy/btc-okx-market/commit/ccec1a834939bbb4929bbb0a02dc21f6351feb32). Push validation [50082598505](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50082598505) subsequently completed successfully (compile and synthetic regressions passed; replay/matching skipped as expected for a push event). Even if the lightweight validation succeeds, the new source-ledger QA only runs during a workflow_dispatch replay/matching run; the already completed October 7 artifact predates this added QA and must not be described as having passed it. Re-run October 7 after the push validation passes to obtain those actual QA counts.
 
+
+
+## 20. EXP-0042 — October opportunity map and composite directional signal (2026-12-17)
+
+New research track added: [EXP-0042](EXP-0042-OCTOBER-OPPORTUNITY-MAP-AND-COMPOSITE-SIGNAL.md).
+
+The research now starts from the actual October price path and asks where long and short entries could have been taken with causal levels, explicit invalidation, reachable MFE/MAE, realistic execution costs and dynamic exits. Build a broad opportunity catalogue before selecting indicator conditions. Candidate location families include prior-session/day extremes, causal swing/range boundaries, causal profile levels, breakouts/retests, failed moves, sweeps/reclaims, trend pullbacks, range rotations and (only after event-time QA) liquidity absorption/replenishment.
+
+The plan defines separate 0–100 long and short evidence scores, initially budgeted across structure/location (20), aggressive flow (20), liquidity behaviour (20), price response/acceptance (15), positioning (10), regime/session (10) and execution feasibility (5). These are model evidence points, **not win probabilities**. Every score must expose component contributions and available-data coverage. Liquidity scoring remains disabled until EXP-0041C source QA and causal matching pass; hourly positioning is unavailable before its October 13 coverage start and must not be imputed. Score thresholds are provisional; calibration to probability requires later chronological out-of-sample outcomes.
+
+October remains discovery (including previously inspected late October); use chronological robustness blocks but do not call them pristine holdouts. Freeze definitions, weights, thresholds, costs and exits before independent November validation. No profitable zone or signal has yet been computed; this is the registered plan, not a result.
