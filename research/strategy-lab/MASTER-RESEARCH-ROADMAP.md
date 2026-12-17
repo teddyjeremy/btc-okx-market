@@ -306,3 +306,24 @@ At the start of each continuation:
 ## 10. Current next action
 
 **Start with Batch 0, not another indicator screen:** fix EXP-0041C Stage2 memory use and rerun the October 7 pilot. The latest run shows Stage1 completed and Stage2 exhausted the 5.5GiB runner memory limit. No price-level matching result exists yet.
+
+## 11. EXP-0041C bounded-memory redesign — 2026-12-17
+
+- Audited the actual failed Stage2 job log from run [50040351715](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50040351715). The one-shot DuckDB COPY query failed with an OutOfMemoryException at 5.5 GiB / 5.5 GiB. Stage1 replay and artifact upload had succeeded; no matching result artifact existed. This is an engineering failure, not a market observation.
+- Reworked `scripts/match_exp0041c_trades_stage.py` to stream-partition staged live book updates and the monthly source-0 trade archive into 24 UTC-hour chunks, then process one hour at a time. DuckDB now uses one thread, a 3 GiB memory limit, disabled insertion-order preservation and disk-backed temporary storage. Each hour writes an independently auditable compressed result part; final summaries aggregate the parts.
+- Removed the unused pandas dependency from the matching workflow. Added UTC-hour partition-boundary regression coverage while retaining no-volume-reuse, exact Decimal precision and millisecond-boundary checks.
+- Code commits: matcher [19cbdca](https://github.com/teddyjeremy/btc-okx-market/commit/19cbdca108fa50d0d5ed6c00ff236351bf3653be), workflow [7e35adc](https://github.com/teddyjeremy/btc-okx-market/commit/7e35adc2d842dfc402e72bf6a9917ec349e6d733), regression [0d6e2b0](https://github.com/teddyjeremy/btc-okx-market/commit/0d6e2b0f1c24b264a9c9057ecf7e0965451684d6).
+- Validation run [50045486641](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50045486641) passed: Python compilation and all synthetic regression checks. Because this was a push event, replay and matching were skipped.
+- **Current status: BLOCKED pending source-data rerun.** The hourly partitioning redesign has not yet been exercised against October 7 source data. Do not claim a match ratio, cancellation estimate, replenishment finding, player inference or trading edge.
+- Next: manually dispatch the staged workflow for 2026-10-07. Audit hourly row counts, all 24 hours, exact/same-second matching totals, Decimal totals, midpoint joins, artifact completeness and memory use. Only after the pilot passes should a small set of additional October dates be selected, then all October days considered.
+
+## 12. Immediate continuation queue
+
+1. Complete the October 7 EXP-0041C source-data pilot with the hourly matcher.
+2. If it passes, select several dates across distinct October market conditions and run the same audited pipeline.
+3. Build the exact-price liquidity event ledger: matched executions, ambiguous residual, additions, replenishment-consistent changes and price response.
+4. Join event sequences to 5m context, partial hourly OI/positioning (with strict coverage and lag), taker flow, mark/index basis and funding.
+5. Run player-proxy transition studies with disjoint event/control windows and day-cluster uncertainty.
+6. Run indicator-psychology families using one shared causal panel: trend/crossover, oscillators, volatility/breakout, VWAP/volume-flow and price-memory references.
+7. Combine only the strongest replicated behaviours; then test structural invalidation and dynamic exits on identical trade cohorts.
+8. Freeze any October-discovered candidate before November validation. No live bot until validation succeeds.
