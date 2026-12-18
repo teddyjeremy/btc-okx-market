@@ -849,3 +849,6 @@ The frozen EXP-0043 catalogue artifact from workflow 50090643372 was filtered wi
 ### EXP-0045C full-catalogue outcome analysis implementation prepared
 
 Added `scripts/analyze_exp0045c_full_rejection_restoration.py` and `tests/test_exp0045c_full_rejection_restoration.py`. Once the 1,111-event L2 shards pass QA, the script will calculate directional-side same-price/near-touch restoration and test continuous associations with EXP-0043 MFE/MAE at30m/60m/120m/180m plus EXP-0044 2R/2R first-passage outcomes. It uses date-cluster bootstrap intervals, within-date permutation p-values and BH correction across48 comparisons; missing features remain missing. It is event-only, not matched-control or executable evidence. Validation workflow updated to compile and test this analysis; run pending.
+
+
+Validation workflow [50236921662](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236921662) passed compilation and all four restoration-analysis regression tests.
