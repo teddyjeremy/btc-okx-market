@@ -615,3 +615,15 @@ Before interpreting the 1,111-event restoration extension, forward-path overlap 
 
 
 The post-extraction analysis is automated in `.github/workflows/exp0045c-full-restoration-analysis.yml`; it joins the three L2 shard artifacts with the frozen EXP-0043 and EXP-0044 source artifacts and publishes the complete feature/outcome tables. This workflow is waiting for a successful full-catalogue extraction.
+
+
+
+### EXP-0045C — full October rejection-catalogue depth restoration analysis (completed; exploratory only)
+
+The full 1,111-event catalogue was extracted from all31 October 2026 daily 5,000-level L2 archives. Extraction [50238062181](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50238062181) and analysis [50254185496](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50254185496) both completed successfully. Daily source QA passed for all31 dates: 86,400 messages/day (96 snapshots +86,304 updates), zero out-of-order timestamps and zero invalid midpoint messages in selected windows; 2,678,400 raw messages total. The frozen catalogue is539 high-rejection shorts +572 low-rejection longs; event timestamps are unique and separated by at least300s. Directional restoration features exist for538 high-rejection and569 low-rejection events; four events with no eligible depletion episode remain missing.
+
+Full report: `EXP-0045C-FULL-CATALOGUE-RESTORATION-RESULTS.md`. Five-second directional same-price restoration averages28.48% for high-rejection shorts and28.26% for low-rejection longs. Across64 preregistered tests using one equal-weight daily association per UTC date, date-cluster bootstrap/sign-flip inference and BH correction,15 pass q<.05. Strongest coherent result is a positive association between same-price restoration and favourable excursion, alongside lower adverse excursion, in both event families. High-rejection shorts also show greater 30m barrier resolution. **No restoration feature has a corrected association with target-first conditional on barrier resolution.** This points to liquidity/path activity or barrier resolution, not proven directional predictive advantage.
+
+The 2R/2R midpoint target-first shares for high-rejection shorts are44.2/48.0/50.2/50.6% at30/60/120/180m; for low-rejection longs38.6/41.1/44.3/44.9%. These are not executable returns. The full-catalogue study is event-only, not a matched-control experiment; no cancellations, participant identities, institutional actions or market-maker intent are established. No strategy/filter is promoted. October remains discovery and November remains frozen.
+
+**Next:** test whether the restoration feature adds incremental value over a larger strictly pre-signal matched-control sample and other known context; then, only if it survives, replay executable bid/ask fills, depth, latency, partial fills, fee tier, funding and dynamic structural exits. Do not tune a threshold on this same October sample.
