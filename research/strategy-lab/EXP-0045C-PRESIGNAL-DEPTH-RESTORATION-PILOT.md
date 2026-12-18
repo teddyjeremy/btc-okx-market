@@ -19,7 +19,7 @@ The original trade-linked replenishment concept proved too strict for this feed 
 - 97 event/control pairs: 55 high-rejection shorts and 42 low-rejection longs, across 30 October dates.
 - All 194 sample IDs are present in the L2 and trade-match outputs.
 - Three shards contain the selected daily windows for 30 represented dates (Oct19 has no selected samples). Snapshot resets were excluded from live update rows by the validated extractor.
-- Reproducible implementation: `scripts/analyze_exp0045c_presignal_replenishment.py`; regression tests: `tests/test_exp0045c_presignal_replenishment.py`. GitHub validation workflow [50234942278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50234942278) completed successfully: Python 3.12 compilation passed and all 3 episode-logic tests passed.
+- Reproducible implementation: `scripts/analyze_exp0045c_presignal_replenishment.py`; regression tests: `tests/test_exp0045c_presignal_replenishment.py`. GitHub validation workflow [50235588403](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50235588403) completed successfully: Python 3.12 compilation passed for both analysis scripts and all 3 episode-logic tests passed.
 
 ## 3. Frozen measurement rules
 
