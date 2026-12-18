@@ -112,3 +112,14 @@ The next useful step is not to tune a restoration threshold against these same O
 4. Freeze the complete rule before using November as independent validation.
 
 **Final classification: promising liquidity-state descriptor; not yet a directional trading edge.**
+
+
+## 9. Independent rerun / reproducibility audit
+
+The full-catalogue analysis was rerun after the initial report. Runs [50259479720](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50259479720) and [50262024115](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50262024115) both completed successfully. The latest run's artifact (17209804964) was downloaded and compared file-by-file with the initial successful analysis artifact (17208145622). All three CSVs are byte-identical:
+
+- `full_rejection_event_features.csv`: SHA-256 `c300ad343fdb34d330e4dd99229503ec67ac8718d73cf5459421edebd5449f5d`.
+- `full_rejection_event_outcomes.csv`: SHA-256 `f3dccf61b2ab7bc0cd9ffddddb5d66091be7c85c287e8e8b2bd5a8f151be44ed`.
+- `full_rejection_restoration_associations.csv`: SHA-256 `c1f4f9ce30afa30b0e84452e1a090f154c46ab685fc5ac519b604a9cff0b8ba2`.
+
+The rerun confirms the same 1,111-event feature table, 4,438 outcome rows, 64 association tests and 15 BH-significant associations. This is computational reproducibility on the same October inputs, not an independent sample or out-of-sample validation. No matched-control expansion or executable replay is represented by these reruns.
