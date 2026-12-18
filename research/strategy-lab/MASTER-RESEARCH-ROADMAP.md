@@ -599,3 +599,8 @@ The 97 event samples were joined 97/97 to EXP-0044 2R/2R first-passage outcomes 
 ### EXP-0045C — full 1,111-event rejection-catalogue L2 extraction (in progress)
 
 The source catalogue artifact (workflow50090643372) was validated and frozen to 1,111 rejection events:539 high-rejection shorts and572 low-rejection longs across all31 October dates. Event timestamps are unique and at least300s apart; no ±60s extraction windows overlap. Latest event is Oct31 15:40 UTC. The three-shard 5000-level L2 extraction workflow [50236074608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236074608) is running. Each day must pass the full-source QA (86,400 messages,96 snapshots,86,304 updates, zero out-of-order timestamps, zero invalid midpoint window messages). No new restoration or outcome result is claimed until all shards complete and are audited. Preregistration: `EXP-0045C-FULL-REJECTION-CATALOGUE-RESTORATION-PREREGISTRATION.md`.
+
+
+### EXP-0045C — full-catalogue restoration/outcome analysis code prepared
+
+The analysis script `scripts/analyze_exp0045c_full_rejection_restoration.py` is ready for the full 1,111-event L2 shards. It emits one row per event, retains missing feature coverage, and tests directional same-price/near-touch restoration against EXP-0043 direction-adjusted MFE/MAE at30m/60m/120m/180m and EXP-0044 2R/2R target-first outcomes. Inference is date-cluster bootstrap plus within-date feature permutation, BH across48 tests. It is event-only and cannot establish event-vs-control or executable edge. Regression test: `tests/test_exp0045c_full_rejection_restoration.py`; validation workflow now includes it.
