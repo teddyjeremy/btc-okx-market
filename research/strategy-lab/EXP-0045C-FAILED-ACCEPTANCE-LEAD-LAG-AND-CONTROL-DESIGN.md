@@ -102,3 +102,10 @@ Only5/80,275 episodes had exact same-ms/price/side source-0 trade coincidences. 
 ## 12. Next gate
 
 Extend the validated feature to the full EXP-0043 event catalogue and retain pre-signal controls. Test whether bid-side restoration deficit in high-rejection shorts and ask-side near-touch restoration deficit in low-rejection longs predict post-close signed returns, MFE/MAE and frozen EXP-0044 barriers. Only then run executable depth-aware replay with costs and dynamic structural exits. October remains discovery; November stays frozen.
+
+
+## 13. Restoration feature versus first-passage outcomes — initial check
+
+The 97 event samples were joined97/97 to EXP-0044 first-passage rows for the frozen2R target/2R stop barriers at30m/60m/120m/180m (388 event/horizon rows). Median splits on the directional-side 5s same-price and near-touch restoration rates were calculated within each event family. High-rejection shorts with low bid same-price restoration show target-first share66.7% vs59.3% at60m, but both groups are59.3% by180m; the near-touch definition does not reproduce an advantage. Low-rejection longs with low ask same-price restoration show42.1% vs26.3% at60m and42.9% vs25.0% at120m/180m, but near-touch splits are weaker (35.0% vs33.3% at60m;38.1% vs30.0% at120m/180m).
+
+These are small post-hoc median splits with no multiplicity correction or independent holdout. The matched sample is selected (55 shorts,42 longs), and EXP-0044 is one-second midpoint threshold ordering, not executable fills. The definitions disagree, so no threshold/filter is promoted. See `EXP-0045C-PRESIGNAL-DEPTH-RESTORATION-PILOT.md` and `data/EXP-0045C-PRESIGNAL-OUTCOME-CHECK.csv`.
