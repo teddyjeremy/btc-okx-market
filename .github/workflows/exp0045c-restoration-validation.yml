@@ -1,4 +1,4 @@
-name: EXP-0045C pre-signal restoration analysis validation
+name: EXP-0045C pre-signal restoration analysis validation # overlap-aware daily-cluster tests
 on:
   push:
     paths:
