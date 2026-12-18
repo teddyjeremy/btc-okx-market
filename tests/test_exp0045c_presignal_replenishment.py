@@ -1,4 +1,8 @@
 # Regression tests for same-price depletion/restoration episode boundaries.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import numpy as np
 from scripts.analyze_exp0045c_presignal_replenishment import process_groups
 
