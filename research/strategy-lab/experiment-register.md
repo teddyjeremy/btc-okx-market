@@ -844,3 +844,8 @@ The 97 event samples (55 high-rejection shorts,42 low-rejection longs) were join
 ### EXP-0045C full rejection-catalogue L2 extraction — dispatched, in progress
 
 The frozen EXP-0043 catalogue artifact from workflow 50090643372 was filtered without retuning to all rejection events: 539 high-rejection shorts +572 low-rejection longs =1,111 samples across31 dates. The generated sample manifest validates unique IDs, no duplicate timestamps, and a minimum300s gap (so ±60s windows do not overlap). The maximum signal close is Oct31 15:40 UTC, within the Q3 midpoint coverage. Extraction workflow [50236074608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236074608) is running three shards against daily 5000-level L2 archives; daily QA requires 86,400 messages, 96 snapshots, 86,304 updates, zero out-of-order timestamps and zero invalid midpoint messages. **No full-catalogue L2 restoration results are available yet.** Preregistration: `EXP-0045C-FULL-REJECTION-CATALOGUE-RESTORATION-PREREGISTRATION.md`.
+
+
+### EXP-0045C full-catalogue outcome analysis implementation prepared
+
+Added `scripts/analyze_exp0045c_full_rejection_restoration.py` and `tests/test_exp0045c_full_rejection_restoration.py`. Once the 1,111-event L2 shards pass QA, the script will calculate directional-side same-price/near-touch restoration and test continuous associations with EXP-0043 MFE/MAE at30m/60m/120m/180m plus EXP-0044 2R/2R first-passage outcomes. It uses date-cluster bootstrap intervals, within-date permutation p-values and BH correction across48 comparisons; missing features remain missing. It is event-only, not matched-control or executable evidence. Validation workflow updated to compile and test this analysis; run pending.
