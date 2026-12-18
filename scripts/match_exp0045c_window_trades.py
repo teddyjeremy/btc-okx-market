@@ -82,6 +82,10 @@ def main():
     if not update_files or not state_files or not depth_files:
         raise RuntimeError(f"Missing L2 window files under {root}: updates={len(update_files)} states={len(state_files)} depth={len(depth_files)}")
     con=duckdb.connect()
+    # Keep event metadata in one authoritative manifest table; do not rely on
+    # optional columns surviving CSV unions or intermediate aggregate joins.
+    con.register("sample_manifest_df", samples[["sample_id","role","family","direction"]].astype({"sample_id":str}))
+    con.execute("CREATE TABLE sample_manifest AS SELECT * FROM sample_manifest_df")
     con.execute("SET threads=1")
     con.execute("SET preserve_insertion_order=false")
     # GitHub-hosted ubuntu runners have enough headroom for this selected-window join.
@@ -141,7 +145,7 @@ def main():
     # Materialize compact aggregates before joining. Exact-ms matching is deferred
     # because the full-month exact-ms join exhausted runner memory.
     con.execute("""CREATE TABLE book_sec AS
-      SELECT sample_id,role,family,direction,event_sec,sec,phase,window_name,side,band,
+      SELECT sample_id,event_sec,sec,phase,window_name,side,band,
         sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,min(ts_ms) first_book_ts,max(ts_ms) last_book_ts
       FROM update_windows GROUP BY ALL""")
     con.execute("""CREATE TABLE trade_sec AS
@@ -158,22 +162,22 @@ def main():
       FROM book_sec b
       LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band)""")
     con.execute(f"""COPY (
-      SELECT sample_id,role,family,direction,phase,window_name,side,band,
-        sum(gross_add) gross_add_native,sum(gross_reduce) gross_reduce_native,
-        sum(same_sec_trade_qty) matched_side_band_trade_qty_native,
-        sum(same_sec_matched_qty) same_second_side_band_overlap_qty_native,
-        greatest(0,sum(gross_reduce)-sum(same_sec_matched_qty)) unmatched_same_second_side_band_reduction_native,
-        count(*) book_price_second_groups,
-        sum(CASE WHEN timing_class='trade_before_book_update' THEN 1 ELSE 0 END) trade_before_book_groups,
-        sum(CASE WHEN timing_class='book_update_before_trade' THEN 1 ELSE 0 END) book_before_trade_groups,
-        sum(CASE WHEN timing_class='interleaved_or_same_ms_ambiguous' THEN 1 ELSE 0 END) interleaved_or_same_ms_groups,
-        sum(CASE WHEN timing_class='no_same_second_same_price_trade' THEN 1 ELSE 0 END) no_same_second_trade_groups
-      FROM paired_sec GROUP BY ALL
+      SELECT p.sample_id,m.role,m.family,m.direction,p.phase,p.window_name,p.side,p.band,
+        sum(p.gross_add) gross_add_native,sum(p.gross_reduce) gross_reduce_native,
+        sum(p.same_sec_trade_qty) matched_side_band_trade_qty_native,
+        sum(p.same_sec_matched_qty) same_second_side_band_overlap_qty_native,
+        greatest(0,sum(p.gross_reduce)-sum(p.same_sec_matched_qty)) unmatched_same_second_side_band_reduction_native,
+        count(*) book_side_band_second_groups,
+        sum(CASE WHEN p.timing_class='trade_before_book_update' THEN 1 ELSE 0 END) trade_before_book_groups,
+        sum(CASE WHEN p.timing_class='book_update_before_trade' THEN 1 ELSE 0 END) book_before_trade_groups,
+        sum(CASE WHEN p.timing_class='interleaved_or_same_second_ambiguous' THEN 1 ELSE 0 END) interleaved_or_same_second_ambiguous_groups,
+        sum(CASE WHEN p.timing_class='no_same_second_side_band_trade' THEN 1 ELSE 0 END) no_same_second_side_band_trade_groups
+      FROM paired_sec p JOIN sample_manifest m USING(sample_id) GROUP BY ALL
     ) TO '{str(out/'book_trade_by_sample_window.csv').replace("'","''")}' (HEADER,DELIMITER ',')""")
     con.execute(f"""COPY (
-      SELECT sample_id,role,family,direction,phase,window_name,side,band,
-        sum(qty) source0_trade_qty_native,count(*) source0_trade_prints
-      FROM trade_windows GROUP BY ALL
+      SELECT t.sample_id,m.role,m.family,m.direction,t.phase,t.window_name,t.side,t.band,
+        sum(t.qty) source0_trade_qty_native,count(*) source0_trade_prints
+      FROM trade_windows t JOIN sample_manifest m USING(sample_id) GROUP BY ALL
     ) TO '{str(out/'source0_flow_by_sample_window.csv').replace("'","''")}' (HEADER,DELIMITER ',')""")
     con.execute(f"""COPY (
       WITH s0 AS (
