@@ -1,0 +1,24 @@
+name: EXP-0045C pre-signal restoration analysis validation
+on:
+  push:
+    paths:
+      - 'scripts/analyze_exp0045c_presignal_replenishment.py'
+      - 'tests/test_exp0045c_presignal_replenishment.py'
+      - '.github/workflows/exp0045c-restoration-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install analysis and test dependencies
+        run: pip install numpy pandas numba pytest
+      - name: Compile analysis
+        run: python -m py_compile scripts/analyze_exp0045c_presignal_replenishment.py tests/test_exp0045c_presignal_replenishment.py
+      - name: Test depletion and restoration episode logic
+        run: pytest -q tests/test_exp0045c_presignal_replenishment.py
