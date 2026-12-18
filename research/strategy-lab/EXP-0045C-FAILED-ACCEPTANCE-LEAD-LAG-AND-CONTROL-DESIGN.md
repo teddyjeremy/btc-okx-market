@@ -1,6 +1,6 @@
 # EXP-0045C — Failed-acceptance lead/lag and matched-control design
 
-**Status:** design frozen; matched-window extraction and paired L2/source-0 analysis complete; exact-price execution/replenishment work pending; no strategy promoted.  
+**Status:** design frozen; matched-window extraction, paired L2/source-0 comparison and pre-signal same-price depth-restoration pilot complete; full-catalogue extension and executable replay pending; no strategy promoted.  
 **Discovery window:** October 2026 only.  
 **Validation:** November remains frozen.  
 **Parent:** EXP-0043/0044 rejection events; EXP-0045A/B October 7 diagnostics.
@@ -89,3 +89,16 @@ The month-wide matched-window extraction and one-pass trade join completed:
 ## 10. Bounded exact-price/exact-millisecond pilot — Oct7
 
 A strict exact join on sample ID, millisecond timestamp, side and price was run for the 42 Oct7 event timestamps and their 42 matched controls (84 sample IDs). It found 5 exact same-ms/price/side matched reduction groups among 126,369 reduction groups. The matched overlap quantity was 14.42 native units against 12,840,058.71 native units of gross reductions (0.000112%). This is not a cancellation-rate estimate. The same-millisecond event order across the two feeds is ambiguous without a shared sequence number, and sparse equality may reflect timestamp precision/aggregation differences. A wider ±1s same-price/side nearest-trade association is not exact and is not causal proof. Full-month exact matching and replenishment candidates remain pending.
+
+
+## 11. Pre-signal same-price depth-restoration pilot — completed
+
+The 97-pair matched sample was analysed for book-only same-price depth restoration. Eligible starts are live reductions within0–1bp and 30–5s before the 5m close. The same sample/side/price is followed through the signal close for up to5s; all later updates at that price are included even if the price moves outside1bp. Restoration means a later-millisecond update reaches the pre-reduction quantity. Near-touch restoration additionally requires the level to remain within1bp at the restoration update. Repeated reductions before restoration/5s expiry are one depletion episode.
+
+80,275 episodes were found across194 samples. Date-cluster bootstrap and sign-flip inference with BH correction across16 side/cohort/definition/horizon tests found high-rejection short bid-side same-price restoration deficits versus controls: -2.62pp at1s (95% CI -4.47 to -1.00pp; q=.0176) and -5.20pp at5s (CI -8.38 to -2.30pp; q=.0120). Bid near-touch restoration differences were -2.76pp (q=.0120) and -4.85pp (q=.0208). Low-rejection long ask-side near-touch restoration at5s was -5.97pp (CI -10.07 to -1.65pp; q=.0432); its same-price restoration difference at5s did not survive correction (q=.0705). Other side/cohort comparisons did not survive correction.
+
+Only5/80,275 episodes had exact same-ms/price/side source-0 trade coincidences. This is therefore a same-price depth-restoration proxy, not verified trade-driven replenishment. It does not identify cancellations, iceberg orders, participants or market-maker intent. Near-touch restoration may also reflect midpoint movement away from a price level. The pilot is conditional on the frozen rejection cohort and is not a predictive or executable edge. Full report and CSV tables: `EXP-0045C-PRESIGNAL-DEPTH-RESTORATION-PILOT.md` and `research/strategy-lab/data/EXP-0045C-PRESIGNAL-RESTORATION-*.csv`.
+
+## 12. Next gate
+
+Extend the validated feature to the full EXP-0043 event catalogue and retain pre-signal controls. Test whether bid-side restoration deficit in high-rejection shorts and ask-side near-touch restoration deficit in low-rejection longs predict post-close signed returns, MFE/MAE and frozen EXP-0044 barriers. Only then run executable depth-aware replay with costs and dynamic structural exits. October remains discovery; November stays frozen.
