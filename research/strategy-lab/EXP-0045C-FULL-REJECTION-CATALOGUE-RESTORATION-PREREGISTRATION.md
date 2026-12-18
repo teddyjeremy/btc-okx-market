@@ -1,6 +1,6 @@
 # EXP-0045C — full rejection-catalogue L2 restoration extension
 
-**Status:** preregistered extraction extension; event-window L2 extraction not yet run.  
+**Status:** frozen full-catalogue sample manifest validated; three-shard L2 extraction workflow [50236074608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236074608) dispatched and in progress. No full-catalogue L2 feature or outcome results yet.  
 **Discovery:** October 2026 only.  
 **Validation:** November remains frozen and unused.  
 **Parent:** EXP-0043 rejection catalogue and EXP-0045C 97-pair restoration pilot.
