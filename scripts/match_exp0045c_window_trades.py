@@ -86,7 +86,7 @@ def main():
     con.execute("SET preserve_insertion_order=false")
     # GitHub-hosted ubuntu runners have enough headroom for this selected-window join.
     # Keep a spill directory configured below, but avoid the previous 3GB hard ceiling.
-    con.execute("SET memory_limit='6GB'")
+    con.execute("SET memory_limit='4GB'")
     tmp=(out/"duckdb_tmp").resolve(); tmp.mkdir(exist_ok=True)
     con.execute("SET temp_directory='"+str(tmp).replace("'","''")+"'")
     up=sql_paths(update_files); st=sql_paths(state_files); dp=sql_paths(depth_files)
@@ -138,40 +138,30 @@ def main():
       FROM trades t JOIN states s ON t.sample_id=s.sample_id AND t.sec=s.sec
       CROSS JOIN {win} AS w(window_name, lo, hi)
       WHERE t.sec<>s.event_sec AND abs(s.event_sec-t.sec) BETWEEN w.lo AND w.hi""")
-    con.execute("""CREATE VIEW book_sec AS
+    # Materialize compact aggregates before joining. Exact-ms matching is deferred
+    # because the full-month exact-ms join exhausted runner memory.
+    con.execute("""CREATE TABLE book_sec AS
       SELECT sample_id,role,family,direction,event_sec,sec,phase,window_name,side,band,price,
         sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,min(ts_ms) first_book_ts,max(ts_ms) last_book_ts
       FROM update_windows GROUP BY ALL""")
-    con.execute("""CREATE VIEW trade_sec AS
+    con.execute("""CREATE TABLE trade_sec AS
       SELECT sample_id,sec,phase,window_name,side,band,price,
         sum(qty) trade_qty,count(*) trade_count,min(ts_ms) first_trade_ts,max(ts_ms) last_trade_ts
       FROM trade_windows GROUP BY ALL""")
-    con.execute("""CREATE VIEW exact_ms AS
-      SELECT b.sample_id,b.sec,b.phase,b.window_name,b.side,b.band,b.price,
-        sum(least(b.reduce_qty,t.qty)) exact_ms_matched_qty
-      FROM (SELECT sample_id,sec,ts_ms,phase,window_name,side,band,price,sum(reduce_qty) reduce_qty
-            FROM update_windows GROUP BY ALL) b
-      JOIN (SELECT sample_id,sec,ts_ms,phase,window_name,side,band,price,sum(qty) qty
-            FROM trade_windows GROUP BY ALL) t
-      USING(sample_id,sec,ts_ms,phase,window_name,side,band,price)
-      GROUP BY ALL""")
-    con.execute("""CREATE VIEW paired_sec AS
+    con.execute("""CREATE TABLE paired_sec AS
       SELECT b.*,coalesce(t.trade_qty,0) same_sec_trade_qty,coalesce(t.trade_count,0) same_sec_trade_count,
         coalesce(least(b.gross_reduce,t.trade_qty),0) same_sec_matched_qty,
-        coalesce(e.exact_ms_matched_qty,0) exact_ms_matched_qty,
         CASE WHEN t.trade_qty IS NULL THEN 'no_same_second_same_price_trade'
              WHEN t.last_trade_ts<b.first_book_ts THEN 'trade_before_book_update'
              WHEN t.first_trade_ts>b.last_book_ts THEN 'book_update_before_trade'
              ELSE 'interleaved_or_same_ms_ambiguous' END timing_class
       FROM book_sec b
-      LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band,price)
-      LEFT JOIN exact_ms e USING(sample_id,sec,phase,window_name,side,band,price)""")
+      LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band,price)""")
     con.execute(f"""COPY (
       SELECT sample_id,role,family,direction,phase,window_name,side,band,
         sum(gross_add) gross_add_native,sum(gross_reduce) gross_reduce_native,
         sum(same_sec_trade_qty) matched_price_side_trade_qty_native,
         sum(same_sec_matched_qty) same_second_overlap_qty_native,
-        sum(exact_ms_matched_qty) exact_ms_overlap_qty_native,
         greatest(0,sum(gross_reduce)-sum(same_sec_matched_qty)) unmatched_same_second_reduction_native,
         count(*) book_price_second_groups,
         sum(CASE WHEN timing_class='trade_before_book_update' THEN 1 ELSE 0 END) trade_before_book_groups,
@@ -229,7 +219,7 @@ def main():
       "outputs":["book_trade_by_sample_window.csv","source0_flow_by_sample_window.csv",
                  "quote_retreat_by_sample_window.csv","baseline_depth_by_sample.csv",
                  "source0_window_trades.csv.gz"],
-      "limitations":["timing_group_summary counts only disjoint secondary windows; the separate 5_30s_primary output intentionally overlaps 6_15s and 16_30s windows","same-second overlap is not causal proof","same-millisecond overlap is ambiguous because cross-feed sequence IDs are unavailable",
+      "limitations":["timing_group_summary counts only disjoint secondary windows; the separate 5_30s_primary output intentionally overlaps 6_15s and 16_30s windows","same-second overlap is not causal proof","exact-millisecond matching deferred because cross-feed sequence IDs are unavailable",
                      "unmatched reductions are ambiguous, not cancellation","source1/RPI is excluded from source0 matching",
                      "native units retained; no BTC/notional conversion","no forward outcome analysis in this stage"]
     }
