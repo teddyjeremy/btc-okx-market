@@ -110,3 +110,15 @@ Next:
 4. Keep October as discovery. Do not open November until the rule and thresholds are frozen.
 
 No fixed-time exits; no strategy claim until net performance survives realistic costs and independent validation.
+
+
+## 9. First-passage outcome check — exploratory, not a promotion test
+
+The 97 event samples were joined 97/97 to the frozen EXP-0044 first-passage rows by signal-close second and event family. I examined only the existing 2R target / 2R stop barriers at 30m, 60m, 120m and 180m. Within each event family, events were split at the sample median of the directional-side 5s same-price restoration rate (`restore5`) and near-touch restoration rate (`near5`). The table reports target-first share among resolved target/stop outcomes; neither outcomes are shown separately.
+
+The results do **not** establish a robust filter:
+- High-rejection shorts: low bid-side same-price restoration produced a 60m target-first share of 66.7% (16/24 resolved) versus 59.3% (16/27) for higher restoration, but the difference disappears by 180m (59.3% vs 59.3%). The near-touch split does not show the same advantage: at60m it is 62.5% vs62.96%, and at180m 55.6% vs62.96%.
+- Low-rejection longs: low ask-side same-price restoration has higher target-first shares (42.1% vs26.3% at60m; 42.9% vs25.0% at120m/180m), but the near-touch split is much weaker (35.0% vs33.3% at60m; 38.1% vs30.0% at120m/180m). The apparent result depends on which restoration definition is used.
+- The matched event subset itself has only55 short and42 long events. At60m 2R/2R, it records32 target-first /19 stop-first /4 neither for shorts and13 target-first /25 stop-first /4 neither for longs. These are not the full EXP-0044 catalogue rates and are not executable fills.
+
+This is a post-hoc median split on a small selected sample, with no independent holdout and no multiplicity correction for the outcome comparisons. EXP-0044 uses one-second midpoint threshold ordering, not bid/ask fills, queue, latency, fees, funding or impact. It does not meet the user's desired 3:1 payoff objective and cannot justify a trading rule. Full table: `research/strategy-lab/data/EXP-0045C-PRESIGNAL-OUTCOME-CHECK.csv`; reproducible join: `scripts/analyze_exp0045c_restoration_outcomes.py`.
