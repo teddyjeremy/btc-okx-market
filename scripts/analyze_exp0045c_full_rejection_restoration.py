@@ -65,6 +65,8 @@ def corr_cluster_test(frame, feature, outcome, permutations=5000, bootstraps=200
                 'ci_high':np.nan,'p_perm':np.nan}
     x=d[feature].to_numpy(float); y=d[outcome].to_numpy(float)
     rho=float(spearmanr(x,y).statistic)
+    if not np.isfinite(rho):
+        return {'n':len(d),'dates':len(dates),'rho':np.nan,'ci_low':np.nan,'ci_high':np.nan,'p_perm':np.nan}
     rng=np.random.default_rng(seed); date_values=d.utc_date.to_numpy(); dates=pd.unique(date_values)
     idx_by_date=[np.flatnonzero(date_values==date) for date in dates]
     boot=np.empty(bootstraps)
