@@ -84,3 +84,8 @@ The month-wide matched-window extraction and one-pass trade join completed:
 2. Define replenishment candidates only after a verified same-price, same-side reduction with strict sequence order; measure return to pre-depletion depth at 1s/5s. Keep candidate replenishment separate from proof of iceberg/participant identity.
 3. Build the event-time executable replay on frozen cohorts: bid/ask entry and exit, depth sweep, partial fills, latency, fee sensitivity, and dynamic structural invalidation/target/trailing exits on identical trades. Do not use fixed time exits.
 4. Require positive results after realistic costs, date-cluster inference and multiple-testing control before any strategy promotion. Keep October as discovery and November untouched for later validation.
+
+
+## 10. Bounded exact-price/exact-millisecond pilot — Oct7
+
+A strict exact join on sample ID, millisecond timestamp, side and price was run for the 42 Oct7 event timestamps and their 42 matched controls (84 sample IDs). It found 5 exact same-ms/price/side matched reduction groups among 126,369 reduction groups. The matched overlap quantity was 14.42 native units against 12,840,058.71 native units of gross reductions (0.000112%). This is not a cancellation-rate estimate. The same-millisecond event order across the two feeds is ambiguous without a shared sequence number, and sparse equality may reflect timestamp precision/aggregation differences. A wider ±1s same-price/side nearest-trade association is not exact and is not causal proof. Full-month exact matching and replenishment candidates remain pending.
