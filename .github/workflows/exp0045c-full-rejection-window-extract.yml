@@ -1,0 +1,80 @@
+name: EXP-0045C Full Rejection-Catalogue L2 Extraction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_exp0045c_rejection_samples.py'
+      - 'scripts/run_exp0045c_full_rejection_windows.py'
+      - '.github/workflows/exp0045c-full-rejection-window-extract.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install manifest builder dependency
+        run: pip install pandas
+      - name: Download frozen EXP-0043 opportunity catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-50090643372
+          path: exp0043-catalogue
+          repository: ${{ github.repository }}
+          run-id: 50090643372
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and validate all rejection events
+        run: >-
+          python scripts/build_exp0045c_rejection_samples.py
+          --catalogue exp0043-catalogue/opportunity_catalogue.csv
+          --output rejection-samples/EXP-0043-ALL-REJECTIONS.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-full-rejection-samples-${{ github.run_id }}
+          path: rejection-samples/EXP-0043-ALL-REJECTIONS.csv
+          if-no-files-found: error
+          retention-days: 30
+
+  extract:
+    needs: prepare-sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-rejection-samples-${{ github.run_id }}
+          path: rejection-samples
+      - name: Install extraction dependencies
+        run: pip install pandas huggingface_hub
+      - name: Extract selected daily 5000-level L2 windows
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: >-
+          python scripts/run_exp0045c_full_rejection_windows.py
+          --samples rejection-samples/EXP-0043-ALL-REJECTIONS.csv
+          --output research-output/exp0045c-full-rejection-windows
+          --shard-index ${{ matrix.shard }}
+          --shard-count 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-full-rejection-l2-shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: research-output/exp0045c-full-rejection-windows/
+          if-no-files-found: error
+          retention-days: 30
