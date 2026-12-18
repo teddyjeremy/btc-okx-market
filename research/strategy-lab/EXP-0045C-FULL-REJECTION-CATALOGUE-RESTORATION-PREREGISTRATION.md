@@ -61,3 +61,8 @@ Code validation: workflow [50236921662](https://github.com/teddyjeremy/btc-okx-m
 
 
 The automated downstream analysis workflow is `.github/workflows/exp0045c-full-restoration-analysis.yml`; it runs only after a successful full-catalogue extraction and publishes the 1,111-event feature and outcome tables. The analysis uses equal-weight daily rank associations and separates barrier resolution from target-first conditional on resolution.
+
+
+## 8. Analysis-window audit correction (18 Dec 2026)
+
+A code audit found the first full-catalogue analysis implementation truncated each event's L2 update stream at the signal close. This would have excluded the prespecified post-close five-second observation period needed to identify restoration after a pre-signal depletion. The analysis now retains updates from 30 seconds before through 5 seconds after signal close; depletion starts remain restricted to the frozen pre-signal 30-to-5-second window. A regression test explicitly checks inclusion through +5,000ms and exclusion after it. The sample-manifest diagnostic now computes its reported minimum event spacing from sorted timestamps. Commits: analysis-window fix `085734a5c9f30b0a53c3c3721738dca91ca08a6b`, explicit helper/test `8ee98e9600d564baabacaa6de1a9f4e57512e254` / `37e8fce7a723f46aca1586aa85a5e8314edb7c27`, sorted-spacing fix `85701ff3b0671a51e32af359ccb54b932b01da89`. Validation run `50238096904` was queued at last check. No full-catalogue feature or outcome result is accepted until this corrected code passes and the extraction shards pass QA.
