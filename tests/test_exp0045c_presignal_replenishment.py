@@ -1,3 +1,4 @@
+# Regression tests for same-price depletion/restoration episode boundaries.
 import numpy as np
 from scripts.analyze_exp0045c_presignal_replenishment import process_groups
 
