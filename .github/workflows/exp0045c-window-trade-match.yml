@@ -1,6 +1,10 @@
 name: EXP-0045C Matched-Window Source0 Trade and Book Timing
 
 on:
+  push:
+    paths:
+      - "scripts/match_exp0045c_window_trades.py"
+      - ".github/workflows/exp0045c-window-trade-match.yml"
   workflow_run:
     workflows:
       - "EXP-0045C October Matched Event-Control L2 Extraction"
@@ -12,7 +16,7 @@ permissions:
 
 jobs:
   trade-book-match:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -36,28 +40,28 @@ jobs:
       - name: Download L2 window shard 0
         uses: actions/download-artifact@v4
         with:
-          name: exp0045c-october-matched-windows-shard-0-${{ github.event.workflow_run.id }}
+          name: exp0045c-october-matched-windows-shard-0-${{ github.event.workflow_run.id || 50125009312 }}
           path: windows/shard0
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id || 50125009312 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download L2 window shard 1
         uses: actions/download-artifact@v4
         with:
-          name: exp0045c-october-matched-windows-shard-1-${{ github.event.workflow_run.id }}
+          name: exp0045c-october-matched-windows-shard-1-${{ github.event.workflow_run.id || 50125009312 }}
           path: windows/shard1
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id || 50125009312 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download L2 window shard 2
         uses: actions/download-artifact@v4
         with:
-          name: exp0045c-october-matched-windows-shard-2-${{ github.event.workflow_run.id }}
+          name: exp0045c-october-matched-windows-shard-2-${{ github.event.workflow_run.id || 50125009312 }}
           path: windows/shard2
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id || 50125009312 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install analysis dependencies
@@ -75,7 +79,7 @@ jobs:
       - name: Upload source0 trade/book timing audit
         uses: actions/upload-artifact@v4
         with:
-          name: exp0045c-window-trade-book-match-${{ github.event.workflow_run.id }}
+          name: exp0045c-window-trade-book-match-${{ github.event.workflow_run.id || 50125009312 }}
           path: research-output/exp0045c-window-trade-match/
           if-no-files-found: error
           retention-days: 30
