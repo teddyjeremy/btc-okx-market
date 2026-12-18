@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Extract 5000-level L2 windows for all 1,111 EXP-0043 rejection events."""
+"""Extract 5000-level L2 windows for all 1,111 EXP-0043 rejection events.
+
+Full-catalogue extension; uses the frozen EXP-0043 sample universe unchanged.
+"""
 from __future__ import annotations
 import argparse,json,os,shutil,subprocess,sys
 from pathlib import Path
