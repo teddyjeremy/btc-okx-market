@@ -852,3 +852,8 @@ Added `scripts/analyze_exp0045c_full_rejection_restoration.py` and `tests/test_e
 
 
 Validation workflow [50236921662](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236921662) passed compilation and all four restoration-analysis regression tests.
+
+
+### EXP-0045C full-catalogue inference hardening — in progress
+
+Before full 1,111-event results are interpreted, the statistical plan was strengthened because 30m–180m forward outcome windows overlap even when signal timestamps are at least five minutes apart. The full-catalogue script now collapses each UTC date to one equal-weight within-date Spearman association and uses date-level bootstrap/sign-flip inference, rather than treating individual event rows as independent. First-passage analysis now separately tests barrier resolution and target-first conditional on resolution, while reporting the neither share. The corrected family contains64 tests (two rejection families × two restoration definitions × four horizons × MFE/MAE/resolution/conditional target-first), with BH correction. Code: `scripts/analyze_exp0045c_full_rejection_restoration.py`; validation workflow [50237024333](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50237024333) is running. This reduces effective independent units to at most31 UTC dates; no holdout or strategy promotion is claimed.
