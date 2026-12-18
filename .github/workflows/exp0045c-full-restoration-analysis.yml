@@ -75,7 +75,7 @@ jobs:
           zip -qr l2-shard-0.zip shard-0
           zip -qr l2-shard-1.zip shard-1
           zip -qr l2-shard-2.zip shard-2
-          zip -q first-passage.zip first-passage/first_passage_events.csv
+          zip -j -q first-passage.zip first-passage/first_passage_events.csv
       - name: Install analysis dependencies
         run: pip install numpy pandas numba scipy
       - name: Run full-catalogue restoration analysis
