@@ -5,10 +5,10 @@ import pandas as pd
 from scripts.analyze_exp0045c_full_rejection_restoration import corr_cluster_test
 
 def test_date_cluster_association_test_detects_ordered_signal():
-    frame=pd.DataFrame({"feature":list(range(20)),"outcome":list(range(20)),
-        "utc_date":[f"2026-10-{i//4+1:02d}" for i in range(20)]})
+    frame=pd.DataFrame({"feature":list(range(25)),"outcome":list(range(25)),
+        "utc_date":[f"2026-10-{i//5+1:02d}" for i in range(20)]})
     result=corr_cluster_test(frame,"feature","outcome",permutations=200,bootstraps=100,seed=7)
-    assert result["n"]==20
+    assert result["n"]==25
     assert result["dates"]==5
     assert result["rho"]>0.99
     assert result["p_perm"]<0.05
