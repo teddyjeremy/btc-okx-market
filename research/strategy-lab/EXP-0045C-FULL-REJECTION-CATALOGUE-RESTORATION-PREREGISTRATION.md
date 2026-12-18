@@ -50,3 +50,8 @@ This is an **event-only extension**: it increases power but does not itself crea
 ## 6. Decision gate
 
 No strategy promotion from this extension alone. A candidate must show stable forward outcomes, then pass a separate executable replay with bid/ask, depth sweep, partial fills, latency, fee sensitivity, funding where relevant, and dynamic structural invalidation/target/trailing exits. November remains frozen for later independent validation.
+
+
+## 7. Frozen analysis implementation
+
+After all three L2 shards pass daily QA, run `scripts/analyze_exp0045c_full_rejection_restoration.py` against the full event manifest, three shard artifacts, the frozen EXP-0043 opportunity catalogue and EXP-0044 first-passage artifact. It emits one feature row per frozen event, the 1s/5s same-price and near-touch restoration rates on the directional side, and association tests against direction-adjusted MFE/MAE at30m/60m/120m/180m plus 2R/2R target-first outcomes. The association family is48 tests (2 event families ×2 restoration definitions ×4 MFE/MAE horizons ×2 outcomes plus2×2×4 barrier horizons), with date-cluster bootstrap intervals, within-date feature permutation p-values and BH correction. Missing event feature coverage is retained as missing, not filled with zero. This is event-only and does not replace matched-control or executable evidence.
