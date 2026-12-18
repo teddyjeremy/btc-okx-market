@@ -83,7 +83,10 @@ def main():
         raise RuntimeError(f"Missing L2 window files under {root}: updates={len(update_files)} states={len(state_files)} depth={len(depth_files)}")
     con=duckdb.connect()
     con.execute("SET threads=2")
-    con.execute("SET memory_limit='3GB'")
+    con.execute("SET preserve_insertion_order=false")
+    # GitHub-hosted ubuntu runners have enough headroom for this selected-window join.
+    # Keep a spill directory configured below, but avoid the previous 3GB hard ceiling.
+    con.execute("SET memory_limit='5GB'")
     tmp=(out/"duckdb_tmp").resolve(); tmp.mkdir(exist_ok=True)
     con.execute("SET temp_directory='"+str(tmp).replace("'","''")+"'")
     up=sql_paths(update_files); st=sql_paths(state_files); dp=sql_paths(depth_files)
