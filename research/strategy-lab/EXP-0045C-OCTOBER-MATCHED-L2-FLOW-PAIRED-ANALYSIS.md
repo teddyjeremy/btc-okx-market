@@ -106,7 +106,7 @@ A follow-on audit joined the raw Oct7 L2 update rows to the selected source-0 tr
 - The overlap quantity `min(book reduction, same-ms trade quantity)` totals **14.42 native units**, or **0.000112%** of the gross reduction quantity in these windows.
 - This is too sparse to support a cancellation-rate estimate or broad event attribution. Same-millisecond ordering is still ambiguous because the feeds have no shared cross-feed sequence number. It may also reflect timestamp precision/aggregation differences rather than an absence of trade-related reductions.
 
-A separate nearest same-price/side ±1s diagnostic finds more temporal coincidences, but that wider window is not exact matching and can include unrelated executions. It is not promoted as causal evidence. Full-month exact-price/exact-ms analysis and any replenishment test remain pending. This pilot reinforces the rule: unmatched or non-exact reductions remain ambiguous, not cancellations.
+A separate nearest same-price/side ±1s diagnostic finds more temporal coincidences, but that wider window is not exact matching and can include unrelated executions. It is not promoted as causal evidence. Full-month exact-price/exact-ms analysis and trade-linked replenishment tests remain pending; see Section 11 and the separate book-only restoration pilot. This pilot reinforces the rule: unmatched or non-exact reductions remain ambiguous, not cancellations.
 
 
 ## 11. Pre-signal same-price depth-restoration pilot
