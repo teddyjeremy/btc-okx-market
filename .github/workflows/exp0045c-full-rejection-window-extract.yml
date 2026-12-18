@@ -9,6 +9,10 @@ on:
       - '.github/workflows/exp0045c-full-rejection-window-extract.yml'
   workflow_dispatch:
 
+concurrency:
+  group: exp0045c-full-rejection-extraction
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: read
