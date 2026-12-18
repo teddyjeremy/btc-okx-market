@@ -22,7 +22,8 @@ def extract_features(shards, samples):
                 if df.empty: continue
                 df=df[df.sample_id.isin(sample_ids)]
                 if df.empty: continue
-                df=df[(df.ts_ms >= (df.event_sec-30)*1000)&(df.ts_ms <= df.event_sec*1000)].copy()
+                # Keep post-close updates: depletion starts are pre-signal, but restoration must be observed through +5s.
+                df=df[(df.ts_ms >= (df.event_sec-30)*1000)&(df.ts_ms <= (df.event_sec+5)*1000)].copy()
                 if df.empty: continue
                 dist=np.where(df.side.eq('ask'),(df.price-df.mid_before)/df.mid_before*10000,
                               (df.mid_before-df.price)/df.mid_before*10000)
