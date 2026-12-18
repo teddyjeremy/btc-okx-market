@@ -141,11 +141,11 @@ def main():
     # Materialize compact aggregates before joining. Exact-ms matching is deferred
     # because the full-month exact-ms join exhausted runner memory.
     con.execute("""CREATE TABLE book_sec AS
-      SELECT sample_id,role,family,direction,event_sec,sec,phase,window_name,side,band,price,
+      SELECT sample_id,role,family,direction,event_sec,sec,phase,window_name,side,band,
         sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,min(ts_ms) first_book_ts,max(ts_ms) last_book_ts
       FROM update_windows GROUP BY ALL""")
     con.execute("""CREATE TABLE trade_sec AS
-      SELECT sample_id,sec,phase,window_name,side,band,price,
+      SELECT sample_id,sec,phase,window_name,side,band,
         sum(qty) trade_qty,count(*) trade_count,min(ts_ms) first_trade_ts,max(ts_ms) last_trade_ts
       FROM trade_windows GROUP BY ALL""")
     con.execute("""CREATE TABLE paired_sec AS
@@ -156,13 +156,13 @@ def main():
              WHEN t.first_trade_ts>b.last_book_ts THEN 'book_update_before_trade'
              ELSE 'interleaved_or_same_ms_ambiguous' END timing_class
       FROM book_sec b
-      LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band,price)""")
+      LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band)""")
     con.execute(f"""COPY (
       SELECT sample_id,role,family,direction,phase,window_name,side,band,
         sum(gross_add) gross_add_native,sum(gross_reduce) gross_reduce_native,
-        sum(same_sec_trade_qty) matched_price_side_trade_qty_native,
-        sum(same_sec_matched_qty) same_second_overlap_qty_native,
-        greatest(0,sum(gross_reduce)-sum(same_sec_matched_qty)) unmatched_same_second_reduction_native,
+        sum(same_sec_trade_qty) matched_side_band_trade_qty_native,
+        sum(same_sec_matched_qty) same_second_side_band_overlap_qty_native,
+        greatest(0,sum(gross_reduce)-sum(same_sec_matched_qty)) unmatched_same_second_side_band_reduction_native,
         count(*) book_price_second_groups,
         sum(CASE WHEN timing_class='trade_before_book_update' THEN 1 ELSE 0 END) trade_before_book_groups,
         sum(CASE WHEN timing_class='book_update_before_trade' THEN 1 ELSE 0 END) book_before_trade_groups,
@@ -219,7 +219,7 @@ def main():
       "outputs":["book_trade_by_sample_window.csv","source0_flow_by_sample_window.csv",
                  "quote_retreat_by_sample_window.csv","baseline_depth_by_sample.csv",
                  "source0_window_trades.csv.gz"],
-      "limitations":["timing_group_summary counts only disjoint secondary windows; the separate 5_30s_primary output intentionally overlaps 6_15s and 16_30s windows","same-second overlap is not causal proof","exact-millisecond matching deferred because cross-feed sequence IDs are unavailable",
+      "limitations":["timing_group_summary counts only disjoint secondary windows; the separate 5_30s_primary output intentionally overlaps 6_15s and 16_30s windows","same-second side-and-distance-band overlap is not exact-price matching or causal proof","exact-price and exact-millisecond matching deferred; this stage aggregates by side and distance band",
                      "unmatched reductions are ambiguous, not cancellation","source1/RPI is excluded from source0 matching",
                      "native units retained; no BTC/notional conversion","no forward outcome analysis in this stage"]
     }
