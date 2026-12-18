@@ -607,3 +607,8 @@ The analysis script `scripts/analyze_exp0045c_full_rejection_restoration.py` is 
 
 
 Validation workflow [50236921662](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236921662) passed compilation and all four restoration-analysis regression tests.
+
+
+### EXP-0045C full-catalogue analysis — overlap-aware inference refinement
+
+Before interpreting the 1,111-event restoration extension, forward-path overlap was addressed explicitly. Because each event can have 30m–180m outcomes and event timestamps may be only five minutes apart, per-event observations are not independent. The analysis now computes within-date rank associations and gives each UTC date one equal-weight correlation; confidence intervals and p-values resample/sign-flip the daily correlations. First-passage results split barrier resolution from target-first conditional on resolution, retaining the neither rate. The tested family is64 comparisons with BH correction. At most31 daily clusters are available, so this remains October discovery rather than holdout validation. Validation workflow [50237024333](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50237024333) is running. No signal is promoted until the complete L2 extraction and audited outcomes are available.
