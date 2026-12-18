@@ -1,6 +1,6 @@
 # EXP-0045C — full rejection-catalogue L2 restoration extension
 
-**Status:** frozen full-catalogue sample manifest validated; three-shard L2 extraction workflow [50236074608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236074608) dispatched and in progress. No full-catalogue L2 feature or outcome results yet.  
+**Status:** frozen full-catalogue sample manifest validated; three-shard L2 extraction attempts [50236074608](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236074608) and [50236132537](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236132537) remain in progress. A further extraction run [50237414474](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50237414474) has been queued after adding duplicate-run protection. No full-catalogue L2 feature or outcome results yet. The overlap-aware analysis code passed compilation and all4 regression tests in run [50237365332](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50237365332).  
 **Discovery:** October 2026 only.  
 **Validation:** November remains frozen and unused.  
 **Parent:** EXP-0043 rejection catalogue and EXP-0045C 97-pair restoration pilot.
@@ -58,3 +58,6 @@ After all three L2 shards pass daily QA, run `scripts/analyze_exp0045c_full_reje
 
 
 Code validation: workflow [50236921662](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50236921662) passed Python compilation and all four regression tests across the restoration and full-catalogue association helpers.
+
+
+The automated downstream analysis workflow is `.github/workflows/exp0045c-full-restoration-analysis.yml`; it runs only after a successful full-catalogue extraction and publishes the 1,111-event feature and outcome tables. The analysis uses equal-weight daily rank associations and separates barrier resolution from target-first conditional on resolution.
