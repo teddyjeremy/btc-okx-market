@@ -69,7 +69,7 @@ Across the disjoint secondary-window timing groups in the matcher metadata:
 
 These are side-and-distance-band/second groups, not exact-price or exact-millisecond matches. A book update before a trade is not proof the update was a cancellation caused by a participant anticipating that trade. A reduction without a same-second trade in the same side/band is ambiguous: it can reflect repricing, a quote moving across a band, order execution not represented in the matched band, cancellation, feed aggregation or other book-state transitions. Same-second overlap is not causal evidence.
 
-This stage does **not** estimate cancellation rates, queue position, iceberg replenishment, participant identity, market-maker intent or inventory. Exact-price/exact-millisecond matching remains deferred. RPI/source-1 prints are excluded from the source-0 match and should be treated as a separate stream, not silently combined.
+This stage does **not** estimate cancellation rates, queue position, iceberg replenishment, participant identity, market-maker intent or inventory. A bounded Oct7 exact-price/exact-millisecond pilot is now complete (5 matched reduction groups; see Section 10); full-month exact-price/exact-millisecond matching remains deferred. RPI/source-1 prints are excluded from the source-0 match and should be treated as a separate stream, not silently combined.
 
 ## 7. Interpretation: what we learned about the participants
 
@@ -94,3 +94,16 @@ Next: validate exact-price/exact-millisecond event matching on a bounded subset;
 ## 9. Decision
 
 **No strategy promotion. No cancellation-rate claim. No replenishment proof. No institution/market-maker attribution.** EXP-0045C has progressed from one-day descriptive observations to a month-wide, paired event/control L2 and source-0 feature comparison, but the measured book/trade differences are not yet sufficiently robust or executable to support a trading rule.
+
+
+## 10. Bounded exact-price/exact-millisecond pilot (Oct7 only)
+
+A follow-on audit joined the raw Oct7 L2 update rows to the selected source-0 trades using exact sample ID, exchange millisecond timestamp, side and price. This is a deliberately strict cross-feed equality test; it does not create a shared sequence number across the L2 and trade feeds.
+
+- Scope: 42 Oct7 event timestamps and their 42 matched controls (84 sample IDs total).
+- Raw L2 reduction groups after collapsing duplicate same-sample/timestamp/side/price updates: **126,369**; gross reduction quantity **12,840,058.71 native units**.
+- Exact same-ms, same-price, same-side matches: **5 reduction groups** (3 control/high-rejection, 1 high-rejection event, 1 low-rejection event).
+- The overlap quantity `min(book reduction, same-ms trade quantity)` totals **14.42 native units**, or **0.000112%** of the gross reduction quantity in these windows.
+- This is too sparse to support a cancellation-rate estimate or broad event attribution. Same-millisecond ordering is still ambiguous because the feeds have no shared cross-feed sequence number. It may also reflect timestamp precision/aggregation differences rather than an absence of trade-related reductions.
+
+A separate nearest same-price/side ±1s diagnostic finds more temporal coincidences, but that wider window is not exact matching and can include unrelated executions. It is not promoted as causal evidence. Full-month exact-price/exact-ms analysis and any replenishment test remain pending. This pilot reinforces the rule: unmatched or non-exact reductions remain ambiguous, not cancellations.
