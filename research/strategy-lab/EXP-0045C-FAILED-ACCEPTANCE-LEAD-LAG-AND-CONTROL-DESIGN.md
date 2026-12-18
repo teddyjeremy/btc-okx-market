@@ -1,6 +1,6 @@
 # EXP-0045C — Failed-acceptance lead/lag and matched-control design
 
-**Status:** design frozen; pre-signal control pool generated; L2 outcome-window extraction pending.  
+**Status:** design frozen; matched-window extraction and paired L2/source-0 analysis complete; exact-price execution/replenishment work pending; no strategy promoted.  
 **Discovery window:** October 2026 only.  
 **Validation:** November remains frozen.  
 **Parent:** EXP-0043/0044 rejection events; EXP-0045A/B October 7 diagnostics.
@@ -64,3 +64,23 @@ Before running EXP-0045C, extend the validated EXP-0041C staged L2 pipeline acro
 ## 7. Decision
 
 **No strategy promotion and no participant attribution.** EXP-0045C has a completed one-day L2 regression and a pre-signal 30m matched-control sample, but no matched L2 feature or forward-outcome analysis yet. The 180m same-date control design is infeasible under the observed event density. November remains untouched for later independent validation.
+
+
+## 8. October paired L2 and source-0 comparison — completed
+
+The month-wide matched-window extraction and one-pass trade join completed:
+- Extraction workflow 50125009312; trade/book matcher workflow 50229381180; matcher artifact 17195739638 (SHA-256 `8db4f8bbb84976a456007a13e97fafe6d28f5ee9550e44b8a23c156545a0472d`).
+- Frozen match manifest artifact 17148796742: 97 unique pairs across 30 dates (55 high-rejection shorts, 42 low-rejection longs). The analysis joined by `match_id` / event and control sample IDs; it did not pair by timestamp.
+- 72,065,031 monthly raw trade rows scanned; 409,538 selected source-0 trades; 818 source-1/RPI rows excluded; zero invalid timestamps/selected values; 6,768,639 live L2 update rows loaded; 194/194 sample IDs in both book and trade outputs.
+- Primary 5–30s combined paired directional source-0 imbalance difference +0.186 (95% date-cluster interval +0.029 to +0.346; BH q=.160). Gross book churn / starting 0–5bp depth difference +1.105 (interval +0.490 to +1.780; q=.054). Neither survives BH q<.05 across 105 comparisons.
+- High-rejection short directional flow difference +0.224 (q=.172); low-rejection long +0.137 (q=.411). No book-churn or trade-flow feature passed BH q<.05. One test passed: high-rejection short 16–30s average midpoint drift -1.990bps (q=.021), which is a conditional price outcome and not an independent predictor or executable return.
+- Full metric tables, timing buckets and limitations are in `EXP-0045C-OCTOBER-MATCHED-L2-FLOW-PAIRED-ANALYSIS.md`.
+
+**Interpretation:** rejection periods exhibit more two-sided displayed turnover and some directionally aligned aggressive flow than their matched controls, but the evidence is not robust enough to call this a predictive order-book edge. The matcher aggregates by side, distance band and second, not exact price/exact millisecond. Unmatched reductions are ambiguous, not cancellations. No replenishment, hidden order, participant identity or market-maker intent is established. No strategy promotion. No executable queue/latency/partial-fill/impact/fee replay yet. The 180m matched-control cohort remains unavailable. November remains frozen.
+
+## 9. Next research gate
+
+1. Verify exact-price/exact-millisecond sequencing on a bounded sample before using trade/book ordering language causally.
+2. Define replenishment candidates only after a verified same-price, same-side reduction with strict sequence order; measure return to pre-depletion depth at 1s/5s. Keep candidate replenishment separate from proof of iceberg/participant identity.
+3. Build the event-time executable replay on frozen cohorts: bid/ask entry and exit, depth sweep, partial fills, latency, fee sensitivity, and dynamic structural invalidation/target/trailing exits on identical trades. Do not use fixed time exits.
+4. Require positive results after realistic costs, date-cluster inference and multiple-testing control before any strategy promotion. Keep October as discovery and November untouched for later validation.
