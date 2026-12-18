@@ -5,6 +5,8 @@ on:
       - 'scripts/analyze_exp0045c_presignal_replenishment.py'
       - 'tests/test_exp0045c_presignal_replenishment.py'
       - 'scripts/analyze_exp0045c_restoration_outcomes.py'
+      - 'scripts/analyze_exp0045c_full_rejection_restoration.py'
+      - 'tests/test_exp0045c_full_rejection_restoration.py'
       - '.github/workflows/exp0045c-restoration-validation.yml'
   workflow_dispatch:
 permissions:
@@ -18,8 +20,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install analysis and test dependencies
-        run: pip install numpy pandas numba pytest
+        run: pip install numpy pandas numba scipy pytest
       - name: Compile analysis
-        run: python -m py_compile scripts/analyze_exp0045c_presignal_replenishment.py scripts/analyze_exp0045c_restoration_outcomes.py tests/test_exp0045c_presignal_replenishment.py
+        run: python -m py_compile scripts/analyze_exp0045c_presignal_replenishment.py scripts/analyze_exp0045c_restoration_outcomes.py scripts/analyze_exp0045c_full_rejection_restoration.py tests/test_exp0045c_presignal_replenishment.py tests/test_exp0045c_full_rejection_restoration.py
       - name: Test depletion and restoration episode logic
-        run: pytest -q tests/test_exp0045c_presignal_replenishment.py
+        run: pytest -q tests/test_exp0045c_presignal_replenishment.py tests/test_exp0045c_full_rejection_restoration.py
