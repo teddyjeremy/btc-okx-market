@@ -58,31 +58,40 @@ def extract_features(shards, samples):
                                   'near5':'directional_near_touch_restore5'})
     return episodes,events
 
-def corr_cluster_test(frame, feature, outcome, permutations=5000, bootstraps=2000, seed=20261218):
+def corr_cluster_test(frame, feature, outcome, permutations=20000, bootstraps=10000, seed=20261218):
+    """Infer from equal-weight daily correlations, not pseudo-independent event rows.
+
+    Rejection events are separated by at least five minutes, but their 30m-180m
+    forward outcome windows can overlap. All within-date event dependence is
+    therefore collapsed to one daily Spearman correlation. Inference resamples
+    and sign-flips those daily correlations as the independent clusters.
+    """
     d=frame[[feature,outcome,'utc_date']].dropna().copy()
-    if len(d)<10 or d.utc_date.nunique()<5:
-        return {'n':len(d),'dates':d.utc_date.nunique(),'rho':np.nan,'ci_low':np.nan,
-                'ci_high':np.nan,'p_perm':np.nan}
-    x=d[feature].to_numpy(float); y=d[outcome].to_numpy(float)
-    rho=float(spearmanr(x,y).statistic)
-    if not np.isfinite(rho):
-        return {'n':len(d),'dates':len(dates),'rho':np.nan,'ci_low':np.nan,'ci_high':np.nan,'p_perm':np.nan}
-    rng=np.random.default_rng(seed); date_values=d.utc_date.to_numpy(); dates=pd.unique(date_values)
-    idx_by_date=[np.flatnonzero(date_values==date) for date in dates]
-    boot=np.empty(bootstraps)
+    daily=[]
+    n_valid=0
+    for date, group in d.groupby('utc_date', sort=True):
+        if len(group)<5 or group[feature].nunique()<2 or group[outcome].nunique()<2:
+            continue
+        rho=float(spearmanr(group[feature].to_numpy(float),
+                            group[outcome].to_numpy(float)).statistic)
+        if np.isfinite(rho):
+            daily.append((date,rho,len(group)))
+            n_valid += len(group)
+    if len(daily)<5:
+        return {'n':len(d),'n_daily_events':n_valid,'dates':len(daily),
+                'rho':np.nan,'ci_low':np.nan,'ci_high':np.nan,'p_perm':np.nan}
+    daily_rho=np.asarray([x[1] for x in daily],dtype=float)
+    observed=float(daily_rho.mean())
+    rng=np.random.default_rng(seed)
+    boot=np.empty(bootstraps,dtype=float)
     for b in range(bootstraps):
-        selected=rng.integers(0,len(dates),len(dates))
-        idx=np.concatenate([idx_by_date[k] for k in selected])
-        boot[b]=spearmanr(x[idx],y[idx]).statistic if len(np.unique(x[idx]))>1 and len(np.unique(y[idx]))>1 else np.nan
-    boot=boot[np.isfinite(boot)]
-    lo,hi=np.quantile(boot,[.025,.975]) if len(boot) else (np.nan,np.nan)
-    null=np.empty(permutations)
-    for b in range(permutations):
-        xp=x.copy()
-        for idx in idx_by_date: xp[idx]=rng.permutation(xp[idx])
-        null[b]=spearmanr(xp,y).statistic if len(np.unique(xp))>1 and len(np.unique(y))>1 else 0.0
-    p=(1+np.count_nonzero(np.abs(null)>=abs(rho)))/(permutations+1)
-    return {'n':len(d),'dates':len(dates),'rho':rho,'ci_low':float(lo),'ci_high':float(hi),'p_perm':float(p)}
+        boot[b]=daily_rho[rng.integers(0,len(daily_rho),len(daily_rho))].mean()
+    lo,hi=np.quantile(boot,[.025,.975])
+    signs=rng.choice(np.array([-1.0,1.0]),size=(permutations,len(daily_rho)))
+    null=(signs*daily_rho).mean(axis=1)
+    p=(1+np.count_nonzero(np.abs(null)>=abs(observed)))/(permutations+1)
+    return {'n':len(d),'n_daily_events':n_valid,'dates':len(daily_rho),
+            'rho':observed,'ci_low':float(lo),'ci_high':float(hi),'p_perm':float(p)}
 
 def main():
     ap=argparse.ArgumentParser()
@@ -91,8 +100,8 @@ def main():
     ap.add_argument('--opportunity-catalogue',required=True)
     ap.add_argument('--first-passage-zip',required=True)
     ap.add_argument('--out-dir',required=True)
-    ap.add_argument('--permutations',type=int,default=5000)
-    ap.add_argument('--bootstraps',type=int,default=2000)
+    ap.add_argument('--permutations',type=int,default=20000)
+    ap.add_argument('--bootstraps',type=int,default=10000)
     a=ap.parse_args(); out=Path(a.out_dir); out.mkdir(parents=True,exist_ok=True)
     samples=pd.read_csv(a.samples); samples=samples[samples.role.eq('event')].copy()
     episodes,features=extract_features(a.l2_shards,samples)
@@ -121,17 +130,24 @@ def main():
                     r=corr_cluster_test(event_cohort,feature,metric,a.permutations,a.bootstraps,20261218+test_i)
                     rows.append({'family':family,'feature':feature,'outcome':metric,**r})
             for horizon in ('30m','60m','120m','180m'):
-                resolved=cohort[cohort.horizon.eq(horizon)&
-                    cohort.outcome.isin(['target_first','stop_first'])].copy()
+                horizon_rows=cohort[cohort.horizon.eq(horizon)].copy()
+                horizon_rows['resolved_binary']=horizon_rows.outcome.isin(
+                    ['target_first','stop_first']).astype(int)
+                test_i+=1
+                r=corr_cluster_test(horizon_rows,feature,'resolved_binary',
+                                    a.permutations,a.bootstraps,20261218+test_i)
+                rows.append({'family':family,'feature':feature,
+                             'outcome':f'resolved_{horizon}',**r})
+                resolved=horizon_rows[horizon_rows.resolved_binary.eq(1)].copy()
                 resolved['target_first_binary']=resolved.outcome.eq('target_first').astype(int)
                 test_i+=1
                 r=corr_cluster_test(resolved,feature,'target_first_binary',
                                     a.permutations,a.bootstraps,20261218+test_i)
                 rows.append({'family':family,'feature':feature,
-                             'outcome':f'target_first_{horizon}',**r})
+                             'outcome':f'target_first_among_resolved_{horizon}',**r})
     tests=pd.DataFrame(rows)
     p=tests.p_perm.to_numpy(float); p=np.where(np.isfinite(p),p,1.0)
-    tests['BH_q_48']=bh_adjust(p)
+    tests['BH_q_64']=bh_adjust(p)
     tests.to_csv(out/'full_rejection_restoration_associations.csv',index=False)
     print({'events':len(features),'episodes':len(episodes),
            'families':features.family.value_counts().to_dict(),'tests':len(tests),
