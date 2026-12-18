@@ -151,10 +151,10 @@ def main():
     con.execute("""CREATE TABLE paired_sec AS
       SELECT b.*,coalesce(t.trade_qty,0) same_sec_trade_qty,coalesce(t.trade_count,0) same_sec_trade_count,
         coalesce(least(b.gross_reduce,t.trade_qty),0) same_sec_matched_qty,
-        CASE WHEN t.trade_qty IS NULL THEN 'no_same_second_same_price_trade'
+        CASE WHEN t.trade_qty IS NULL THEN 'no_same_second_side_band_trade'
              WHEN t.last_trade_ts<b.first_book_ts THEN 'trade_before_book_update'
              WHEN t.first_trade_ts>b.last_book_ts THEN 'book_update_before_trade'
-             ELSE 'interleaved_or_same_ms_ambiguous' END timing_class
+             ELSE 'interleaved_or_same_second_ambiguous' END timing_class
       FROM book_sec b
       LEFT JOIN trade_sec t USING(sample_id,sec,phase,window_name,side,band)""")
     con.execute(f"""COPY (
