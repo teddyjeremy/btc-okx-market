@@ -11,6 +11,10 @@ try:
 except ModuleNotFoundError:
     from analyze_exp0045c_presignal_replenishment import process_groups, bh_adjust
 
+def in_restoration_observation_window(ts_ms, event_sec):
+    """Keep pre-signal depletion and the full five-second post-close refill window."""
+    return (ts_ms >= (event_sec-30)*1000) & (ts_ms <= (event_sec+5)*1000)
+
 def extract_features(shards, samples):
     all_eps=[]
     sample_ids=set(samples.sample_id)
@@ -23,7 +27,7 @@ def extract_features(shards, samples):
                 df=df[df.sample_id.isin(sample_ids)]
                 if df.empty: continue
                 # Keep post-close updates: depletion starts are pre-signal, but restoration must be observed through +5s.
-                df=df[(df.ts_ms >= (df.event_sec-30)*1000)&(df.ts_ms <= (df.event_sec+5)*1000)].copy()
+                df=df[in_restoration_observation_window(df.ts_ms, df.event_sec)].copy()
                 if df.empty: continue
                 dist=np.where(df.side.eq('ask'),(df.price-df.mid_before)/df.mid_before*10000,
                               (df.mid_before-df.price)/df.mid_before*10000)
