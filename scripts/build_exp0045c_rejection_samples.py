@@ -21,7 +21,8 @@ def build_samples(catalogue: pd.DataFrame) -> pd.DataFrame:
     dates=pd.to_datetime(d.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d")
     if dates.nunique()!=31: raise ValueError(f"Expected all 31 October dates, got {dates.nunique()}")
     if dates.min()!="2026-10-01" or dates.max()!="2026-10-31": raise ValueError("Unexpected date range")
-    if d.entry_sec.sort_values().diff().dropna().min()<300:
+    sorted_entry_sec=d.entry_sec.sort_values().reset_index(drop=True)
+    if sorted_entry_sec.diff().dropna().min()<300:
         raise ValueError("Rejection windows overlap at the 120s extraction width")
     return d[["sample_id","entry_sec","role","family","direction"]].sort_values(
         ["entry_sec","family"]).reset_index(drop=True)
@@ -37,5 +38,5 @@ def main():
     print({"events":len(samples),"families":samples.family.value_counts().to_dict(),
         "dates":pd.to_datetime(samples.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d").nunique(),
         "first_entry_sec":int(samples.entry_sec.min()),"last_entry_sec":int(samples.entry_sec.max()),
-        "min_gap_sec":int(samples.entry_sec.diff().dropna().min())})
+        "min_gap_sec":int(samples.entry_sec.sort_values().diff().dropna().min())})
 if __name__=="__main__": main()
