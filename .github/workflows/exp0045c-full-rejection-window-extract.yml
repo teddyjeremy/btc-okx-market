@@ -6,7 +6,6 @@ on:
     paths:
       - 'scripts/build_exp0045c_rejection_samples.py'
       - 'scripts/run_exp0045c_full_rejection_windows.py'
-      - '.github/workflows/exp0045c-full-rejection-window-extract.yml'
   workflow_dispatch:
 
 concurrency:
