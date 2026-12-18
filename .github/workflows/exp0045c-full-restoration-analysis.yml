@@ -1,0 +1,98 @@
+name: EXP-0045C Full-Catalogue Restoration Analysis
+
+on:
+  workflow_run:
+    workflows: ["EXP-0045C Full Rejection-Catalogue L2 Extraction"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  analyze:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download frozen event manifest from completed extraction run
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-rejection-samples-${{ github.event.workflow_run.id }}
+          path: samples
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download three L2 shards from completed extraction run
+        shell: bash
+        run: |
+          for shard in 0 1 2; do
+            mkdir -p "shard-${shard}"
+            true
+          done
+      - name: Download L2 shard 0
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-rejection-l2-shard-0-${{ github.event.workflow_run.id }}
+          path: shard-0
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download L2 shard 1
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-rejection-l2-shard-1-${{ github.event.workflow_run.id }}
+          path: shard-1
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download L2 shard 2
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-rejection-l2-shard-2-${{ github.event.workflow_run.id }}
+          path: shard-2
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0043 opportunity catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-50090643372
+          path: catalogue
+          repository: ${{ github.repository }}
+          run-id: 50090643372
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0044 first-passage outcomes
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0044-first-passage-50099223400
+          path: first-passage
+          repository: ${{ github.repository }}
+          run-id: 50099223400
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Repackage downloaded artifact folders as input ZIPs
+        run: |
+          zip -qr l2-shard-0.zip shard-0
+          zip -qr l2-shard-1.zip shard-1
+          zip -qr l2-shard-2.zip shard-2
+          zip -q first-passage.zip first-passage/first_passage_events.csv
+      - name: Install analysis dependencies
+        run: pip install numpy pandas numba scipy
+      - name: Run full-catalogue restoration analysis
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python scripts/analyze_exp0045c_full_rejection_restoration.py \
+            --l2-shards l2-shard-0.zip l2-shard-1.zip l2-shard-2.zip \
+            --samples samples/EXP-0043-ALL-REJECTIONS.csv \
+            --opportunity-catalogue catalogue/opportunity_catalogue.csv \
+            --first-passage-zip first-passage.zip \
+            --out-dir research-output/exp0045c-full-restoration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp0045c-full-restoration-analysis-${{ github.event.workflow_run.id }}
+          path: research-output/exp0045c-full-restoration/
+          if-no-files-found: error
+          retention-days: 30
