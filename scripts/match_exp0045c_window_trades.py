@@ -126,15 +126,15 @@ def main():
     win="""(VALUES ('1_5s',1,5),('6_15s',6,15),('16_30s',16,30),('31_60s',31,60),('5_30s_primary',5,30))"""
     con.execute(f"""CREATE VIEW update_windows AS
       SELECT u.*,CASE WHEN u.sec<u.event_sec THEN 'pre' ELSE 'post' END phase,
-        w.column0 window_name
-      FROM updates u CROSS JOIN {win} w
-      WHERE u.sec<>u.event_sec AND abs(u.event_sec-u.sec) BETWEEN w.column1 AND w.column2""")
+        w.window_name window_name
+      FROM updates u CROSS JOIN {win} AS w(window_name, lo, hi)
+      WHERE u.sec<>u.event_sec AND abs(u.event_sec-u.sec) BETWEEN w.lo AND w.hi""")
     con.execute(f"""CREATE VIEW trade_windows AS
       SELECT t.sample_id,s.role,s.event_sec,t.ts_ms,t.sec,t.side,t.price,t.qty,t.band,
-        CASE WHEN t.sec<s.event_sec THEN 'pre' ELSE 'post' END phase,w.column0 window_name
+        CASE WHEN t.sec<s.event_sec THEN 'pre' ELSE 'post' END phase,w.window_name window_name
       FROM trades t JOIN states s ON t.sample_id=s.sample_id AND t.sec=s.sec
-      CROSS JOIN {win} w
-      WHERE t.sec<>s.event_sec AND abs(s.event_sec-t.sec) BETWEEN w.column1 AND w.column2""")
+      CROSS JOIN {win} AS w(window_name, lo, hi)
+      WHERE t.sec<>s.event_sec AND abs(s.event_sec-t.sec) BETWEEN w.lo AND w.hi""")
     con.execute("""CREATE VIEW book_sec AS
       SELECT sample_id,role,family,direction,event_sec,sec,phase,window_name,side,band,price,
         sum(add_qty) gross_add,sum(reduce_qty) gross_reduce,min(ts_ms) first_book_ts,max(ts_ms) last_book_ts
