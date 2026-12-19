@@ -260,7 +260,8 @@ def main():
     totals=con.execute(f"""SELECT sum(gross_reduce),sum(matched_same_sec),sum(unmatched_same_sec),
       sum(matched_exact_ms),count(*),sum(fifo_trade_before_book),sum(fifo_book_before_trade),
       sum(fifo_same_ms_ambiguous),sum(fifo_matched_total),sum(fifo_unmatched_reduce),
-      sum(fifo_unmatched_trade)
+      sum(fifo_unmatched_trade),sum(reduce_0_1bps),sum(reduce_1_2bps),
+      sum(reduce_2_5bps),sum(reduce_ge_5bps),sum(reduce_with_valid_mid)
       FROM read_csv_auto('{parts_glob}',header=true,union_by_name=true)""").fetchone()
     con.close()
     meta={
@@ -281,6 +282,13 @@ def main():
         "unmatched_reduction_residual":str(totals[9]) if totals[9] is not None else None,
         "unmatched_trade_residual":str(totals[10]) if totals[10] is not None else None,
         "allocation_rule":"FIFO cumulative-quantity interval overlap within UTC second, exact price and book side; trade volume is allocated once only"
+      },
+      "event_time_distance_reductions_native_units":{
+        "0_1bps":str(totals[11]) if totals[11] is not None else None,
+        "1_2bps":str(totals[12]) if totals[12] is not None else None,
+        "2_5bps":str(totals[13]) if totals[13] is not None else None,
+        "ge_5bps":str(totals[14]) if totals[14] is not None else None,
+        "with_valid_event_mid":str(totals[15]) if totals[15] is not None else None
       },
       "event_state_qa":event_state_qa,
       "same_second_match_ratio_pct":float(100*totals[1]/totals[0]) if totals[0] else None,
