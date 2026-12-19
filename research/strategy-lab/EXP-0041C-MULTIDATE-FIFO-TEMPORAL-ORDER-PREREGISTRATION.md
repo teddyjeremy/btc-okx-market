@@ -87,3 +87,12 @@ Strict FIFO allocations as a share of gross reductions:
 The same-second baseline is much larger than strict timestamp-ordered trade-before-book allocation. The approximately 99.94% unmatched reduction residual is not a cancellation estimate. The FIFO join is an allocation convention, not matching-engine reconstruction or causal proof. Source 1 RPI remains excluded; quantities remain native units. See [three-date pilot results](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
 
 **Decision:** measurement and engineering pilot gates passed. Expand the frozen method to remaining October dates in bounded batches; preserve the three pilot dates as calibration dates and avoid double-counting them in pooled summaries. Require per-date coverage, QA, distance-band and hour-of-day outputs before drawing a month-wide conclusion. No participant mechanism or trading rule is promoted.
+
+
+## 9. Bounded expansion batch 1 — October 1–3 completed
+
+Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030) completed successfully; artifact [17312419541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030/artifacts/17312419541), SHA-256 `b888a276a18228580f7f5bb3d910e26918e6ae7a1928e1f5f5a1d890e9a7963c`. Compilation, synthetic FIFO/no-reuse checks, replay, exact-decimal summaries and upload passed. Each date had 86,400 event-state rows and zero sequence/timestamp/midpoint QA errors.
+
+Strict trade-before-book allocation was 0.001095% (Oct 1), 0.001710% (Oct 2) and 0.001231% (Oct 3) of gross reductions. Same-second overlap was 0.058012%, 0.074662% and 0.026616%; unmatched reduction residual remained 99.925–99.973%. This residual is not a cancellation estimate. Keep these three dates separate from the Oct 7/15/27 calibration dates when summarising.
+
+**Next frozen batch:** October 4–6 UTC. The workflow's default date list is exactly these dates. No method, matching rule, threshold or interpretation changes are made for this batch. Require all three dates in the summary and per-date QA before accepting the artifact.
