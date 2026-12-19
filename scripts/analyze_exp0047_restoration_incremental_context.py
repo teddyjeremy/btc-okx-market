@@ -106,12 +106,12 @@ def add_frozen_event_geometry(frame):
     """Add event-side geometry using only the previous completed 5m context row."""
     z=frame.copy()
     rp=z["5m_range_position_12"].clip(0,1)
-    atr=z["5m_atr_14_bps"].replace(0,np.nan)
-    z["geometry_dist_prior_high_atr"]=(1-rp)*atr
-    z["geometry_dist_prior_low_atr"]=rp*atr
+    width=z["5m_range_width_12_bps"].replace(0,np.nan)
+    z["geometry_dist_prior_high_bps"]=(1-rp)*width
+    z["geometry_dist_prior_low_bps"]=rp*width
     is_short=z.family.eq("12bar_high_rejection")
-    z["geometry_distance_event_edge_atr"]=np.where(
-        is_short,z["geometry_dist_prior_high_atr"],z["geometry_dist_prior_low_atr"])
+    z["geometry_distance_event_edge_bps"]=np.where(
+        is_short,z["geometry_dist_prior_high_bps"],z["geometry_dist_prior_low_bps"])
     z["geometry_prior_return_1_aligned"]=np.where(is_short,-1,1)*z["5m_ret_1_bps"]
     z["geometry_prior_return_6_aligned"]=np.where(is_short,-1,1)*z["5m_ret_6_bars_bps"]
     z["geometry_prior_return_12_aligned"]=np.where(is_short,-1,1)*z["5m_ret_12_bars_bps"]
@@ -139,7 +139,7 @@ def main():
     events=pd.read_csv(a.event_features)
     required={"close_ms","spread_bps","5m_realized_vol_12_bars_bps","5m_realized_vol_24_bars_bps",
               "5m_ret_1_bps","5m_ret_6_bars_bps","5m_ret_12_bars_bps",
-              "5m_range_position_12","5m_atr_14_bps","5m_flow_imbalance_6_bars",
+              "5m_range_position_12","5m_range_width_12_bps","5m_atr_14_bps","5m_flow_imbalance_6_bars",
               "5m_cvd_change_12_bars","bid_depth_5_avg","ask_depth_5_avg",
               "bid_depth_10_avg","ask_depth_10_avg","book_imbalance_5","book_imbalance_10"}
     missing=required-set(panel.columns)
@@ -157,8 +157,8 @@ def main():
     joined["utc_date"]=pd.to_datetime(joined.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d")
     # These context columns are from the previous completed 5m bar only.
     joined=add_frozen_event_geometry(joined)
-    geometry_features=["geometry_dist_prior_high_atr","geometry_dist_prior_low_atr",
-        "geometry_distance_event_edge_atr","geometry_prior_return_1_aligned",
+    geometry_features=["geometry_dist_prior_high_bps","geometry_dist_prior_low_bps",
+        "geometry_distance_event_edge_bps","geometry_prior_return_1_aligned",
         "geometry_prior_return_6_aligned","geometry_prior_return_12_aligned"]
     fp=load_first_passage(a.first_passage_zip)
     fp=fp[(fp.target_R.eq(2.0))&(fp.stop_R.eq(2.0))&fp.horizon.isin(HORIZONS)]
@@ -167,7 +167,7 @@ def main():
     joined.to_csv(out/"exp0047_frozen_joined_sample.csv",index=False)
     base_features=context_cols+geometry_features
     blocks={
-        "volatility_range":["5m_realized_vol_12_bars_bps","5m_realized_vol_24_bars_bps","5m_range_position_12","5m_atr_14_bps"],
+        "volatility_range":["5m_realized_vol_12_bars_bps","5m_realized_vol_24_bars_bps","5m_range_position_12","5m_range_width_12_bps","5m_atr_14_bps"],
         "flow_cvd":["5m_flow_imbalance_6_bars","5m_cvd_change_12_bars"],
         "spread_depth":["spread_bps","bid_depth_5_avg","ask_depth_5_avg","bid_depth_10_avg","ask_depth_10_avg","book_imbalance_5","book_imbalance_10"],
         "event_geometry":geometry_features}
