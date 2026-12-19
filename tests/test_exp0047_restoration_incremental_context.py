@@ -26,3 +26,14 @@ def test_bh_adjust_handles_nan():
     q=bh_adjust(np.array([.01,np.nan,.2]))
     assert q[1]==1.0
     assert q[0]<=q[2]
+
+
+def test_resolution_uses_neither_rows_but_conditional_target_first_does_not():
+    from scripts.analyze_exp0047_restoration_incremental_context import classification_sample
+    frame=pd.DataFrame({"outcome":["target_first","stop_first","neither","censored"]})
+    zr,yr=classification_sample(frame,"resolution")
+    zt,yt=classification_sample(frame,"target_first_resolved")
+    assert zr.outcome.tolist()==["target_first","stop_first","neither"]
+    assert yr.tolist()==[1,1,0]
+    assert zt.outcome.tolist()==["target_first","stop_first"]
+    assert yt.tolist()==[1,0]
