@@ -1,6 +1,6 @@
 # EXP-0050 — corrected matched transition study preregistration
 
-**Status:** execution queued after a control-feasibility design correction.  
+**Status:** completed diagnostic; results in [EXP-0050 corrected matched transition report](EXP-0050-CORRECTED-MATCHED-TRANSITION-RESULTS.md). Workflow [50504593488](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504593488), artifact [17315708986](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504593488/artifacts/17315708986).  
 **Discovery window:** October 2026 only. November remains sealed.  
 **Inputs:** Q3 one-second liquidity-enriched panel (run 49487211487), EXP-0049 event ledger and source-0 flow artifact (run 50501939918).  
 **Code:** `scripts/analyze_exp0050_transition.py`.
