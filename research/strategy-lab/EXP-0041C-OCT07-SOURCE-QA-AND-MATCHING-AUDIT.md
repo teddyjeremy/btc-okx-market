@@ -57,3 +57,10 @@ EXP-0041C October 7 pilot: **COMPLETE — source QA and narrow matching diagnost
 Full October event study: **NOT COMPLETE**.  
 Cancellation/replenishment mechanism: **NOT ESTABLISHED**.  
 Strategy promotion: **NONE**.
+
+
+## Superseding follow-up — FIFO temporal-order multi-date pilot (2026-12-19)
+
+The October 7 source QA and same-second/exact-ms overlap figures above remain the historical baseline. A new preregistered follow-up adds no-reuse FIFO cumulative-quantity allocation to separate strict trade-before-book, strict book-before-trade and same-millisecond-ambiguous quantities. It also retains event-time midpoint distance bands. The method is an allocation proxy, not proof of causal execution, cancellation or participant identity.
+
+See [EXP-0041C multi-date preregistration](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md) and workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456), which is processing October 7, 15 and 27. Do not treat its results as complete until the three date archives, QA checks and multi-date summary have all passed.
