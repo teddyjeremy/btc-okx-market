@@ -107,3 +107,12 @@ The first corrected run was incomplete because its baseline omitted frozen event
 The revised workflow [50466923322](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322) completed successfully; all six outputs were byte-identical on rerun. Three of32 primary comparisons survive BH, all for high-rejection-short barrier resolution. None predicts target-first conditional on resolution, and none improves MFE/MAE predictive error. Full numerical report: `EXP-0047-REVISED-RUN-50466923322.md`.
 
 The 97-pair matched-subset sensitivity remains outstanding. Its frozen pair mapping is in artifact17148796742 from workflow50124370194 and must be reused without rebuilding or reselecting controls. Keep EXP-0047 open until this sensitivity and the remaining geometry audit are complete. Full first-run audit: `EXP-0047-FIRST-CORRECTED-RUN-AUDIT.md`.
+
+
+## Second implementation revision — exact range geometry and matched subset (2026-12-19)
+
+The first revised run used ATR-scaled range-position proxies for distance to the prior range edge. To meet the preregistered geometry requirement more directly, the panel builder now also emits rolling 12-bar range width in basis points. EXP-0047 derives prior-edge distance as prior range position × prior range width, strictly from the last completed 5m bar. Prior 1/6/12-bar returns remain direction-aligned context features. No signal-bar rejection magnitude is used as a predictor.
+
+The workflow now downloads the frozen 97-pair manifest from workflow50124370194 / artifact17148796742, selects the 97 already-matched event rows from the full-catalogue restoration feature file, and runs a separate matched-event sensitivity. Lower sample and training thresholds are explicitly used for this 97-event diagnostic; its results must not be treated as equivalent in strength to the full-catalogue model. Controls are not rebuilt or reselected.
+
+Workflow [50467472206](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467472206) was running when this addendum was written. EXP-0047 remains open until full and matched-subset outputs, missingness, and deterministic rerun hashes are audited.
