@@ -1,4 +1,4 @@
-name: EXP-0049 October transition study (finally fix)
+name: EXP-0049 October transition study (finally indent fix)
 on:
   push:
     branches: [main]
