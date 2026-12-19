@@ -62,6 +62,8 @@ jobs:
           repository: ${{ github.repository }}
           run-id: 50099223400
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package first-passage CSV for the analysis script
+        run: zip -j -q first-passage.zip first-passage/first_passage_events.csv
       - name: Run date-purged incremental-value test
         env:
           OMP_NUM_THREADS: "1"
@@ -71,7 +73,7 @@ jobs:
           python scripts/analyze_exp0047_restoration_incremental_context.py \
             --panel research-output/exp0014-full-market-panel/btc_5m_full_market_time_panel.parquet \
             --event-features restoration/full_rejection_event_features.csv \
-            --first-passage-zip first-passage/exp0044-first-passage-50099223400.zip \
+            --first-passage-zip first-passage.zip \
             --out-dir research-output/exp0047-restoration-incremental-context
       - name: Upload EXP-0047 outputs and input coverage
         uses: actions/upload-artifact@v4
