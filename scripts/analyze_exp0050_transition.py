@@ -32,7 +32,7 @@ def volatility5(sec,mid):
     out=np.full(len(sec),np.nan); lp=np.log(mid)
     for i in range(1,len(sec)):
         j=idx(sec,sec[i]-300)
-        if j<i and sec[i]-sec[j]<=2:
+        if j<i and sec[j]-(sec[i]-300)<=2:
             r=np.diff(lp[j:i+1])
             if len(r)>=30: out[i]=float(np.std(r,ddof=1)*1e4)
     return out
@@ -49,8 +49,8 @@ def barrier(path,s,risk):
 def outcome(d,i,direction,rawrisk):
     sec=d.sec.to_numpy(); mid=d.mid.to_numpy(); spr=d.spread.to_numpy(); s=1 if direction=="long" else -1
     j=idx(sec,sec[i]+HORIZON); a=idx(sec,sec[i]-30); b=idx(sec,sec[i]+30); a31=idx(sec,sec[i]-31)
-    if j>=len(d) or sec[j]-(sec[i]+HORIZON)>2 or a31>=i or b>=len(d): return None
-    if sec[i]-sec[a31]>2 or sec[b]-(sec[i]+30)>2: return None
+    if j>=len(d) or sec[j]-(sec[i]+HORIZON)>2 or a31>=i or a>=i or b>=len(d): return None
+    if sec[a31]-(sec[i]-31)>2 or sec[a]-(sec[i]-30)>2 or sec[b]-(sec[i]+30)>2: return None
     risk=max(float(rawrisk),RISK_FLOOR_BPS,2*TICK_SIZE/mid[i]*1e4,2*float(spr[i]))
     first,mfe,mae=barrier(mid[i:j+1],s,risk)
     net=float(np.log(mid[j]/mid[i])*1e4*s-(spr[i]+spr[j])/2-COST_RT_BPS)
@@ -130,7 +130,7 @@ def main():
     c["preflow"]=np.nan; c["prereturn"]=np.nan; c["spread"]=np.nan
     for k,r in c.iterrows():
         i=int(r.i); a=idx(sec,int(r.sec)-30); a31=idx(sec,int(r.sec)-31)
-        if a31>=i or sec[a31]<int(r.sec)-33 or a>=i: continue
+        if a31>=i or a>=i or sec[a31]-(int(r.sec)-31)>2 or sec[a]-(int(r.sec)-30)>2: continue
         c.loc[k,"preflow"]=float(d.f0.iloc[a:i].sum())
         c.loc[k,"prereturn"]=float(np.log(mid[i-1]/mid[a31])*1e4)
         c.loc[k,"spread"]=float(d.spread.iloc[i-1])
