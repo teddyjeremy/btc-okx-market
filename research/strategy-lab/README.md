@@ -300,3 +300,18 @@ Static review found float-based price keys and unnecessary full-month CSV extrac
 ### EXP-0041C — bounded-memory Stage2 update
 
 The actual Stage2 log for [run 50040351715](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50040351715) confirmed DuckDB exhausted its 5.5 GiB memory limit during the one-shot whole-day matching query. Stage1 had succeeded; there was no matching artifact and no market result. Stage2 has now been redesigned to partition book updates and source-0 trades into 24 UTC-hour chunks, process one hour at a time with a 3 GiB memory limit and disk-backed temporary storage, and preserve separate hourly result parts. Unused pandas was removed. [Validation run 50045486641](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50045486641) passed compilation and all synthetic checks, including UTC-hour partition boundaries. This push validation did not run source data. **Next step: manually dispatch the October 7 pilot and audit its complete matching artifact before expanding.**
+
+
+## Current evidence snapshot — 2026-12-19
+
+The experiment register and master roadmap are authoritative for detailed run IDs, numerical results, corrections and next actions.
+
+- No validated long or short rule exists; no live bot is authorised.
+- Persistent aggressive flow has a modest, decaying association with short-horizon midpoint returns; static depth and imbalance are unstable when depth definition changes.
+- Sweep/reclaim, absorption/reversal, liquidity contraction, positioning quadrants, indicator filters, profile-reclaim and several dynamic-exit variants have not produced a robust, cost-aware strategy.
+- EXP-0043/0044 rejection events are descriptive opportunity labels, not proven setups. Midpoint first-passage rates are not executable win rates.
+- EXP-0045C restoration appears more informative about path development/barrier resolution than direction. Its matched-control pilot did not establish trade-triggered replenishment.
+- EXP-0047's first corrected run found small out-of-date improvements for high-rejection-short barrier resolution only; no target-first-conditional or MFE/MAE improvement survived the primary correction. The first model omitted preregistered event geometry, so those findings remain provisional.
+- The revised implementation adds prior-bar event geometry, context-block ablations and feature/date/family missingness outputs, plus a deterministic rerun/hash gate. Workflow 50466923322 was queued at the time of this update. The 97-pair matched-subset sensitivity remains outstanding.
+
+Continue from the exact pending gates in [the master roadmap](MASTER-RESEARCH-ROADMAP.md). Do not repeat completed experiments, infer participant identities, treat order-book reductions as cancellations, or promote any result without complete cost-aware trade replay and genuinely unseen validation.
