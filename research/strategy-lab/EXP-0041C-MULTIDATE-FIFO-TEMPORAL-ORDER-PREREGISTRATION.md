@@ -96,3 +96,22 @@ Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/a
 Strict trade-before-book allocation was 0.001095% (Oct 1), 0.001710% (Oct 2) and 0.001231% (Oct 3) of gross reductions. Same-second overlap was 0.058012%, 0.074662% and 0.026616%; unmatched reduction residual remained 99.925–99.973%. This residual is not a cancellation estimate. Keep these three dates separate from the Oct 7/15/27 calibration dates when summarising.
 
 **Next frozen batch:** October 4–6 UTC. The workflow's default date list is exactly these dates. No method, matching rule, threshold or interpretation changes are made for this batch. Require all three dates in the summary and per-date QA before accepting the artifact.
+
+
+## EXP-0041C — bounded expansion batch 2: October 4–6 completed
+
+Workflow [50514549805](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50514549805) completed successfully. Compilation, synthetic FIFO/no-reuse regressions, all three daily replays, exact-decimal summary generation and artifact upload passed. Artifact [17323330882](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50514549805/artifacts/17323330882) contains 85 files; ZIP size 906,788,074 bytes; SHA-256 61556472fa1d3883671a7b88bc1ef099cb890530ee0a99fb5d4e37107123d825.
+
+Per-date event-state QA: all three dates contain 86,400 rows; sequence gap/duplicate count = 0; timestamp out-of-order count = 0; event-vs-legacy midpoint mismatches = 0; valid event midpoints = 86,400/86,400.
+
+| UTC date | Book update rows | Source-0 trade rows | Same-second overlap / gross reductions | Exact-ms overlap / gross reductions | Strict trade-before-book / gross reductions | Book-before-trade / gross reductions | Same-ms ambiguous / gross reductions | Unmatched reduction residual |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Oct 4 | 17,129,658 | 1,091,818 | 0.035870% | 0.000068% | 0.000712% | 0.035089% | 0.000068% | 99.964131% |
+| Oct 5 | 30,927,994 | 2,534,997 | 0.059512% | 0.000111% | 0.001757% | 0.057665% | 0.000090% | 99.940488% |
+| Oct 6 | 25,941,556 | 1,879,014 | 0.055994% | 0.000052% | 0.001391% | 0.054556% | 0.000047% | 99.944006% |
+
+Strict timestamp-ordered source-0 trade-before-book allocation is extremely small (0.0007–0.0018% of gross reductions), while broader same-second overlap is much larger. Same-second overlap must not be treated as executed quantity. The approximately 99.94–99.96% unmatched reduction residual is ambiguous and is not a cancellation estimate. FIFO is a quantity-allocation convention, not matching-engine reconstruction or proof of causality; source-1 RPI remains excluded and quantities remain native units.
+
+Decision: batch 2 passes engineering and source-QA gates; no participant identity, cancellation, hidden-order or trading mechanism is inferred. Keep dates separate. Next bounded batch is Oct 8–10 (Oct 7 is already a pilot/calibration date); no method changes.
+
+Next frozen batch: October 8–10 UTC. October 7 is already part of the three-date calibration pilot, so it is not repeated. No method, matching rule, threshold or interpretation changes. The workflow default is updated to these three dates. November remains sealed.
