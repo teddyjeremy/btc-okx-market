@@ -897,3 +897,10 @@ The 97-pair matched-subset sensitivity remains outstanding; the frozen pair mapp
 A second implementation revision adds actual prior 12-bar range width in basis points to the causal 5m panel, then derives prior-range-edge distances from the prior close's range position. This replaces the earlier ATR-scaled distance proxy. The signal bar remains excluded. The workflow also downloads the already-frozen 97-pair matched manifest (55 high-rejection shorts, 42 low-rejection longs) and runs a separately labelled small-sample sensitivity with lower minimum sample/training thresholds. It does not rebuild or reselect controls.
 
 Workflow [50467472206](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467472206) was in progress when this register update was committed. Its full-sample results, matched-subset results, and both deterministic hash checks must be audited before closing EXP-0047. The prior completed run and report remain preserved as a versioned audit record.
+
+
+### EXP-0041C — multi-date FIFO temporal-order pilot started
+
+Preregistration: [EXP-0041C multi-date FIFO temporal-order diagnostic](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md). The Stage 2 matching pipeline now uses cumulative-quantity interval overlap within each UTC second / exact price / side to allocate source-0 trade volume once across displayed-book reductions. It separates trade-before-book, book-before-trade and same-millisecond-ambiguous quantities, while retaining unmatched trade and reduction residuals. Event-time reduction-distance bands are also emitted.
+
+The FIFO rule is an allocation convention, not exchange matching-engine reconstruction or causal proof. The preregistered source dates are October 7 (method bridge), October 15 and October 27. Workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456) was queued when this entry was written. No cancellation rate, participant identity or strategy edge is claimed.
