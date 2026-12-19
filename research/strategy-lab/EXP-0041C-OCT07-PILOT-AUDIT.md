@@ -235,3 +235,8 @@ After reviewing the successful October 7 artifact logs, Stage 2 was extended to 
 
 Code commit: [ccec1a8](https://github.com/teddyjeremy/btc-okx-market/commit/ccec1a834939bbb4929bbb0a02dc21f6351feb32). Push validation [50082598505](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50082598505) subsequently completed successfully (compile and synthetic regressions passed; replay/matching skipped as expected for a push event). Even if the lightweight validation succeeds, the new source-ledger QA only runs during a workflow_dispatch replay/matching run; the already completed October 7 artifact predates this added QA and must not be described as having passed it. Re-run October 7 after the push validation passes to obtain those actual QA counts.
 
+
+
+## Current follow-up status (2026-12-19)
+
+The October 7 pilot remains complete for its original event-state QA and same-second/exact-ms diagnostic. A separate preregistered three-date FIFO temporal-order pilot is now running; it reuses October 7 as a method bridge and adds October 15 and 27. See [the new preregistration](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md) and workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456). The new FIFO categories are quantity-allocation proxies and do not convert unmatched residuals into cancellation estimates.
