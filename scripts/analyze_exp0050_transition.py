@@ -10,15 +10,15 @@ RISK_FLOOR_BPS=2.0
 TICK_SIZE=0.1
 COST_RT_BPS=4.0
 HORIZON=3600
-SEPARATION=3600
+EVENT_SPACING=10800
+CONTROL_SPACING=3600
 BOOTSTRAPS=4000
 SEED=5050
 
 def idx(sec,t): return int(np.searchsorted(sec,int(t),side="left"))
 
 def load_panel(q3,flow):
-    con=duckdb.connect()
-    con.execute("SET memory_limit='6GB'"); con.execute("SET threads=2")
+    con=duckdb.connect(); con.execute("SET memory_limit='6GB'"); con.execute("SET threads=2")
     q=str(Path(q3).resolve()).replace("'","''"); f=str(Path(flow).resolve()).replace("'","''")
     d=con.execute(f"""SELECT b.sec::BIGINT sec,b.mid::DOUBLE mid,b.spread_bps::DOUBLE spread,
       b.bid_depth_10::DOUBLE bid10,b.ask_depth_10::DOUBLE ask10,
@@ -84,22 +84,27 @@ def main():
     evfile=next(Path("exp0049-source").rglob("event_ledger.csv"))
     flowfile=next(Path("exp0049-source").rglob("source0.parquet"))
     d=load_panel(q3,flowfile); sec=d.sec.to_numpy(); mid=d.mid.to_numpy(); vol=volatility5(sec,mid)
-    ev=pd.read_csv(evfile); original_n=len(ev)
-    ev=ev[ev.family.isin(FAMILIES)].copy(); ev["direction"]=ev.family.map(FAMILIES)
-    dt=pd.to_datetime(ev.sec,unit="s",utc=True); ev["date"]=dt.dt.strftime("%Y-%m-%d")
-    ev["tod"]=dt.dt.hour*60+dt.dt.minute
-    ev=ev.sort_values(["sec","family"]).drop_duplicates("sec")
-    # Greedy one event per 60m forward window across all four families.
-    keep=[]; last=-10**18
-    for r in ev.itertuples():
-        if int(r.sec)-last>=SEPARATION: keep.append(r); last=int(r.sec)
-    ev=pd.DataFrame([r._asdict() for r in keep])
+    original=pd.read_csv(evfile); original_n=len(original)
+    original=original[original.family.isin(FAMILIES)].copy()
+    original["direction"]=original.family.map(FAMILIES)
+    dt=pd.to_datetime(original.sec,unit="s",utc=True); original["date"]=dt.dt.strftime("%Y-%m-%d")
+    original["tod"]=dt.dt.hour*60+dt.dt.minute
+    original_by_family={f:np.sort(g.sec.to_numpy(dtype=np.int64)) for f,g in original.groupby("family")}
+    # One event per family per 3h block; other families remain separate and are day-clustered.
+    chosen=[]
+    for fam,g in original.sort_values("sec").groupby("family",sort=True):
+        last=-10**18
+        for r in g.itertuples():
+            if int(r.sec)-last>=EVENT_SPACING:
+                chosen.append(r); last=int(r.sec)
+    ev=pd.DataFrame([r._asdict() for r in chosen]).sort_values("sec")
     ev["i"]=ev.sec.map(lambda t:idx(sec,t))
     ev=ev[(ev.i<len(sec))&(ev.i>=301)].copy()
     ev=ev[ev.apply(lambda r:sec[int(r.i)]==int(r.sec) and idx(sec,int(r.sec)+HORIZON)<len(sec)
         and sec[idx(sec,int(r.sec)+HORIZON)]-(int(r.sec)+HORIZON)<=2,axis=1)].copy()
     ev["vol5"]=ev.i.map(lambda i:vol[int(i)]); ev=ev[np.isfinite(ev.vol5)].copy()
 
+    # Candidate controls on completed 5m grid; date-specific quintiles use prior 5m volatility.
     grid=[]
     for t in range(((int(sec[0])+299)//300)*300,int(sec[-1])-HORIZON,300):
         i=idx(sec,t); j=idx(sec,t+HORIZON)
@@ -122,8 +127,6 @@ def main():
     events=pd.DataFrame(erows)
     if events.empty: raise RuntimeError("No events survived data continuity checks")
 
-    # Candidate controls must be outside +/-60m of every original catalogue event.
-    allsec=np.sort(pd.read_csv(evfile).sec.to_numpy(dtype=np.int64))
     c["preflow"]=np.nan; c["prereturn"]=np.nan; c["spread"]=np.nan
     for k,r in c.iterrows():
         i=int(r.i); a=idx(sec,int(r.sec)-30); a31=idx(sec,int(r.sec)-31)
@@ -131,15 +134,26 @@ def main():
         c.loc[k,"preflow"]=float(d.f0.iloc[a:i].sum())
         c.loc[k,"prereturn"]=float(np.log(mid[i-1]/mid[a31])*1e4)
         c.loc[k,"spread"]=float(d.spread.iloc[i-1])
-    near=np.searchsorted(allsec,c.sec.to_numpy()); left=np.maximum(near-1,0); right=np.minimum(near,len(allsec)-1)
-    distance=np.minimum(abs(c.sec.to_numpy()-allsec[left]),abs(c.sec.to_numpy()-allsec[right]))
-    c=c[(distance>=SEPARATION)].dropna(subset=["preflow","prereturn","spread"]).copy()
-    if c.empty: raise RuntimeError("No control candidates after event exclusion")
+    c=c.dropna(subset=["preflow","prereturn","spread"]).copy()
+    if c.empty: raise RuntimeError("No control candidates with valid pre-context")
     scales={k:max(float(c[k].std()),1e-6) for k in ["preflow","prereturn","spread"]}
-    used=[]; cr=[]; pairs=[]
+    used={f:[] for f in FAMILIES}; cr=[]; pairs=[]; eligible_by_family={}
     for e in events.itertuples():
-        pool=c[(c.date==e.date)&(c.vol_q==e.vol_q)&((c.tod-e.tod).abs()<=120)]
-        pool=pool[~pool.sec.map(lambda x:any(abs(int(x)-u)<SEPARATION for u in used))]
+        fam=e.family; original_times=original_by_family[fam]
+        # A control's 60m forward window must contain no original same-family event.
+        # It must also not overlap a retained same-family event's 60m outcome window.
+        pool=c[(c.date==e.date)&(c.vol_q==e.vol_q)&((c.tod-e.tod).abs()<=120)].copy()
+        times=pool.sec.to_numpy(dtype=np.int64)
+        npos=np.searchsorted(original_times,times,side="left")
+        has_future=np.zeros(len(times),dtype=bool)
+        validpos=npos<len(original_times)
+        has_future[validpos]=original_times[npos[validpos]]<=times[validpos]+HORIZON
+        chosen_times=np.sort(events.loc[events.family==fam,"sec"].to_numpy(dtype=np.int64))
+        p=np.searchsorted(chosen_times,times); l=np.maximum(p-1,0); rr=np.minimum(p,len(chosen_times)-1)
+        near=np.minimum(abs(times-chosen_times[l]),abs(times-chosen_times[rr]))<HORIZON
+        pool=pool.loc[~has_future & ~near].copy()
+        eligible_by_family[fam]=eligible_by_family.get(fam,0)+len(pool)
+        pool=pool[~pool.sec.map(lambda x:any(abs(int(x)-u)<CONTROL_SPACING for u in used[fam]))]
         if pool.empty: continue
         s=1 if e.direction=="long" else -1
         md=((pool.preflow*s-e.preflow_dir)/scales["preflow"])**2
@@ -150,11 +164,11 @@ def main():
         for x in pool.itertuples():
             o=outcome(d,int(x.i),e.direction,e.raw_risk_bps)
             if o is None: continue
-            used.append(int(x.sec)); vals.append(o)
-            cr.append(dict(event_id=e.event_id,family=e.family,direction=e.direction,
+            used[fam].append(int(x.sec)); vals.append(o)
+            cr.append(dict(event_id=e.event_id,family=fam,direction=e.direction,
                 control_sec=int(x.sec),date=e.date,match_distance=float(x.match_distance),**o))
         if vals:
-            pairs.append(dict(event_id=e.event_id,family=e.family,direction=e.direction,date=e.date,
+            pairs.append(dict(event_id=e.event_id,family=fam,direction=e.direction,date=e.date,
                 event_net_bps=float(e.terminal_net_bps),
                 control_net_bps=float(np.mean([v["terminal_net_bps"] for v in vals])),
                 diff_bps=float(e.terminal_net_bps-np.mean([v["terminal_net_bps"] for v in vals])),
@@ -183,20 +197,22 @@ def main():
     if len(test): test["q_bh"]=bh(test.p_cluster_boot)
     test.to_csv(OUT/"cluster_bootstrap_comparisons.csv",index=False)
     meta=dict(experiment="EXP-0050",panel_seconds=len(d),source0_trade_seconds=len(pd.read_parquet(flowfile)),
-      original_catalogue_rows=original_n,eligible_deoverlapped_events=len(events),
+      original_catalogue_rows=original_n,selected_deoverlapped_events=len(events),
       matched_event_count=int(pairs.event_id.nunique()) if len(pairs) else 0,
       controls=len(controls),control_coverage_fraction=float(pairs.event_id.nunique()/len(events)) if len(events) else 0,
+      eligible_control_candidates_by_family=eligible_by_family,
+      event_sampling="one event per family per 3h; event windows within family do not overlap",
       volatility_matching="same UTC date and date-specific completed-5m realized-volatility quintile",
       other_matching="same direction; within +/-120m; nearest signed pre-flow, pre-return and spread",
-      event_overlap="greedy chronological de-overlap; at least 60m between retained event timestamps",
-      control_exclusion="at least 60m from any original catalogue event; selected control windows separated by at least 60m",
-      risk_floor_bps=RISK_FLOOR_BPS,tick_size= TICK_SIZE,terminal_cost_assumption_round_trip_bps=COST_RT_BPS,
+      control_exclusion="control 60m forward window contains no original same-family event and does not overlap a retained same-family event window; selected controls per family separated by 60m",
+      risk_floor_bps=RISK_FLOOR_BPS,tick_size=TICK_SIZE,terminal_cost_assumption_round_trip_bps=COST_RT_BPS,
       bootstrap="UTC-day cluster bootstrap, 4000 resamples; BH correction across available family tests",
       limitations=["Aggregate depth does not identify owners or distinguish cancellations/amendments from executions.",
         "Source-0 trades only; source-1/RPI excluded.","Matched controls are observational, not causal counterfactuals.",
         "First-passage barriers are midpoint observations, not fills.",
         "Terminal net return crosses observed half-spread and assumes 1bp/side fee plus 1bp/side slippage.",
         "OI/positioning not joined; requires coverage-aware lagged join from Oct 13 onward.",
+        "Cross-family event windows can overlap; uncertainty is clustered by UTC date.",
         "No promotion without executable next-bid/ask replay and dynamic structural exits."])
     (OUT/"coverage_and_method.json").write_text(json.dumps(meta,indent=2))
     print(json.dumps(meta,indent=2)); print("\nFAMILY OUTCOMES\n",fam.to_string(index=False))
