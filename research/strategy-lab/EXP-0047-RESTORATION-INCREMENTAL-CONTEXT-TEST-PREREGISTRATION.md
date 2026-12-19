@@ -96,8 +96,10 @@ Aggregated L2 does not identify order owners or prove cancellation, replenishmen
 October is discovery data only. November must remain unused until the full model, feature definitions and decision criteria are frozen. No claim of a >3:1 win/loss ratio or live-ready strategy is permitted from this experiment.
 
 
-## Execution audit addendum — 2026-12-19
+## Execution audit addendum — corrected run and remaining gates (2026-12-19)
 
-The first run (50464029905) completed, but the output audit found a sample-definition defect in barrier resolution: the classifier was trained only on already-resolved events, excluding "neither" outcomes. Consequently, resolution had no negative class and was skipped. MFE/MAE and target-first conditional-on-resolution comparisons did run, but the preregistered resolution objective was not completed.
+The first run [50464029905](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50464029905) had the resolution-sample bug described in the earlier audit note. The corrected run [50464485830](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50464485830) now includes target_first, stop_first and neither in the resolution sample, and only target_first/stop_first in the conditional target-first sample. All32 primary comparisons were emitted.
 
-The implementation is corrected: barrier resolution includes target_first, stop_first and neither; target-first conditional includes only target_first and stop_first. A regression test explicitly asserts these sample definitions. The corrected rerun must emit the complete 32-comparison primary family (2 event families ×2 restoration definitions ×2 horizons ×4 outcomes) before EXP-0047 is considered complete. This addendum preserves the original plan and does not change hypotheses or thresholds.
+Four BH q<.05 results occur only for high-rejection-short barrier resolution: same-price restoration at30m/60m and near-touch restoration at30m/60m. No target-first-conditional result survives BH, and MFE/MAE predictive error is not improved. This is not a directional edge.
+
+The run is **not yet considered a complete preregistered test**. Static audit found that the model baseline omits frozen event-geometry covariates specified in Section3; it includes prior-panel volatility, returns, range position, ATR, flow/CVD, spread, depth and imbalance, but not distance to the prior range reference and event-specific rejection geometry. The 97-pair matched-subset sensitivity, context-block ablations, full feature/date/family missingness matrix and deterministic output-hash rerun also remain outstanding. Complete these before closing EXP-0047 or deciding whether restoration deserves executable replay. Full first-run audit: `EXP-0047-FIRST-CORRECTED-RUN-AUDIT.md`.
