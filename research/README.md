@@ -65,4 +65,10 @@ Question 1.1 is complete. Its corrected descriptive evidence report is [Question
 
 Question 1.2 — **How does price respond to aggressive buying and selling?** — is now documented in [Question 1.2 deep dive](01-price-formation/question-1.2-aggressive-buying-selling.md). It uses the existing October trade and 50-level book archive and corrected analysis run [49111270610](https://github.com/teddyjeremy/btc-okx-market/actions/runs/49111270610). The measured association between taker-flow imbalance and forward midpoint return is positive but modest, weakening from +0.05710 at one second to +0.02070 at sixty seconds. Thinner opposing displayed depth is associated with larger five-second moves, including within broad flow-size buckets. These are descriptive associations, not causal identification or a validated trading edge.
 
-The October trade archive lacks the final eight UTC hours of the month. Event-time sequencing, quote/trade decomposition, full multivariable controls, block-bootstrap uncertainty for the event-level estimates, chronological out-of-sample validation, and realistic execution testing remain limitations. Continue to the next Module 1 question only after this answer is accepted as complete.
+The October trade archive lacks the final eight UTC hours of the month. Event-time sequencing, quote/trade decomposition, full multivariable controls, block-bootstrap uncertainty for the event-level estimates, chronological out-of-sample validation, and realistic execution testing remain limitations.
+
+## 5-minute strategy research status
+
+The parallel strategy track is maintained in [strategy-lab/README.md](strategy-lab/README.md), with its chronological evidence inventory in [strategy-lab/MASTER-RESEARCH-ROADMAP.md](strategy-lab/MASTER-RESEARCH-ROADMAP.md) and experiment audit trail in [strategy-lab/experiment-register.md](strategy-lab/experiment-register.md).
+
+Current status: **V0.0 — no validated long or short strategy**. Indicators are studied as observable reference points that may help explain other participants' behaviour, not as an automatic indicator stack. Public aggregate data cannot identify institutions, market makers or individual traders. October is discovery only; November remains sealed. EXP-0047 remains incomplete pending revised model outputs and its 97-pair matched-subset sensitivity.
