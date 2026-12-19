@@ -878,10 +878,10 @@ Results report: `EXP-0045C-FULL-CATALOGUE-RESTORATION-RESULTS.md`; reproducible 
 |---|---|---|
 | EXP-0045C 97-pair matched event/control restoration pilot | COMPLETE — exploratory, no promotion | Existing work, not pending: 97 pairs (55 high-rejection shorts, 42 low-rejection longs), 80,275 depletion episodes across 194 samples. High-rejection short bid-side same-price restoration was lower than controls at 1s (11.83% vs14.03%) and 5s (29.61% vs33.53%); low-rejection long ask-side near-touch restoration at 5s was 21.69% vs27.85%. Exact same-ms/same-price/same-side source-0 trade linkage occurred in only5/80,275 episodes. See `EXP-0045C-PRESIGNAL-DEPTH-RESTORATION-PILOT.md`. |
 | EXP-0046 | SUPERSEDED BEFORE EXECUTION | Original draft duplicated the already completed 97-pair matched-control extraction and restoration pilot. Corrected document records existing work and prevents a redundant rerun. No EXP-0046 market experiment was run. |
-| EXP-0047 | PREREGISTERED — NOT RUN | Test whether full-catalogue restoration features add out-of-date information beyond strictly pre-signal volatility, range, spread, depth, flow and event geometry. Continuous predictors, date-purged folds, date-clustered inference and BH correction. Partial OI/positioning coverage is secondary and separately sampled. See `EXP-0047-RESTORATION-INCREMENTAL-CONTEXT-TEST-PREREGISTRATION.md`. No strategy promotion. |
+| EXP-0047 | COMPLETE — diagnostic / no promotion | Final full-catalogue and frozen 97-event matched-subset tests completed in workflow50467778257. Three of32 full-catalogue primary comparisons survive BH, all barrier-resolution only; zero of24 matched-subset comparisons survive BH. No directional rule promoted. See `EXP-0047-FINAL-DIAGNOSTIC-50467778257.md`. |
 
 
-### EXP-0047 — first corrected run completed; preregistered study still incomplete
+### EXP-0047 — historical interim run 50464485830 (superseded)
 
 Corrected run [50464485830](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50464485830) succeeded and uploaded artifact [17300511774](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50464485830/artifacts/17300511774). It emitted all32 planned primary outcome comparisons, with 1,111 events joined, 88.74% complete pre-signal context coverage, OOF n=393 high-rejection shorts / n=452 low-rejection longs, and24 contributing date clusters.
 
@@ -889,14 +889,14 @@ Four comparisons survive BH q<.05, all for high-rejection-short barrier resoluti
 
 **Audit limitation and implementation revision:** the first corrected baseline omitted preregistered event-geometry covariates. A subsequent code revision (commits 34e9da13a8bbf8c4641a606f66a1171824d3dc02, ab839759adbebcd295256c6e2d94f550c80698a5, 2ea19c7a6ee8b195fd96cdcae775f5a3320439c4, e54c01fc62601ba0ebcad94b49ffc037fc956ecb) adds prior-bar geometry, context-block ablations, feature/date/family missingness and a full deterministic rerun/hash comparison. The revised workflow [50466923322](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322) completed successfully and uploaded artifact [17300918150](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322/artifacts/17300918150). After adding prior-bar event-geometry proxies, three of 32 primary comparisons survive BH q<.05, all for high-rejection-short barrier resolution: same-price restoration at30m (+0.004028 Brier improvement, CI[+0.000810,+0.007954], q=.042662) and60m (+0.002947, CI[+0.000602,+0.006781], q=.022398); near-touch restoration at60m (+0.001656, CI[+0.000313,+0.003831], q=.022398). Near-touch at30m narrowly misses (q=.051995). No target-first-conditional or MFE/MAE predictive comparison survives. The six output files passed byte-identical deterministic rerun comparison. Full report: [EXP-0047 revised run](EXP-0047-REVISED-RUN-50466923322.md).
 
-The 97-pair matched-subset sensitivity remains outstanding; the frozen pair mapping is available in artifact17148796742 from workflow50124370194. EXP-0047 remains OPEN and no strategy is promoted.
+This was an interim state only. It was superseded by the exact-range-geometry and matched-subset rerun below, then by final workflow50467778257. Do not use this historical OPEN status.
 
 
-### EXP-0047 — exact range geometry and frozen matched-subset rerun underway
+### EXP-0047 — historical exact-geometry run 50467472206 (superseded by final metadata-corrected run)
 
 A second implementation revision adds actual prior 12-bar range width in basis points to the causal 5m panel, then derives prior-range-edge distances from the prior close's range position. This replaces the earlier ATR-scaled distance proxy. The signal bar remains excluded. The workflow also downloads the already-frozen 97-pair matched manifest (55 high-rejection shorts, 42 low-rejection longs) and runs a separately labelled small-sample sensitivity with lower minimum sample/training thresholds. It does not rebuild or reselect controls.
 
-Workflow [50467472206](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467472206) was in progress when this register update was committed. Its full-sample results, matched-subset results, and both deterministic hash checks must be audited before closing EXP-0047. The prior completed run and report remain preserved as a versioned audit record.
+Workflow50467472206 completed successfully and established the numerical results later reproduced in workflow50467778257. Its matched-subset summary metadata was corrected in the final run. The final report and closure decision are recorded in [EXP-0047-FINAL-DIAGNOSTIC-50467778257.md](EXP-0047-FINAL-DIAGNOSTIC-50467778257.md).
 
 
 ### EXP-0041C — multi-date FIFO temporal-order pilot started
