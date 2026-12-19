@@ -63,6 +63,56 @@ print({"synthetic_gross_reduction": row[0], "same_second_trade": row[1],
        "exact_ms_match": row[2], "matched_once": row[3],
        "unmatched_residual": row[4], "status": "PASS"})
 
+# FIFO cumulative-quantity intervals classify strict temporal order without reusing
+# trade volume. Same-millisecond matches remain explicitly ambiguous.
+fifo_row=con.execute("""
+ WITH bms AS (
+   SELECT ts_ms,sec,side,price,sum(reduce_qty) reduce_qty
+   FROM b GROUP BY 1,2,3,4
+ ),
+ ta AS (
+   SELECT ts_ms,CAST(ts_ms // 1000 AS BIGINT) sec,
+     CASE WHEN lower(side)='buy' THEN 'ask' ELSE 'bid' END side,
+     price,sum(qty) trade_qty
+   FROM t GROUP BY 1,2,3,4
+ ),
+ bo AS (
+   SELECT *,sum(reduce_qty) OVER(PARTITION BY sec,side,price ORDER BY ts_ms
+     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)-reduce_qty q0,
+     sum(reduce_qty) OVER(PARTITION BY sec,side,price ORDER BY ts_ms
+     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) q1
+   FROM bms
+ ),
+ to_ AS (
+   SELECT *,sum(trade_qty) OVER(PARTITION BY sec,side,price ORDER BY ts_ms
+     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)-trade_qty q0,
+     sum(trade_qty) OVER(PARTITION BY sec,side,price ORDER BY ts_ms
+     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) q1
+   FROM ta
+ ),
+ matched AS (
+   SELECT b.sec,b.side,b.price,
+     sum(CASE WHEN t.ts_ms<b.ts_ms THEN greatest(0,least(b.q1,t.q1)-greatest(b.q0,t.q0)) ELSE 0 END) trade_before_book,
+     sum(CASE WHEN t.ts_ms>b.ts_ms THEN greatest(0,least(b.q1,t.q1)-greatest(b.q0,t.q0)) ELSE 0 END) book_before_trade,
+     sum(CASE WHEN t.ts_ms=b.ts_ms THEN greatest(0,least(b.q1,t.q1)-greatest(b.q0,t.q0)) ELSE 0 END) same_ms
+   FROM bo b JOIN to_ t
+     ON b.sec=t.sec AND b.side=t.side AND b.price=t.price
+    AND b.q0<t.q1 AND t.q0<b.q1
+   GROUP BY 1,2,3
+ )
+ SELECT trade_before_book,book_before_trade,same_ms,
+   trade_before_book+book_before_trade+same_ms matched_total,
+   (SELECT sum(reduce_qty) FROM b)-trade_before_book-book_before_trade-same_ms unmatched_reduce,
+   (SELECT sum(qty) FROM t)-trade_before_book-book_before_trade-same_ms unmatched_trade
+ FROM matched
+""").fetchone()
+fifo_expected=(3.0,2.0,2.0,7.0,3.0,0.0)
+if tuple(float(x) for x in fifo_row)!=fifo_expected:
+    raise AssertionError(f"FIFO temporal allocation mismatch: {fifo_row}, expected {fifo_expected}")
+print({"fifo_trade_before_book":fifo_row[0],"fifo_book_before_trade":fifo_row[1],
+       "fifo_same_ms_ambiguous":fifo_row[2],"fifo_matched_once":fifo_row[3],
+       "fifo_unmatched_reduction":fifo_row[4],"fifo_unmatched_trade":fifo_row[5],"status":"PASS"})
+
 # Fractional-quantity precision regression: aggregation must retain exact decimal sums.
 con.execute("CREATE TABLE fractional_book(q DECIMAL(38,18))")
 con.execute("INSERT INTO fractional_book VALUES (0.100000000000000001), (0.200000000000000002)")
