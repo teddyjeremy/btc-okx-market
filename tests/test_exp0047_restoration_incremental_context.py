@@ -1,5 +1,8 @@
+import sys
+from pathlib import Path
 import numpy as np
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.analyze_exp0047_restoration_incremental_context import bh_adjust, date_folds
 
 def test_date_folds_keep_test_dates_out_of_train_and_purge_adjacent_days():
