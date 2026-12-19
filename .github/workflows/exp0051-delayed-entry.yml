@@ -1,0 +1,58 @@
+name: EXP-0051 delayed-entry breakdown replay
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/analyze_exp0051_delayed_entry.py"
+      - ".github/workflows/exp0051-delayed-entry.yml"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0051-delayed-entry
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download existing Q3 one-second liquidity panel
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: q3-source
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen October opportunity catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-50090643372
+          path: events-source
+          repository: ${{ github.repository }}
+          run-id: 50090643372
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download EXP-0049 source-0 flow
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0049-october-transition-study-50501939918
+          path: exp0049-source
+          repository: ${{ github.repository }}
+          run-id: 50501939918
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Run frozen post-confirmation replay
+        run: python scripts/analyze_exp0051_delayed_entry.py
+      - name: Upload EXP-0051 outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0051-delayed-entry-replay-${{ github.run_id }}
+          path: research-output/exp0051-delayed-entry/
+          if-no-files-found: warn
+          retention-days: 30
