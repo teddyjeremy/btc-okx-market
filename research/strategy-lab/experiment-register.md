@@ -940,3 +940,13 @@ Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/a
 All percentages are shares of gross displayed-book reductions under strict same-second / exact-price / side cumulative-quantity FIFO allocation. Unmatched reduction is not a cancellation estimate. No order identity, cancellation, intent or directional edge is inferred. Full report: [EXP-0041C October 1–3 expansion results](EXP-0041C-OCTOBER-01-03-EXPANSION-RESULTS-50481346030.md).
 
 **Decision:** engineering and per-date QA gate passed. Next bounded batch: October 4–6. Add hour-of-day reduction panel before intraday conclusions; preserve calibration dates and avoid double-counting. October remains discovery-only; November remains sealed.
+
+
+## EXP-0048 — October 7 L2 transition pilot (diagnostic only)
+
+- Reused the frozen EXP-0043 rejection events and corrected EXP-0045C October 7 L2 window artifact (run 50119274786, artifact 17146119991). Scope: 42 events only (18 high-rejection shorts, 24 low-rejection longs), each with 60s pre/post L2 windows.
+- Event-level aggregate native-quantity net changes (adds minus reductions): high-rejection short pre ask -414.85 / bid -2,017.74; post ask -2,135.03 / bid +1,572.20. Low-rejection long pre ask -633.79 / bid -804.28; post ask +699.93 / bid -1,863.14. These are descriptive gross book changes, not cancellations, inventory or owner behaviour.
+- Median signed midpoint movement in the next 60s was adverse for both groups: -0.95bps high-rejection short (n=18), -0.74bps low-rejection long (n=24); means were -0.17bps and +0.26bps respectively. No consistent immediate directional follow-through.
+- No matched controls, source-0 trade-flow sequence, regime/OI join or executable replay in this pilot. Do not promote or generalise; no new strategy edge.
+- Report: [EXP-0048 October 7 L2 transition pilot](EXP-0048-OCT07-L2-TRANSITION-PILOT.md).
+- Next: proceed to the month-wide joined transition study using the full October event universe and Q3 panel. Required Q3 liquidity-enriched artifact run 49487211487 (2.20GB) was identified; direct artifact download through the connector failed. No month-wide result has been claimed.
