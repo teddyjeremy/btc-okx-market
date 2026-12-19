@@ -919,3 +919,9 @@ Workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/run
 All values are shares of gross displayed-book reductions in native units under the strict same-second/exact-price/side cumulative-quantity FIFO convention. Same-second overlap is not proof of execution; the strict trade-before-book share is only 0.0010–0.0021%. The unmatched residual is not a cancellation estimate. The method cannot identify order owners, cancellations, hidden liquidity, participant intent or causal order matching. Source 1 RPI remains excluded. Full report: [EXP-0041C three-date pilot results](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
 
 **Decision:** pilot measurement and engineering gates pass. Expand the frozen method to remaining October dates in bounded batches with per-date QA, missingness, hourly and event-time distance breakdowns. Preserve pilot dates as calibration and avoid double-counting. No strategy promotion; October remains discovery-only and November remains sealed.
+ 
+### EXP-0041C — remaining-October expansion, batch 1 queued
+
+The workflow now validates its exact-decimal summary against the requested date list, removing the previous hard-coded three-date expectation. Batch 1 is October 1–3 UTC, workflow [50479428657](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50479428657), currently pending behind a redundant workflow revision run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278). The latter replays the original October 7/15/27 pilot dates and adds no new coverage. Do not count either run as complete until the artifact and per-date metadata are inspected.
+
+Known workflow limitation: the pipeline exports event-time distance-band totals, but no complete hour-of-day reduction panel yet. Hourly stratification is a required follow-up before intraday conclusions. The October 1–3 batch is not yet complete and no new results are claimed.
