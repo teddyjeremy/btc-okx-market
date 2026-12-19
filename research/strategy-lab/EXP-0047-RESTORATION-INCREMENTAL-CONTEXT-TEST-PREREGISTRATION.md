@@ -1,6 +1,6 @@
 # EXP-0047 — Does restoration add information beyond pre-signal market context?
 
-**Status:** preregistered; not yet executed  
+**Status:** preregistered; first execution audited and corrected rerun underway  
 **Discovery:** October 2026 only  
 **Validation:** November remains sealed  
 **Parent:** EXP-0045C full-catalogue and matched-control restoration work  
@@ -94,3 +94,10 @@ Even if these conditions pass, no trading rule is promoted. The next stage must 
 Aggregated L2 does not identify order owners or prove cancellation, replenishment by the same participant, hidden liquidity, institutional activity, market-maker intent, stop placement or manipulation. Restoration may be a proxy for activity, volatility or price migration.
 
 October is discovery data only. November must remain unused until the full model, feature definitions and decision criteria are frozen. No claim of a >3:1 win/loss ratio or live-ready strategy is permitted from this experiment.
+
+
+## Execution audit addendum — 2026-12-19
+
+The first run (50464029905) completed, but the output audit found a sample-definition defect in barrier resolution: the classifier was trained only on already-resolved events, excluding "neither" outcomes. Consequently, resolution had no negative class and was skipped. MFE/MAE and target-first conditional-on-resolution comparisons did run, but the preregistered resolution objective was not completed.
+
+The implementation is corrected: barrier resolution includes target_first, stop_first and neither; target-first conditional includes only target_first and stop_first. A regression test explicitly asserts these sample definitions. The corrected rerun must emit the complete 32-comparison primary family (2 event families ×2 restoration definitions ×2 horizons ×4 outcomes) before EXP-0047 is considered complete. This addendum preserves the original plan and does not change hypotheses or thresholds.
