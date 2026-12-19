@@ -325,3 +325,12 @@ The three-date FIFO temporal-order pilot (October 7, 15 and 27) completed in [wo
 The strict FIFO trade-before-book share of gross reductions was 0.001027% (Oct7), 0.002112% (Oct15) and 0.001285% (Oct27). The unmatched reduction residual was 99.936–99.945%. Same-second overlap was 0.055–0.064%, demonstrating why same-second matching must not be described as a same-event execution match. The unmatched residual is not a cancellation estimate; the FIFO method is not matching-engine reconstruction or causal attribution. See [EXP-0041C pilot report](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
 
 **Next gate:** run the frozen pipeline on remaining October dates in bounded batches, retain per-date QA and missingness, then publish a month-wide per-date panel with hour and event-time distance breakdowns. Do not pool blindly or count pilot dates twice. No market-maker, institutional, cancellation, spoofing or directional edge claim is justified by this pilot. October remains discovery-only; November remains sealed.
+
+ 
+## EXP-0041C remaining-October expansion — batch 1 queued (2026-12-19)
+
+The multi-date workflow was generalized so the exact-decimal summary validates against the supplied date list rather than assuming exactly three rows. Its first expansion batch is October 1–3 UTC. Workflow [50479428657](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50479428657) was created by the workflow-file commit and is currently pending behind the earlier queued run in the same non-cancelling concurrency group. Do not count a batch as complete until all dates have per-date stage metadata, matching metadata, event-state QA, summary rows and uploaded artifacts.
+
+A documentation/preregistration push also created run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278) from the earlier workflow revision; it is a redundant re-run of the original three pilot dates, not new October coverage. Preserve its run record but do not treat it as an additional sample. The October 1–3 batch is the first new coverage batch.
+
+The current workflow still emits event-time distance bands but not a complete hour-of-day reduction panel. Hourly stratification remains a separate analysis gate and must be added before interpreting intraday patterns. Continue in small batches, reconcile per-date results, and never infer cancellation or participant intent from unmatched residuals.
