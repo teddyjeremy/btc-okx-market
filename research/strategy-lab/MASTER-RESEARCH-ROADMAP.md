@@ -357,3 +357,10 @@ Initial first-passage results do not show a robust rule: high-rejection shorts r
 Audit found the matching code did not implement the volatility-quintile condition described in its comment; only 172/2,011 events received controls; there is no date-cluster bootstrap or multiple-testing correction; event overlap remains; and extremely small initial-risk values make normalized R excursions unstable. The paired-control subset is exploratory and not representative. OI/positioning was not joined. No family is promoted.
 
 **Next:** EXP-0050 should correct measurement and control design for these same four mechanisms: tick-aware risk floor, raw-bps plus R reporting, actual volatility-regime matching, match-coverage audit, disjoint/overlap handling, UTC-day block uncertainty and a small preregistered comparison set. Then test whether post-event flow persistence/flip, reference acceptance and depth response add information beyond the event label. Add OI/positioning only from its true October 13 coverage onward with lag. Do not expand to more indicator screens or return to calendar FIFO expansion.
+
+
+### EXP-0050 implementation and execution gate (2026-12-19)
+
+EXP-0050 is preregistered in [EXP-0050-PREREGISTRATION.md](EXP-0050-PREREGISTRATION.md). Code `scripts/analyze_exp0050_transition.py` and workflow `.github/workflows/exp0050-transition-study.yml` are committed. Workflow [50504155379](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504155379) is queued.
+
+This corrects EXP-0049's sparse/non-volatility-matched controls and unstable near-zero R denominators. It uses a chronological 60m de-overlap, same-date/direction/date-specific completed-5m volatility quintile controls, ±120m matching, event-free control windows, a risk floor based on max(original risk, 2bps, two ticks, two spreads), raw bps and R outputs, UTC-day cluster bootstrap and BH adjustment. It reuses the EXP-0049 source-0 flow artifact and Q3 panel rather than reprocessing raw trades. No OI/positioning join in this pass. Wait for output and inspect coverage and QA before interpreting any result; do not relax matching constraints post hoc.
