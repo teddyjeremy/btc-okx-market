@@ -25,14 +25,15 @@ def day_ci(frame, value, seed):
     x=frame.dropna(subset=[value]).copy()
     groups={d:g[value].to_numpy(float) for d,g in x.groupby("date")}
     days=np.array(sorted(groups))
-    if len(days)<2 or not len(x): return (float(x[value].mean()) if len(x) else np.nan,np.nan,np.nan,len(days))
+    if len(days)<2 or not len(x): return (float(x[value].mean()) if len(x) else np.nan,np.nan,np.nan,len(days),np.nan)
     rng=np.random.default_rng(seed); draws=np.empty(BOOT)
     for k in range(BOOT):
         chosen=rng.choice(days,size=len(days),replace=True)
         vals=np.concatenate([groups[d] for d in chosen])
         draws[k]=vals.mean()
     lo,hi=np.quantile(draws,[.025,.975])
-    return float(x[value].mean()),float(lo),float(hi),len(days)
+    p=min(1.0,2*min(float(np.mean(draws<=0)),float(np.mean(draws>=0))))
+    return float(x[value].mean()),float(lo),float(hi),len(days),p
 
 def bh_adjust(pvals):
     p=np.asarray(pvals,dtype=float); n=len(p)
@@ -144,7 +145,7 @@ def main():
         d["large_q20"]=series.rolling("7D",closed="left",min_periods=288).quantile(.20).to_numpy()
         d["vol_q"]=d.groupby("date").prior_rv5.transform(
             lambda x:pd.qcut(x.rank(method="first"),5,labels=False,duplicates="drop"))
-        base=d.valid_book & d.large_share.notna() & d.large_q80.notna() & d.imbalance.abs().ge(.20)
+        base=d.valid_book & d.large_share.notna() & d.large_q80.notna() & d.imbalance.abs().ge(.20) & d.prior_rv5.notna() & d.prior_ret_bps.notna() & d.prior_spread.notna() & d.prior_depth10.notna()
         d["direction"]=np.where(d.imbalance>0,"long","short")
         d["concentration_group"]=np.select(
             [base & d.large_share.ge(d.large_q80),base & d.large_share.le(d.large_q20)],
@@ -174,15 +175,22 @@ def main():
                     max_share=float(row.max_share),hhi=float(row.hhi),vol_q=int(row.vol_q),
                     prior_rv5=float(row.prior_rv5),prior_ret_bps=float(row.prior_ret_bps),
                     prior_spread=float(row.prior_spread),prior_depth10=float(row.prior_depth10),
-                    spread=float(row.spread),**vals))
+                    spread=float(row.spread),
+                    mfe_60m_bps=(float((np.max(d.high_mid.iloc[i+1:i+13])/float(row.close_mid)-1)*10000) if direction=="long" else float((float(row.close_mid)-np.min(d.low_mid.iloc[i+1:i+13]))/float(row.close_mid)*10000)),
+                    mae_60m_bps=(float((np.min(d.low_mid.iloc[i+1:i+13])/float(row.close_mid)-1)*10000) if direction=="long" else float((float(row.close_mid)-np.max(d.high_mid.iloc[i+1:i+13]))/float(row.close_mid)*10000)),**vals))
         ev=pd.DataFrame(events)
         if ev.empty: raise RuntimeError("No large-concentration/fragmented events; inspect coverage and thresholds")
         # Match each high-concentration event to up to two fragmented-flow events.
         feature_cols=["log_qty","abs_imbalance","prior_rv5","prior_ret_bps","prior_spread","prior_depth10"]
         d["log_qty"]=np.log(d.total_qty.replace(0,np.nan))
         ev["log_qty"]=np.log(ev.total_qty)
+        ev["abs_imbalance"]=ev.imbalance.abs()
         high=ev[ev.group.eq("large_concentrated")].copy()
         low=ev[ev.group.eq("fragmented")].copy()
+        # Exclude fragmented controls whose 60m outcome windows overlap high-event windows.
+        high_times=high.bucket_sec.to_numpy(dtype=np.int64)
+        if len(high_times):
+            low=low.loc[~low.bucket_sec.map(lambda t: bool(np.any(np.abs(high_times-int(t))<3600)))].copy()
         matches=[]; used=set()
         for e in high.itertuples():
             pool=low[(low.date==e.date)&(low.direction==e.direction)&(low.vol_q==e.vol_q)].copy()
@@ -228,23 +236,17 @@ def main():
                                 event_net=float(getattr(e,netcol)),control_net=float(np.mean(nvals))))
                     pf=pd.DataFrame(pairs)
                     if len(pf):
-                        mean,lo_ci,hi_ci,days=day_ci(pf,"diff",SEED+len(metric_rows))
-                        em,elo,ehi,edays=day_ci(pf,"event_net",SEED+100+len(metric_rows))
+                        mean,lo_ci,hi_ci,days,pval=day_ci(pf,"diff",SEED+len(metric_rows))
+                        em,elo,ehi,edays,epval=day_ci(pf,"event_net",SEED+100+len(metric_rows))
                         metric_rows.append(dict(direction=direction,horizon=horizon,n_pairs=len(pf),
                             active_dates=days,event_mean_bps=float(pf.event_return.mean()),
                             control_mean_bps=float(pf.control_return.mean()),paired_diff_bps=mean,
-                            paired_ci_low=lo_ci,paired_ci_high=hi_ci,event_net_mean_bps=float(pf.event_net.mean()),
-                            event_net_ci_low=elo,event_net_ci_high=ehi,median_event_bps=float(pf.event_return.median()),
+                            paired_ci_low=lo_ci,paired_ci_high=hi_ci,paired_bootstrap_p=pval,event_net_mean_bps=float(pf.event_net.mean()),
+                            event_net_ci_low=elo,event_net_ci_high=ehi,event_net_bootstrap_p=epval,median_event_bps=float(pf.event_return.median()),
                             median_control_bps=float(pf.control_return.median()),median_diff_bps=float(pf["diff"].median())))
         summary=pd.DataFrame(metric_rows)
         if len(summary):
-            # Bootstrap p-value from the paired date-cluster distribution is approximated by
-            # a two-sided normal-tail from the cluster-bootstrap CI; q correction is on that p.
-            se=(summary.paired_ci_high-summary.paired_ci_low)/(2*1.96)
-            from math import erf,sqrt
-            z=np.abs(summary.paired_diff_bps/se.replace(0,np.nan))
-            summary["bootstrap_p_approx"]=2*(1-np.vectorize(lambda x:0.5*(1+erf(x/sqrt(2))))(z.fillna(0)))
-            summary["bh_q"]=bh_adjust(summary.bootstrap_p_approx.fillna(1).to_numpy())
+            summary["bh_q"]=bh_adjust(summary.paired_bootstrap_p.fillna(1).to_numpy())
         ev.to_csv(OUT/"event_ledger.csv",index=False)
         m.to_csv(OUT/"matched_pairs.csv",index=False)
         summary.to_csv(OUT/"matched_summary.csv",index=False)
