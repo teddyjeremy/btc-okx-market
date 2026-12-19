@@ -410,3 +410,20 @@ The matched-control comparison did not execute: a control-exclusion bug removed 
 Corrected run [50513527131](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50513527131) passed every workflow step and uploaded artifact [17319753665](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50513527131/artifacts/17319753665). A timestamp-unit bug was fixed: raw trade buckets are milliseconds and the Q3 panel uses seconds. The corrected run joined all 8,832/8,832 trade bars. It produced 996 events, but only 23/495 high-concentration events (4.65%) found eligible controls (25 control rows). All eight preregistered paired comparisons had day-cluster confidence intervals crossing zero and BH q-values >=0.263. Full-catalogue approximate 60m net means were -2.59bps long and -3.57bps short under half-spread plus assumed 1bp/side fee and slippage. This is not a fill simulation. **Decision: no edge; close this exact hypothesis and do not tune thresholds/matching.** See [EXP-0052 final report](EXP-0052-LARGE-PRINT-CONCENTRATION-RESULTS-50513527131.md). Keep October as discovery and November sealed.
 
 **Next research direction:** choose a genuinely distinct mechanism, not another threshold variant of large-print concentration. Require pre-run feasibility checks for event/control counts, causal joins, cost assumptions and artifact QA; then preregister before viewing outcomes. No strategy is validated and no live bot is authorised.
+
+
+### EXP-0041C batch 2 — October 4–6 completed (2026-12-19)
+
+Workflow [50514549805](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50514549805) completed successfully. Compilation, synthetic FIFO/no-reuse regressions, all three daily replays, exact-decimal summary generation and artifact upload passed. Artifact [17323330882](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50514549805/artifacts/17323330882) contains 85 files; ZIP size 906,788,074 bytes; SHA-256 61556472fa1d3883671a7b88bc1ef099cb890530ee0a99fb5d4e37107123d825.
+
+Per-date event-state QA: all three dates contain 86,400 rows; sequence gap/duplicate count = 0; timestamp out-of-order count = 0; event-vs-legacy midpoint mismatches = 0; valid event midpoints = 86,400/86,400.
+
+| UTC date | Book update rows | Source-0 trade rows | Same-second overlap / gross reductions | Exact-ms overlap / gross reductions | Strict trade-before-book / gross reductions | Book-before-trade / gross reductions | Same-ms ambiguous / gross reductions | Unmatched reduction residual |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Oct 4 | 17,129,658 | 1,091,818 | 0.035870% | 0.000068% | 0.000712% | 0.035089% | 0.000068% | 99.964131% |
+| Oct 5 | 30,927,994 | 2,534,997 | 0.059512% | 0.000111% | 0.001757% | 0.057665% | 0.000090% | 99.940488% |
+| Oct 6 | 25,941,556 | 1,879,014 | 0.055994% | 0.000052% | 0.001391% | 0.054556% | 0.000047% | 99.944006% |
+
+Strict timestamp-ordered source-0 trade-before-book allocation is extremely small (0.0007–0.0018% of gross reductions), while broader same-second overlap is much larger. Same-second overlap must not be treated as executed quantity. The approximately 99.94–99.96% unmatched reduction residual is ambiguous and is not a cancellation estimate. FIFO is a quantity-allocation convention, not matching-engine reconstruction or proof of causality; source-1 RPI remains excluded and quantities remain native units.
+
+Decision: batch 2 passes engineering and source-QA gates; no participant identity, cancellation, hidden-order or trading mechanism is inferred. Keep dates separate. Next bounded batch is Oct 8–10 (Oct 7 is already a pilot/calibration date); no method changes.
