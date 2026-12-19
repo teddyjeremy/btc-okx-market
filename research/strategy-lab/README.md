@@ -315,3 +315,12 @@ The experiment register and master roadmap are authoritative for detailed run ID
 - EXP-0047 is complete: three of32 full-catalogue primary comparisons survive BH, all high-rejection-short barrier-resolution results; no target-first-conditional or MFE/MAE predictive improvement survives. The frozen 97-event matched subset has zero BH-significant comparisons. Both full and matched outputs passed byte-identical rerun hashes. No directional edge or strategy is promoted; see [the final diagnostic](EXP-0047-FINAL-DIAGNOSTIC-50467778257.md).
 
 The active workstream is the multi-date EXP-0041C FIFO temporal-order measurement, preregistered in [EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md). Continue from [the master roadmap](MASTER-RESEARCH-ROADMAP.md). Do not repeat completed experiments, infer participant identities, treat order-book reductions as cancellations, or promote any result without complete cost-aware trade replay and genuinely unseen validation.
+
+ 
+### EXP-0041C — three-date FIFO temporal-order pilot completed
+
+The October 7, 15 and 27 pilot completed successfully in [workflow 50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456); [artifact 17305732687](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456/artifacts/17305732687). Synthetic FIFO/no-reuse tests, source replay, exact-decimal summary and event-state QA passed. Each date had 86,400 event-state rows and zero reported sequence/timestamp/midpoint QA errors.
+
+Strict trade-before-book allocation accounted for only 0.0010–0.0021% of gross reductions; 99.936–99.945% remained unmatched. Same-second overlap was 0.055–0.064%. This shows why same-second co-occurrence must not be called an execution match. The unmatched amount is not a cancellation estimate. The result is a measurement diagnostic, not participant attribution or a trading edge. See [pilot report](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
+
+The next action is a bounded expansion to the remaining October dates, retaining per-date QA and publishing hour/distance-band summaries before pooling. October remains discovery-only; November remains sealed.
