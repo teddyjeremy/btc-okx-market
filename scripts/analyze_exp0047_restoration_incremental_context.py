@@ -242,13 +242,13 @@ def main():
                     h=fam[fam.horizon.eq(horizon)].copy().reset_index(drop=True)
                     for metric in ("resolution","target_first_resolved"):
                         z,yb=classification_sample(h,metric)
-                        if len(z)<80 or z.outcome.nunique()<2: continue
+                        if len(z)<a.min_classification_sample or z.outcome.nunique()<2: continue
                         z["binary_target"]=yb.to_numpy()
-                        p0=oof_predictions(z,reduced,"binary_target","clf")
-                        p1=oof_predictions(z,nested,"binary_target","clf")
+                        p0=oof_predictions(z,reduced,"binary_target","clf",a.min_train_rows)
+                        p1=oof_predictions(z,nested,"binary_target","clf",a.min_train_rows)
                         ok=np.isfinite(p0)&np.isfinite(p1)
                         z=z.loc[ok].reset_index(drop=True); p0=p0[ok]; p1=p1[ok]
-                        if len(z)<60: continue
+                        if len(z)<a.min_oof_rows: continue
                         y=z.binary_target.to_numpy(int)
                         inf=clustered_delta(z,(y-p0)**2,(y-p1)**2)
                         ablation_rows.append({"family":family,"removed_block":block_name,
