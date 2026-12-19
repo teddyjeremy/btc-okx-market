@@ -88,7 +88,7 @@ def main():
         ), ranked AS (
           SELECT b.*,t.q95_previous_day,
             row_number() OVER(PARTITION BY bucket_ms ORDER BY size DESC,ts) rn
-          FROM base b LEFT JOIN read_parquet('{tp}') t ON b.day=t.day_key
+          FROM base b LEFT JOIN read_parquet('{tp}') t ON b.trade_day=t.day_key
         )
         SELECT bucket_ms,trade_day,COUNT(*)::BIGINT trade_count,
           SUM(size)::DOUBLE total_qty,
