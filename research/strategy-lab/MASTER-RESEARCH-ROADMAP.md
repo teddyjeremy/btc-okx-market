@@ -1,6 +1,6 @@
 # Master Research Inventory and Chronological Continuation Roadmap
 
-**Last reconciled:** 2026-12-17 UTC  
+**Last reconciled:** 2026-12-19 UTC  
 **Repository:** `teddyjeremy/btc-okx-market`  
 **Dataset:** `ndeda/btc-okx-market-data`  
 **Instrument:** OKX BTC-USDT-SWAP  
@@ -305,13 +305,13 @@ At the start of each continuation:
 
 ## 10. Current next action
 
-**Current priority: close the remaining EXP-0047 preregistration gaps, then make the next research batch from the actual unresolved queue.**
+**Current priority: complete the revised EXP-0047 run and its remaining matched-subset gate.**
 
-1. Add the frozen pre-signal event-geometry covariates to EXP-0047 (prior-range reference distance and rejection geometry); retain the strictly pre-signal timing rule.
-2. Run the preregistered 97-pair matched-subset sensitivity without rebuilding or reselecting the existing controls.
-3. Run context-block ablations (volatility/range, flow/CVD, spread/depth) and publish feature × date × family missingness.
-4. Re-run deterministically and compare hashes; close EXP-0047 only after all gates pass.
-5. Then decide whether the limited high-rejection-short barrier-resolution effect merits a cost-aware executable replay. It is not a directional edge and must not be promoted as an entry filter yet.
+1. The analysis implementation now adds frozen event-geometry features derived from the previous completed 5m context row: ATR-scaled distance to prior range extremes and prior 1/6/12-bar returns aligned to the event side. The signal bar and all later observations remain excluded from predictors.
+2. The revised workflow emits context-block ablations and a feature × UTC date × event-family missingness matrix.
+3. The workflow runs the same analysis twice and fails unless every output file is byte-identical. Latest run [50466923322](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322) was queued when this roadmap update was prepared; inspect its final status before interpreting outputs.
+4. The preregistered 97-pair matched-subset sensitivity remains outstanding. Locate and wire the already-frozen pair mapping; do not rebuild or reselect controls.
+5. Reassess the four earlier high-rejection-short barrier-resolution associations only after the revised results. They are not directional edges or entry filters. Only then decide whether a cost-aware executable replay is justified.
 
 **Other major open workstreams:** expand exact price-level/source-0 trade matching beyond the completed October 7 pilot; finish the player-proxy transition matrix and time-of-day/regime studies; complete the original Q1.3–Q1.6 price-formation questions; and develop/replay only a small number of long/short candidates with structural invalidation and dynamic exits. No validated strategy exists. October remains discovery only; November remains sealed.
 
