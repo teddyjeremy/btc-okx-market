@@ -1012,3 +1012,14 @@ Preregistration: [EXP-0051](EXP-0051-PREREGISTRATION.md). This directly addresse
 ## EXP-0051 — delayed-entry breakdown replay IMPLEMENTED / QUEUED (2026-12-19)
 
 Implementation: `scripts/analyze_exp0051_delayed_entry.py`; workflow `.github/workflows/exp0051-delayed-entry.yml`. Run [50507662956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50507662956) was created and is pending/queued at the latest check. It downloads the existing Q3 panel, frozen EXP-0043 opportunity catalogue and EXP-0049 source-0 flow artifact. It does not recollect data or alter the frozen signal. Outputs will include candidate/rejection ledgers, matched controls, paired comparisons and a summary with day-cluster bootstrap intervals. The implementation uses reconstructed bid/ask quotes, not actual exchange fills; limitations are recorded in the output. No results or edge claims until the run finishes and outputs are audited.
+
+
+## EXP-0051 — final audit: closed, no edge established (2026-12-19)
+
+Corrected workflow [50508556186](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50508556186) succeeded; artifact [17317759005](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50508556186/artifacts/17317759005). The confirmation funnel retained 81/154 de-overlapped breakdown shorts (52.60%) across 30 UTC dates; 54 failed sell-flow persistence and 19 failed reference acceptance. The raw ledger had 14 target exits, 34 structural stops, 32 trail stops and one right-censored path.
+
+**Critical audit corrections:** the summary incorrectly counted the still-open 3h-censored path's mark-to-market as a realized trade. Excluding it leaves 80 closed trades, mean net -0.31bps at 1bp/side slippage, median -3.01bps, positive-return share 33.75%, and day-cluster 95% interval approximately [-4.17,+4.23]bps. Closed-trade means at 0/1/2bps per-side slippage are +1.69/-0.31/-2.31bps; all day-cluster intervals include zero. The raw summary's +1.07bps mean is superseded.
+
+The matched-control output is invalid: zero controls survived because the code excluded any original event within ±3h of a control timestamp, including the candidate's own event. Since the matching window was ±120m, the candidate's own event removed every nearby control. No paired comparison is available. This is an implementation defect, not a market result.
+
+**Decision: stop this exact delayed-entry breakdown family; no edge, no bot/live use, no tuning rerun.** The standalone closed-trade gate fails and the paired design never ran. The replay uses reconstructed quotes, not actual fills, and omits queue position, latency, market impact and partial fills. No OI/positioning join; no November data. Full audit and corrected descriptive calculations: [EXP-0051 final audit](EXP-0051-DELAYED-ENTRY-FINAL-AUDIT.md).
