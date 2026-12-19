@@ -7,6 +7,10 @@ from pathlib import Path
 stage1_source = Path("scripts/prepare_exp0041c_book_stage.py").read_text(encoding="utf-8")
 if "records+=1; event_seq=records;" not in stage1_source:
     raise AssertionError("Stage 1 does not assign event_seq for every raw book message")
+stage2_source = Path("scripts/match_exp0041c_trades_stage.py").read_text(encoding="utf-8")
+for required in ("fifo_trade_before_book","fifo_book_before_trade","fifo_same_ms_ambiguous","fifo_unmatched_reduce"):
+    if required not in stage2_source:
+        raise AssertionError(f"Stage 2 does not emit required FIFO temporal field: {required}")
 
 con = duckdb.connect(":memory:")
 con.execute("CREATE TABLE b(ts_ms BIGINT, sec BIGINT, side VARCHAR, price DECIMAL(38,18), add_qty DECIMAL(38,18), reduce_qty DECIMAL(38,18))")
