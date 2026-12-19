@@ -14,8 +14,8 @@ def test_date_folds_keep_test_dates_out_of_train_and_purge_adjacent_days():
         assert not set(train).intersection(set(test))
         test_dates=pd.to_datetime(dates[test])
         train_dates=pd.to_datetime(dates[train])
-        assert (train_dates.max()<test_dates.min()-pd.Timedelta(days=1)
-                or train_dates.min()>test_dates.max()+pd.Timedelta(days=1))
+        if len(train_dates):
+            assert train_dates.max()<test_dates.min()-pd.Timedelta(days=1)
 
 def test_bh_adjust_monotonic_and_bounded():
     q=bh_adjust(np.array([.01,.04,.03,.5]))
