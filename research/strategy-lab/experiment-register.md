@@ -987,3 +987,18 @@ Workflow [50504593488](https://github.com/teddyjeremy/btc-okx-market/actions/run
 The rejection families significantly underperform matched controls; retire these broad labels as direct-entry candidates. Breakout and breakdown significantly outperform their matched controls relatively, but their own mean net60 estimates remain negative and first-passage target rates are only 17.0% and 21.6%, with 56–60% reaching neither 1R barrier. This is a relative quality result, not a profitable strategy or executable edge. No family is promoted. Full report: [EXP-0050 corrected matched transition results](EXP-0050-CORRECTED-MATCHED-TRANSITION-RESULTS.md).
 
 **Next:** EXP-0051 is limited to breakout/breakdown acceptance beyond the broken reference, source-0 flow persistence/flip and opposing-depth response. Test whether the sequence adds information beyond the frozen event label; do not reopen the rejected rejection-entry families or broad indicator screening. OI/positioning remains excluded until a separate lagged October 13+ coverage join. October discovery only; November sealed.
+
+
+### EXP-0050 post-hoc sequence slice — exploratory only (2026-12-19)
+
+Joined the 471 paired EXP-0050 event rows to EXP-0049's 30-second directional reference distance, source-0 flow and opposing-depth change. Tested only the two relatively stronger families (breakout/breakdown) across 30s reference acceptance × same-direction flow persistence. Eight cells were BH-adjusted together; uncertainty was UTC-day clustered (8,000 bootstrap resamples). This was not preregistered and is hypothesis-generating only.
+
+- Breakdown, reference still accepted and same-direction flow persisted (n=63, 29 UTC days): event mean net60 +4.91bps; event-minus-control +20.23bps, 95% day-cluster CI [+9.38,+31.93], BH q<.001. But event-mean CI spans zero, target-first only 22.2%, and neither barrier 63.5%.
+- Breakdown, reference accepted but flow did not persist (n=40): event mean -10.32bps; paired +7.87bps, CI [-0.75,+16.81], q=.125.
+- Breakout, reference accepted + flow persisted (n=54): event mean -1.38bps; paired +14.31bps, CI [+1.82,+27.74], q=.067.
+- Breakout, reference accepted + flow not persisted (n=44): event mean -4.63bps; paired +14.40bps, CI [+1.44,+30.88], q=.067.
+- Small no-acceptance cells are not interpretable. Opposing-depth thinning did not produce a clear separator.
+
+This suggests breakdown acceptance plus persistent same-direction sell flow as the next hypothesis to freeze, but it is not a strategy or confirmatory evidence. Reproducible slice code: `scripts/analyze_exp0051_sequence_slice.py`. Full details are appended to the EXP-0050 report.
+
+**Next:** preregister a confirmatory breakdown acceptance/persistence study before further outcome inspection, then test structural invalidation and executable next-bid/ask dynamic exits only if standalone net expectancy and first-passage ordering improve. Keep breakout as a comparator; do not infer depth-owner or institutional intent. October discovery only; November sealed.
