@@ -13,7 +13,7 @@ on:
       dates:
         description: "Comma-separated October 2026 UTC dates"
         required: true
-        default: "2026-10-01,2026-10-02,2026-10-03"
+        default: "2026-10-04,2026-10-05,2026-10-06"
 
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
       - name: Replay and match the preregistered October dates
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-01,2026-10-02,2026-10-03' }}
+          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-04,2026-10-05,2026-10-06' }}
         run: |
           set -euo pipefail
           mkdir -p stage-output results
@@ -62,7 +62,7 @@ jobs:
           done
       - name: Build exact-decimal multi-date comparison table
         env:
-          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-01,2026-10-02,2026-10-03' }}
+          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-04,2026-10-05,2026-10-06' }}
         run: |
           python - <<'PY'
           import json
