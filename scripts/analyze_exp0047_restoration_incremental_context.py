@@ -157,9 +157,10 @@ def main():
                                   "base_loss":float(l0.mean()),"nested_loss":float(l1.mean()),**inf})
                     predictions.append(pd.DataFrame({"entry_sec":z.entry_sec,"family":family,"horizon":horizon,
                         "restoration":restoration,"outcome":outcome,"actual":z[target],"base_pred":p0,"nested_pred":p1}))
-                # Classification: barrier resolution and target-first conditional on resolution.
+                # Resolution uses the full first-passage sample, including "neither".
+                # Conditional target-first is evaluated only among resolved barriers.
                 for metric,mask_fn,target_fn in (
-                    ("resolution",lambda q:q.outcome.isin(["target_first","stop_first"]),
+                    ("resolution",lambda q:q.outcome.isin(["target_first","stop_first","neither"]),
                      lambda q:q.outcome.isin(["target_first","stop_first"]).astype(int)),
                     ("target_first_resolved",lambda q:q.outcome.isin(["target_first","stop_first"]),
                      lambda q:q.outcome.eq("target_first").astype(int))):
