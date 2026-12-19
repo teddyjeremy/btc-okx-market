@@ -116,3 +116,10 @@ The first revised run used ATR-scaled range-position proxies for distance to the
 The workflow now downloads the frozen 97-pair manifest from workflow50124370194 / artifact17148796742, selects the 97 already-matched event rows from the full-catalogue restoration feature file, and runs a separate matched-event sensitivity. Lower sample and training thresholds are explicitly used for this 97-event diagnostic; its results must not be treated as equivalent in strength to the full-catalogue model. Controls are not rebuilt or reselected.
 
 Workflow [50467472206](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467472206) was running when this addendum was written. EXP-0047 remains open until full and matched-subset outputs, missingness, and deterministic rerun hashes are audited.
+
+
+## Final closure — 2026-12-19
+
+EXP-0047 is closed as **COMPLETE — diagnostic / no promotion**. Final run [50467778257](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467778257) includes exact prior 12-bar range width/edge distances, prior returns, the 64 secondary context-block ablations, feature/date/family missingness, and the frozen 97-pair matched-event sensitivity. The full-catalogue model has three BH-significant high-rejection-short barrier-resolution associations but no target-first-conditional or MFE/MAE predictive improvement. The 97-event matched subset has zero BH-significant comparisons. Both analyses passed byte-identical deterministic reruns. See `EXP-0047-FINAL-DIAGNOSTIC-50467778257.md`.
+
+No directional restoration edge is promoted. No executable replay is authorized by this experiment alone. The next research task is the multi-date EXP-0041C source-0 trade / L2 temporal-order measurement.
