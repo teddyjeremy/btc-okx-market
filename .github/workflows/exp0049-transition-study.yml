@@ -1,4 +1,4 @@
-name: EXP-0049 October transition study
+name: EXP-0049 October transition study (syntax fix)
 on:
   push:
     branches: [main]
