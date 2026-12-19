@@ -31,10 +31,10 @@ def cluster_mean_ci(frame,col,seed=SEED):
     return float(frame[col].mean()),float(lo),float(hi),float(p),len(days)
 
 
-def replay(sec,mid,spread,start_i,entry_risk,reference=None):
+def replay(sec,mid,spread,start_i,entry_risk,reference=None,slip_bps_side=SLIP_BPS_SIDE):
     # All quotes are reconstructed from midpoint +/- half observed spread.
     # For shorts, entry is bid and exit is ask. This is a quote approximation.
-    entry=mid[start_i]-spread[start_i]/2
+    entry=mid[start_i]*(1-spread[start_i]/20000)
     if not np.isfinite(entry) or entry<=0: return None
     risk=float(entry_risk)
     if not np.isfinite(risk) or risk<=0: return None
@@ -47,7 +47,7 @@ def replay(sec,mid,spread,start_i,entry_risk,reference=None):
     exit_i=None; exit_reason="right_censored"; exit_px=None
     mfe=0.; mae=0.
     for j in range(start_i+1,end+1):
-        ask=mid[j]+spread[j]/2
+        ask=mid[j]*(1+spread[j]/20000)
         favourable=(entry-ask)/entry*1e4
         adverse=(entry-ask)/entry*1e4
         mfe=max(mfe,favourable); mae=min(mae,adverse)
@@ -68,7 +68,7 @@ def replay(sec,mid,spread,start_i,entry_risk,reference=None):
         exit_i=end; exit_px=mid[end]+spread[end]/2
     gross=(entry-exit_px)/entry*1e4
     spread_cost=spread[start_i]/2+spread[exit_i]/2
-    slip_cost=2*SLIP_BPS_SIDE
+    slip_cost=2*slip_bps_side
     fee_cost=2*FEE_BPS_SIDE
     net=gross-spread_cost-slip_cost-fee_cost
     return dict(entry_sec=int(sec[start_i]),exit_sec=int(sec[exit_i]),entry_bid=entry,exit_ask=exit_px,
@@ -124,7 +124,7 @@ def main():
         if sell_flow<=0:
             rejected.append(dict(event_id=str(e.signal_bar_start),reason="sell_flow_not_persistent")); continue
         # Structural invalidation is reference reclaim plus max(2 ticks, 2 spreads).
-        entry=mid[i]-spr[i]/2
+        entry=mid[i]*(1-spr[i]/20000)
         buffer=max(2*TICK,2*spr[i]/1e4*mid[i])
         stop=float(e.reference_level)+buffer
         risk=(stop-entry)/entry*1e4
@@ -199,6 +199,38 @@ def main():
               diff_bps=float(e.net_bps-np.mean([v["net_bps"] for v in vals])),
               n_controls=len(vals),event_exit=e.exit_reason))
     pairs=pd.DataFrame(pairrows); ctrl=pd.DataFrame(ctrlrows)
+    # Re-run the exact frozen candidate/control timestamps at each preregistered
+    # slippage assumption. Quote prices are reconstructed from spread_bps.
+    cost_rows=[]
+    for slip_side in (0.0,1.0,2.0):
+        cand=[]
+        for e in ev.itertuples():
+            ii=nearest(sec,int(e.decision_sec))
+            rr=replay(sec,mid,spr,ii,float(e.initial_risk_bps),float(e.reference),slip_bps_side=slip_side)
+            if rr is not None:
+                cand.append(dict(event_id=e.event_id,date=e.date,net_bps=rr["net_bps"]))
+        cdf=pd.DataFrame(cand)
+        if len(cdf):
+            m,lo,hi,p,nd=cluster_mean_ci(cdf,"net_bps")
+            cost_rows.append(dict(slippage_bps_per_side=slip_side,candidate_n=len(cdf),
+              candidate_mean_net_bps=m,candidate_ci_low=lo,candidate_ci_high=hi,
+              candidate_bootstrap_p=p,days=nd))
+        if len(ctrl):
+            cc=[]
+            for c in ctrl.itertuples():
+                ci=nearest(sec,int(c.control_sec))
+                rr=replay(sec,mid,spr,ci,float(c.initial_risk_bps),None,slip_bps_side=slip_side)
+                if rr is not None: cc.append(dict(event_id=c.event_id,date=c.date,net_bps=rr["net_bps"]))
+            cctrl=pd.DataFrame(cc)
+            if len(cdf) and len(cctrl):
+                cm=cctrl.groupby("event_id").net_bps.mean().rename("control_net")
+                em=cdf.set_index("event_id").join(cm,how="inner").reset_index()
+                em["diff_bps"]=em.net_bps-em.control_net
+                dm,dlo,dhi,dp,dd=cluster_mean_ci(em,"diff_bps")
+                cost_rows[-1].update(paired_n=len(em),paired_diff_mean_bps=dm,
+                  paired_diff_ci_low=dlo,paired_diff_ci_high=dhi,paired_diff_bootstrap_p=dp)
+    cost_sensitivity=pd.DataFrame(cost_rows)
+    cost_sensitivity.to_csv(OUT/"cost_sensitivity.csv",index=False)
     ev.to_csv(OUT/"candidate_trade_ledger.csv",index=False)
     pd.DataFrame(rejected).to_csv(OUT/"rejected_signals.csv",index=False)
     ctrl.to_csv(OUT/"matched_controls.csv",index=False)
@@ -221,11 +253,11 @@ def main():
       target_first_rate=float((ev.exit_reason=="target_3R").mean()),
       structural_stop_rate=float((ev.exit_reason=="structural_stop").mean()),
       trail_stop_rate=float((ev.exit_reason=="trail_stop").mean()),
-      censored_rate=float(ev.censored.mean()),
+      censored_rate=float(ev.censored.mean()),\n      cost_sensitivity=cost_rows,
       median_holding_seconds=float(ev.holding_seconds.median()),
       median_mfe_bps=float(ev.mfe_bps.median()),median_mae_bps=float(ev.mae_bps.median()),
-      quote_method="reconstructed bid/ask = midpoint +/- half observed spread; not exchange fills",
-      costs="1bp/side fee + 1bp/side slippage; spread crossed on entry and exit",
+      quote_method="reconstructed bid/ask = midpoint * (1 +/- spread_bps/20000); not exchange fills",
+      costs="1bp/side fee + 1bp/side primary slippage; 0/1/2bps per-side slippage sensitivity also reported; spread crossed on entry and exit",
       exit_rule="structural reclaim + max(2 ticks,2 spreads); +3R target; 1R trailing giveback activates after +1R; 3h right censor",
       limitations=["No queue position, latency, market impact or partial-fill model.",
        "Controls use the same risk and generic 3R/1R trailing exit, not a structurally identical reference stop.",
