@@ -193,6 +193,7 @@ def add_features(d: pd.DataFrame, seconds: int, prefix: str) -> pd.DataFrame:
         for n in (12,24,48):
             rh=high.rolling(n,min_periods=n).max(); rl=low.rolling(n,min_periods=n).min()
             g[f"{prefix}_range_position_{n}"]=(close-rl)/(rh-rl).replace(0,np.nan)
+            g[f"{prefix}_range_width_{n}_bps"]=(rh-rl)/close*10000
             g[f"{prefix}_trend_efficiency_{n}"]=(close/close.shift(n)-1).abs() / close.pct_change().abs().rolling(n,min_periods=n).sum().replace(0,np.nan)
         for n in (20,50):
             mu=g.total_flow.rolling(n,min_periods=n).mean()
