@@ -346,3 +346,14 @@ Run one joined transition study with these pre-specified families:
 The October 7 corrected L2 event-window artifact was inspected for the 42 frozen rejection events (18 high-rejection shorts, 24 low-rejection longs). The next-60-second median signed midpoint response was adverse for both groups (-0.95bps and -0.74bps respectively); event-level gross book changes were asymmetric but not interpretable as cancellations, inventory or participant identity. No matched controls or source-0 flow join were present, so this is a narrow diagnostic and not an edge. See [EXP-0048 report](EXP-0048-OCT07-L2-TRANSITION-PILOT.md).
 
 **Month-wide transition study remains the priority.** The required Q3 liquidity-enriched artifact is run 49487211487 (2.20GB). A direct connector download failed; resolve source access through the GitHub Actions runner or another existing artifact handoff. Do not substitute the one-day pilot for the month-wide study, and do not start another FIFO calendar expansion.
+
+
+### EXP-0049 result and next gate (2026-12-19)
+
+EXP-0049 completed in [run 50501939918](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50501939918). It joined the existing Q3 one-second book panel with independently rebuilt source-0 October aggressive flow and the frozen EXP-0043 event catalogue. The run produced 2,011 events across four families and 282 controls attached to 172 events (8.55% event coverage).
+
+Initial first-passage results do not show a robust rule: high-rejection shorts reached target first 49.1% and stop first 50.0%; low-rejection longs 48.5% and 51.1%. Range breakout/breakdown events reached neither 1R midpoint barrier in about 63–66% of observations. Median approximate net terminal returns after half-spread plus assumed fee/slippage were negative for all four families (-3.30 to -6.69 bps). This is not an executable replay or win-rate claim.
+
+Audit found the matching code did not implement the volatility-quintile condition described in its comment; only 172/2,011 events received controls; there is no date-cluster bootstrap or multiple-testing correction; event overlap remains; and extremely small initial-risk values make normalized R excursions unstable. The paired-control subset is exploratory and not representative. OI/positioning was not joined. No family is promoted.
+
+**Next:** EXP-0050 should correct measurement and control design for these same four mechanisms: tick-aware risk floor, raw-bps plus R reporting, actual volatility-regime matching, match-coverage audit, disjoint/overlap handling, UTC-day block uncertainty and a small preregistered comparison set. Then test whether post-event flow persistence/flip, reference acceptance and depth response add information beyond the event label. Add OI/positioning only from its true October 13 coverage onward with lag. Do not expand to more indicator screens or return to calendar FIFO expansion.
