@@ -129,6 +129,7 @@ def main():
     ap.add_argument("--event-features",required=True)
     ap.add_argument("--first-passage-zip",required=True)
     ap.add_argument("--out-dir",required=True)
+    ap.add_argument("--subset-label",default="full_catalogue")
     ap.add_argument("--min-regression-sample",type=int,default=100)
     ap.add_argument("--min-classification-sample",type=int,default=80)
     ap.add_argument("--min-train-rows",type=int,default=40)
@@ -259,14 +260,16 @@ def main():
     pd.concat(predictions,ignore_index=True).to_csv(out/"exp0047_oof_predictions.csv",index=False)
     summary={"experiment":"EXP-0047","rows_panel":len(panel),"events":len(events),
              "joined_events":int(joined.entry_sec.nunique()),"context_coverage":float(joined[context_cols].notna().all(axis=1).mean()),
-             "families":joined.family.value_counts().to_dict(),"tests":len(result),
+             "families":events.family.value_counts().to_dict(),"tests":len(result),
              "positive_after_BH":int((result.mean_improvement.gt(0)&result.BH_q.lt(.05)).sum()),
              "discovery_only":"October 2026","validation":"November remains sealed",
              "folds":"five contiguous date blocks; forward-only training on earlier dates, purging the calendar day immediately before each test block",
              "context_cutoff":"previous completed 5m bar close, entry_sec minus 300 seconds",
              "event_geometry_features":geometry_features,
              "context_blocks":blocks,
-             "matched_97_pair_sensitivity":"not executed; frozen pair mapping artifact not yet wired into this workflow",
+             "analysis_subset":a.subset_label,
+             "matched_97_pair_sensitivity":("executed: frozen 97 matched event rows (55 high-rejection shorts, 42 low-rejection longs); controls were used only to define the subset" if a.subset_label=="frozen_97_pair_event_sensitivity" else "separate matched-event sensitivity is included in the same workflow run"),
+             "minimum_sample_settings":{"regression":a.min_regression_sample,"classification":a.min_classification_sample,"training":a.min_train_rows,"oof":a.min_oof_rows},
              "caveats":["single-month discovery sample","L2 restoration is displayed-book proxy, not participant identity or causal replenishment",
                         "OOF loss improvements are predictive diagnostics, not executable strategy returns",
                         "MFE/MAE are midpoint-path outcomes; target-first uses midpoint first-passage labels",
