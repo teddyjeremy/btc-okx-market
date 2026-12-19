@@ -73,3 +73,27 @@ EXP-0051 should test only the two retained mechanisms, not open another broad sc
 - If a state shows positive standalone net expectancy and a coherent first-passage path, only then run a non-overlapping next-bid/ask replay with structural invalidation and dynamic exits.
 
 No OI/positioning feature should be used before the separate coverage-aware October 13+ join. Do not relax control rules after seeing results.
+
+
+## Exploratory sequence slice: acceptance × flow persistence (post hoc)
+
+After the primary EXP-0050 comparisons, I made a limited exploratory slice of the 237 matched breakout/breakdown event pairs. This slice was **not preregistered** and must not be treated as confirmatory. The script is preserved at `scripts/analyze_exp0051_sequence_slice.py`.
+
+Definitions:
+- **Reference accepted at 30s:** directional reference distance remains positive at the 30-second post-event observation.
+- **Directional flow persisted:** signed source-0 post-event 30-second flow is positive in the event direction.
+- **Paired result:** event terminal net60 minus its mean matched-control terminal net60.
+- Eight family/state comparisons were adjusted together with Benjamini-Hochberg. Uncertainty is bootstrapped by UTC date (8,000 resamples).
+
+| Family/state | n pairs | Event mean net60 | Paired difference | Day-cluster 95% CI for paired difference | BH q | Target first |
+|---|---:|---:|---:|---:|---:|---:|
+| Breakdown: accepted + flow persisted | 63 | +4.91 bps | +20.23 bps | [+9.38, +31.93] | <0.001 | 22.2% |
+| Breakdown: accepted + flow did not persist | 40 | -10.32 bps | +7.87 bps | [-0.75, +16.81] | 0.125 | 15.0% |
+| Breakout: accepted + flow persisted | 54 | -1.38 bps | +14.31 bps | [+1.82, +27.74] | 0.067 | 11.1% |
+| Breakout: accepted + flow did not persist | 44 | -4.63 bps | +14.40 bps | [+1.44, +30.88] | 0.067 | 25.0% |
+
+The other four cells are small and/or weak: breakdown without reference acceptance had n=14 (flow not persisted) and n=2 (flow persisted); breakout without acceptance had n=15 and n=5. They are retained in the reproducible CSV output, not used to form a trading rule.
+
+**Interpretation:** the most interesting sequence is a breakdown that remains below its reference after 30 seconds while same-direction source-0 sell flow persists. Its paired advantage over controls is strong, and its event mean net60 is positive. However, the event-mean day-cluster interval still spans zero, only 22.2% reach the 1R target first, and 63.5% reach neither 1R barrier. This is a candidate mechanism, not a confirmed profitable setup. For breakouts, the paired advantage appears in both flow states and does not isolate persistence as the key discriminator.
+
+Opposing-depth thinning did not separate these groups reliably in this small slice. Because this was a post-hoc analysis, the result is hypothesis-generating only. EXP-0051's confirmatory next step must freeze the breakdown acceptance/persistence definition before evaluating it on the discovery month with disjoint windows and an explicit executable replay gate. Do not promote on this exploratory slice.
