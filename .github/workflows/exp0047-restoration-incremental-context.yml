@@ -75,6 +75,33 @@ jobs:
             --event-features restoration/full_rejection_event_features.csv \
             --first-passage-zip first-passage.zip \
             --out-dir research-output/exp0047-restoration-incremental-context
+      - name: Deterministic full rerun and output-hash comparison
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          python scripts/analyze_exp0047_restoration_incremental_context.py \
+            --panel research-output/exp0014-full-market-panel/btc_5m_full_market_time_panel.parquet \
+            --event-features restoration/full_rejection_event_features.csv \
+            --first-passage-zip first-passage.zip \
+            --out-dir research-output/exp0047-restoration-incremental-context-rerun
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, sys
+          a=Path("research-output/exp0047-restoration-incremental-context")
+          b=Path("research-output/exp0047-restoration-incremental-context-rerun")
+          files=sorted(p.name for p in a.iterdir() if p.is_file())
+          if files != sorted(p.name for p in b.iterdir() if p.is_file()):
+              raise SystemExit("Determinism failure: output file sets differ")
+          for name in files:
+              ha=hashlib.sha256((a/name).read_bytes()).hexdigest()
+              hb=hashlib.sha256((b/name).read_bytes()).hexdigest()
+              print(f"{name} {ha} {hb}")
+              if ha != hb:
+                  raise SystemExit(f"Determinism failure: {name}")
+          print(f"PASS: {len(files)} output files are byte-identical")
+          PY
       - name: Upload EXP-0047 outputs and input coverage
         uses: actions/upload-artifact@v4
         with:
