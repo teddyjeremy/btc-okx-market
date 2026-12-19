@@ -13,7 +13,7 @@ on:
       dates:
         description: "Comma-separated October 2026 UTC dates"
         required: true
-        default: "2026-10-07,2026-10-15,2026-10-27"
+        default: "2026-10-01,2026-10-02,2026-10-03"
 
 permissions:
   contents: read
@@ -61,6 +61,8 @@ jobs:
             cp "stage-output/$date/stage1_metadata.json" "results/$date/"
           done
       - name: Build exact-decimal multi-date comparison table
+        env:
+          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-01,2026-10-02,2026-10-03' }}
         run: |
           python - <<'PY'
           import json
@@ -107,8 +109,10 @@ jobs:
                   "event_vs_legacy_midpoint_mismatches":m["event_state_qa"]["event_vs_legacy_last_midpoint_mismatch_seconds"]
               }
               rows.append(row)
-          if len(rows)!=3:
-              raise SystemExit(f"Expected 3 date summaries, found {len(rows)}")
+          expected=[x for x in __import__("os").environ["DATE_LIST"].split(",") if x]
+          actual=[r["date_utc"] for r in rows]
+          if sorted(actual)!=sorted(expected):
+              raise SystemExit(f"Expected date summaries {expected}, found {actual}")
           pd.DataFrame(rows).to_csv("results/multi_date_summary.csv",index=False)
           print(pd.DataFrame(rows).to_string(index=False))
           PY
