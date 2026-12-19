@@ -180,12 +180,52 @@ def main():
               ON t.ts_ms=x.ts_ms AND t.side=x.side AND t.price=x.price
             GROUP BY 1,2,3
           ),
+          b_order AS (
+            SELECT sec,side,price,ts_ms,reduce_qty,
+              sum(reduce_qty) OVER (PARTITION BY sec,side,price ORDER BY ts_ms
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)-reduce_qty reduce_q_start,
+              sum(reduce_qty) OVER (PARTITION BY sec,side,price ORDER BY ts_ms
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) reduce_q_end
+            FROM bms WHERE reduce_qty>0
+          ),
+          t_order AS (
+            SELECT sec,side,price,ts_ms,trade_qty,
+              sum(trade_qty) OVER (PARTITION BY sec,side,price ORDER BY ts_ms
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)-trade_qty trade_q_start,
+              sum(trade_qty) OVER (PARTITION BY sec,side,price ORDER BY ts_ms
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) trade_q_end
+            FROM ta WHERE trade_qty>0
+          ),
+          fifo AS (
+            SELECT b.sec,b.side,b.price,
+              sum(CASE WHEN t.ts_ms<b.ts_ms THEN greatest(0,least(b.reduce_q_end,t.trade_q_end)-greatest(b.reduce_q_start,t.trade_q_start)) ELSE 0 END) trade_before_book,
+              sum(CASE WHEN t.ts_ms>b.ts_ms THEN greatest(0,least(b.reduce_q_end,t.trade_q_end)-greatest(b.reduce_q_start,t.trade_q_start)) ELSE 0 END) book_before_trade,
+              sum(CASE WHEN t.ts_ms=b.ts_ms THEN greatest(0,least(b.reduce_q_end,t.trade_q_end)-greatest(b.reduce_q_start,t.trade_q_start)) ELSE 0 END) same_ms_ambiguous
+            FROM b_order b JOIN t_order t
+              ON b.sec=t.sec AND b.side=t.side AND b.price=t.price
+             AND b.reduce_q_start<t.trade_q_end AND t.trade_q_start<b.reduce_q_end
+            GROUP BY 1,2,3
+          ),
+          trade_totals AS (
+            SELECT sec,side,price,sum(trade_qty) gross_trade_qty
+            FROM ta GROUP BY 1,2,3
+          ),
           joined AS (
             SELECT bsec.*,coalesce(ts.trade_qty,0) same_sec_trade_qty,
-              coalesce(exact.matched_exact_ms,0) matched_exact_ms
+              coalesce(exact.matched_exact_ms,0) matched_exact_ms,
+              coalesce(fifo.trade_before_book,0) fifo_trade_before_book,
+              coalesce(fifo.book_before_trade,0) fifo_book_before_trade,
+              coalesce(fifo.same_ms_ambiguous,0) fifo_same_ms_ambiguous,
+              coalesce(fifo.trade_before_book,0)+coalesce(fifo.book_before_trade,0)+coalesce(fifo.same_ms_ambiguous,0) fifo_matched_total,
+              greatest(0,coalesce(bsec.gross_reduce,0)-
+                coalesce(fifo.trade_before_book,0)-coalesce(fifo.book_before_trade,0)-coalesce(fifo.same_ms_ambiguous,0)) fifo_unmatched_reduce,
+              greatest(0,coalesce(trade_totals.gross_trade_qty,0)-
+                coalesce(fifo.trade_before_book,0)-coalesce(fifo.book_before_trade,0)-coalesce(fifo.same_ms_ambiguous,0)) fifo_unmatched_trade
             FROM bsec
             LEFT JOIN ts ON bsec.sec=ts.sec AND bsec.side=ts.side AND bsec.price=ts.price
             LEFT JOIN exact ON bsec.sec=exact.sec AND bsec.side=exact.side AND bsec.price=exact.price
+            LEFT JOIN fifo ON bsec.sec=fifo.sec AND bsec.side=fifo.side AND bsec.price=fifo.price
+            LEFT JOIN trade_totals ON bsec.sec=trade_totals.sec AND bsec.side=trade_totals.side AND bsec.price=trade_totals.price
           )
           SELECT *,least(gross_reduce,same_sec_trade_qty) matched_same_sec,
             greatest(0,gross_reduce-same_sec_trade_qty) unmatched_same_sec
@@ -199,7 +239,13 @@ def main():
       WITH e AS (
         SELECT sec,side,sum(gross_add) gross_add,sum(gross_reduce) gross_reduce,
           sum(matched_same_sec) matched_same_sec,sum(unmatched_same_sec) unmatched_same_sec,
-          sum(matched_exact_ms) matched_exact_ms,count(*) price_levels_changed
+          sum(matched_exact_ms) matched_exact_ms,
+          sum(fifo_trade_before_book) fifo_trade_before_book,
+          sum(fifo_book_before_trade) fifo_book_before_trade,
+          sum(fifo_same_ms_ambiguous) fifo_same_ms_ambiguous,
+          sum(fifo_matched_total) fifo_matched_total,
+          sum(fifo_unmatched_reduce) fifo_unmatched_reduce,
+          sum(fifo_unmatched_trade) fifo_unmatched_trade,count(*) price_levels_changed
         FROM read_csv_auto('{parts_glob}',header=true,union_by_name=true)
         GROUP BY 1,2
       )
@@ -212,7 +258,10 @@ def main():
       ) m USING(sec)
     ) TO '{summary}' (HEADER,DELIMITER ',')""")
     totals=con.execute(f"""SELECT sum(gross_reduce),sum(matched_same_sec),sum(unmatched_same_sec),
-      sum(matched_exact_ms),count(*) FROM read_csv_auto('{parts_glob}',header=true,union_by_name=true)""").fetchone()
+      sum(matched_exact_ms),count(*),sum(fifo_trade_before_book),sum(fifo_book_before_trade),
+      sum(fifo_same_ms_ambiguous),sum(fifo_matched_total),sum(fifo_unmatched_reduce),
+      sum(fifo_unmatched_trade)
+      FROM read_csv_auto('{parts_glob}',header=true,union_by_name=true)""").fetchone()
     con.close()
     meta={
       "date_utc":a.date,"trade_archive":TRADE_ARCHIVE,"partitioning":"24 independent UTC-hour partitions",
@@ -224,11 +273,20 @@ def main():
       "unmatched_same_second_residual_native_units":str(totals[2]) if totals[2] is not None else None,
       "matched_exact_ms_native_units":str(totals[3]) if totals[3] is not None else None,
       "price_level_rows":totals[4],
+      "fifo_temporal_allocation_native_units":{
+        "trade_strictly_before_book_reduction":str(totals[5]) if totals[5] is not None else None,
+        "book_reduction_strictly_before_trade":str(totals[6]) if totals[6] is not None else None,
+        "same_millisecond_ambiguous":str(totals[7]) if totals[7] is not None else None,
+        "matched_total":str(totals[8]) if totals[8] is not None else None,
+        "unmatched_reduction_residual":str(totals[9]) if totals[9] is not None else None,
+        "unmatched_trade_residual":str(totals[10]) if totals[10] is not None else None,
+        "allocation_rule":"FIFO cumulative-quantity interval overlap within UTC second, exact price and book side; trade volume is allocated once only"
+      },
       "event_state_qa":event_state_qa,
       "same_second_match_ratio_pct":float(100*totals[1]/totals[0]) if totals[0] else None,
       "exact_ms_match_ratio_pct":float(100*totals[3]/totals[0]) if totals[0] else None,
       "stage":"matching_complete",
-      "limitations":["same-second overlap is not causal proof","trade volume is joined once per second/side/price; exact-ms reductions are independently aggregated before matching","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]
+      "limitations":["same-second overlap is not causal proof","FIFO temporal allocation is a quantity-matching proxy, not order identity or proof that a trade caused a reduction","FIFO allocation pairs cumulative quantity intervals within the same UTC second, exact price and side; sensitivity to alternative pairing rules remains open","same-millisecond matches have ambiguous cross-feed ordering","unmatched residual is ambiguous, not cancellation","source-0 prints only; RPI excluded","native units assumed comparable but require independent contract-unit validation","later same-price additions/replenishment and forward-price outcomes are not yet computed"]
     }
     (out/"stage2_metadata.json").write_text(json.dumps(meta,indent=2))
     print(json.dumps(meta,indent=2),flush=True)
