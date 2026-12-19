@@ -58,7 +58,7 @@ def main():
    if len(t) and (not len(st) or t[0]<st[0]): first="target_first"
    elif len(st) and (not len(t) or st[0]<t[0]): first="stop_first"
    elif len(t) and len(st): first="same_second"
-   rows.append(dict(id=f"{e.signal_bar_start}-{e.family}",family=e.family,direction=e.direction,sec=int(sec[i]),risk_bps=risk,
+   rows.append(dict(id=f"{e.signal_bar_start}-{e.family}",family=e.family,direction=e.direction,sec=int(sec[i]),risk_bps=risk,spread_pre_bps=float(df.spread.iloc[i-1]),
     pre30_flow_dir=pre*s,post30_flow_dir=post*s,pre30_return_dir_bps=rpre,post30_return_dir_bps=rpost,
     flow_flip=pre*post<0,opposing_depth_change30=(op1/op0-1 if op0>0 else np.nan),
     ref_dist_pre_bps=np.log(mid[i-1]/e.reference_level)*1e4*s,
