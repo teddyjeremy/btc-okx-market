@@ -1,0 +1,85 @@
+name: EXP-0047 Restoration Incremental Context Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/analyze_exp0047_restoration_incremental_context.py"
+      - "tests/test_exp0047_restoration_incremental_context.py"
+      - ".github/workflows/exp0047-restoration-incremental-context.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: exp0047-restoration-incremental-context
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install frozen analysis dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "scipy>=1.14.0" "scikit-learn>=1.5.0"
+      - name: Validate EXP-0047 code and tests
+        run: |
+          python -m py_compile scripts/build_exp0014_full_market_time_panel.py scripts/analyze_exp0047_restoration_incremental_context.py
+          pytest -q tests/test_exp0047_restoration_incremental_context.py
+      - name: Download frozen one-second source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: source-artifact
+          repository: ${{ github.repository }}
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build causal October 5m context panel from OKX-native dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python scripts/build_exp0014_full_market_time_panel.py
+      - name: Download frozen EXP-0045C full-catalogue restoration features
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0045c-full-restoration-analysis-50238062181
+          path: restoration
+          repository: ${{ github.repository }}
+          run-id: 50254185496
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0044 first-passage outcomes
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0044-first-passage-50099223400
+          path: first-passage
+          repository: ${{ github.repository }}
+          run-id: 50099223400
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run date-purged incremental-value test
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          python scripts/analyze_exp0047_restoration_incremental_context.py \
+            --panel research-output/exp0014-full-market-panel/btc_5m_full_market_time_panel.parquet \
+            --event-features restoration/full_rejection_event_features.csv \
+            --first-passage-zip first-passage/exp0044-first-passage-50099223400.zip \
+            --out-dir research-output/exp0047-restoration-incremental-context
+      - name: Upload EXP-0047 outputs and input coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0047-restoration-incremental-context-${{ github.run_id }}
+          path: |
+            research-output/exp0047-restoration-incremental-context/
+            research-output/exp0014-full-market-panel/context_feed_coverage.csv
+            research-output/exp0014-full-market-panel/metadata.json
+          if-no-files-found: error
+          retention-days: 90
