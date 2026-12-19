@@ -1,6 +1,6 @@
 # EXP-0051 — delayed-entry breakdown acceptance and flow-persistence replay
 
-**Status:** preregistered; not yet executed.  
+**Status:** implementation committed; workflow queued/pending (run [50507662956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50507662956)). No market result is available yet. Code: [analyze_exp0051_delayed_entry.py](../../scripts/analyze_exp0051_delayed_entry.py); workflow: [exp0051-delayed-entry.yml](../../.github/workflows/exp0051-delayed-entry.yml).  
 **Discovery window:** October 2026 only. November remains sealed.  
 **Inputs:** Q3 one-second liquidity-enriched panel (run 49487211487), frozen EXP-0043 event catalogue (run 50090643372), EXP-0049 source-0 flow output (run 50501939918), and EXP-0050 de-overlapped event/control design (run 50504593488).
 
