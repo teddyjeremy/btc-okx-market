@@ -627,3 +627,19 @@ Full report: `EXP-0045C-FULL-CATALOGUE-RESTORATION-RESULTS.md`. Five-second dire
 The 2R/2R midpoint target-first shares for high-rejection shorts are44.2/48.0/50.2/50.6% at30/60/120/180m; for low-rejection longs38.6/41.1/44.3/44.9%. These are not executable returns. The full-catalogue study is event-only, not a matched-control experiment; no cancellations, participant identities, institutional actions or market-maker intent are established. No strategy/filter is promoted. October remains discovery and November remains frozen.
 
 **Next:** test whether the restoration feature adds incremental value over a larger strictly pre-signal matched-control sample and other known context; then, only if it survives, replay executable bid/ask fills, depth, latency, partial fills, fee tier, funding and dynamic structural exits. Do not tune a threshold on this same October sample.
+
+
+## 4. Restoration matched-control work and next gate (reconciled 2026-12-19)
+
+A prior 97-pair matched event/control programme was found and reconciled; it predates EXP-0046. Do not rebuild it or describe it as pending:
+- Pre-signal 97-pair pool: workflow 50124370194, artifact 17148796742 (55 high-rejection shorts, 42 low-rejection longs, 30 dates; strict 30m non-overlap).
+- Matched L2 extraction: workflow 50125009312, artifacts 17156696596, 17157259324, 17153438347.
+- Source-0 trade/book pass: workflow 50229381180, artifact 17195739638.
+- Matched restoration pilot: 80,275 eligible depletion episodes across 194 samples. High-rejection short bid-side same-price restoration was lower than controls at 1s (11.83% vs14.03%) and 5s (29.61% vs33.53%), surviving the declared 16-test correction. Low-rejection long ask-side near-touch restoration at 5s was 21.69% vs27.85%, also surviving correction.
+- Exact same-millisecond, same-price, same-side source-0 trade coincidence: only5/80,275 episodes. Do not label the broader restoration metric trade-triggered replenishment.
+- The 97-event median-split first-passage check was post-hoc and inconclusive; it is not a promotion test.
+- Full 1,111-event event-only restoration analysis remains separate: 15/64 corrected associations with MFE/MAE/resolution, none with target-first conditional on resolution. Reproducibility reruns 50259479720 and 50262024115 used identical October inputs.
+
+EXP-0046 was corrected before execution because its original draft proposed rebuilding the already completed 97-pair sample. Its corrected report explicitly marks it superseded before execution.
+
+**Next preregistered work: EXP-0047** — test whether the existing full-catalogue restoration features add information beyond strictly pre-signal volatility, range, flow, spread, depth and event geometry. Use continuous features, date-purged out-of-date folds, date-clustered uncertainty and complete BH correction. Partial hourly OI/positioning remains a separately labelled secondary sample only. EXP-0047 is a plan, not a completed analysis. No strategy is promoted.
