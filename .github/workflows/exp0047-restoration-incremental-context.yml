@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: exp0047-restoration-incremental-context
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   analyze:
