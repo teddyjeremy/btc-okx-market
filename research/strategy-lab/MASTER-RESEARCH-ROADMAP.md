@@ -334,3 +334,14 @@ The multi-date workflow was generalized so the exact-decimal summary validates a
 A documentation/preregistration push also created run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278) from the earlier workflow revision; it is a redundant re-run of the original three pilot dates, not new October coverage. Preserve its run record but do not treat it as an additional sample. The October 1–3 batch is the first new coverage batch.
 
 The current workflow still emits event-time distance bands but not a complete hour-of-day reduction panel. Hourly stratification remains a separate analysis gate and must be added before interpreting intraday patterns. Continue in small batches, reconcile per-date results, and never infer cancellation or participant intent from unmatched residuals.
+
+
+## EXP-0041C October 1–3 expansion COMPLETE (2026-12-19)
+
+Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030) completed successfully for exactly October 1, 2 and 3 UTC. Artifact [17312419541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030/artifacts/17312419541), 1,048,320,176 bytes; ZIP SHA-256 `b888a276a18228580f7f5bb3d910e26918e6ae7a1928e1f5f5a1d890e9a7963c`. All three dates passed compile, synthetic FIFO/no-reuse regression, source replay, exact-decimal summary and upload. Each date had 86,400 event-state rows and zero sequence-gap/duplicate, timestamp-order or midpoint-mismatch QA counts.
+
+Strict trade-before-book allocation was 0.001095% (Oct1), 0.001710% (Oct2), and 0.001231% (Oct3) of gross reductions. Same-second overlap was 0.0266–0.0747%; exact-ms overlap 0.000051–0.000093%; unmatched reduction residual 99.925–99.973%. The unmatched residual is not a cancellation estimate. Results agree directionally with the Oct7/15/27 calibration pilot: strict earlier trade matching is tiny relative to gross displayed reductions. No cancellation, spoofing, market-maker identity, order-owner intent or directional edge is inferred.
+
+Full report: [EXP-0041C October 1–3 expansion results](EXP-0041C-OCTOBER-01-03-EXPANSION-RESULTS-50481346030.md).
+
+**Next action:** process October 4–6 with the same frozen pipeline. After bounded date batches, reconcile month-wide coverage and add the missing hour-of-day reduction panel before intraday interpretation. Keep pilot dates distinct and avoid double-counting. October remains discovery-only; November remains sealed.
