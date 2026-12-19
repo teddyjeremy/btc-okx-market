@@ -1,0 +1,52 @@
+name: EXP-0049 October transition study
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/analyze_exp0049_transition.py"
+      - ".github/workflows/exp0049-transition-study.yml"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: exp0049-transition-study
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download existing Q3 one-second book panel
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-liquidity-enriched-49487211487
+          path: q3-source
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49487211487
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download frozen EXP-0043 event catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0043-october-opportunity-catalogue-50090643372
+          path: events-source
+          repository: ${{ github.repository }}
+          run-id: 50090643372
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Run source-0 flow and matched transition analysis
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/analyze_exp0049_transition.py
+      - name: Upload research outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0049-october-transition-study-${{ github.run_id }}
+          path: research-output/exp0049-transition/
+          if-no-files-found: warn
+          retention-days: 30
