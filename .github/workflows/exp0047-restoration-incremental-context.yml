@@ -1,4 +1,4 @@
-name: EXP-0047 Restoration Incremental Context Test
+name: EXP-0047 Restoration Incremental Context Test — October Discovery
 
 on:
   workflow_dispatch:
