@@ -1,6 +1,6 @@
 # EXP-0051 — delayed-entry breakdown acceptance and flow-persistence replay
 
-**Status:** implementation committed; workflow queued/pending (run [50507662956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50507662956)). No market result is available yet. Code: [analyze_exp0051_delayed_entry.py](../../scripts/analyze_exp0051_delayed_entry.py); workflow: [exp0051-delayed-entry.yml](../../.github/workflows/exp0051-delayed-entry.yml).  
+**Status:** initial implementation run [50507662956](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50507662956) is diagnostic only: code audit found a bps-to-price quote reconstruction error and missing slippage sensitivity. Corrected implementation committed as `d1a05c1`; its workflow run is queued behind the initial run. No EXP-0051 result is accepted until the corrected run completes and passes QA. Code: [analyze_exp0051_delayed_entry.py](../../scripts/analyze_exp0051_delayed_entry.py); workflow: [exp0051-delayed-entry.yml](../../.github/workflows/exp0051-delayed-entry.yml).  
 **Discovery window:** October 2026 only. November remains sealed.  
 **Inputs:** Q3 one-second liquidity-enriched panel (run 49487211487), frozen EXP-0043 event catalogue (run 50090643372), EXP-0049 source-0 flow output (run 50501939918), and EXP-0050 de-overlapped event/control design (run 50504593488).
 
@@ -24,7 +24,7 @@ No long/breakout or rejection families are included in the primary hypothesis. B
 ## Entry and path measurement
 
 - Decision time is (t_0+30s). No price movement before this timestamp contributes to the trade outcome.
-- Enter short at the first available executable bid at or after decision time. If exact bid/ask quotes are not present in the panel, reconstruct a conservative quote from midpoint and observed spread and explicitly label it a quote approximation; do not describe it as an exchange fill.
+- Enter short at the first available executable bid at or after decision time. If exact bid/ask quotes are not present in the panel, reconstruct a quote from midpoint and spread in consistent units: bid = mid × (1 − spread_bps/20,000), ask = mid × (1 + spread_bps/20,000). Explicitly label it a quote approximation; do not describe it as an exchange fill.
 - Exit-side buy prices use ask (or the same explicitly labelled quote approximation).
 - Include 1bp/side fee and 1bp/side slippage in the primary cost assumption; also report 0, 1 and 2bps/side slippage sensitivity without selecting the best case.
 - Initial structural invalidation is a reclaim of the broken reference plus a buffer equal to max(two ticks, two observed spreads) at decision time. Report initial risk in bps; exclude no event silently. If initial risk is non-positive or exceeds 100bps, flag and report separately rather than changing the threshold after seeing outcomes.
