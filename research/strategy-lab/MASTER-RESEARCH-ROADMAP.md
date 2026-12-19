@@ -307,7 +307,7 @@ At the start of each continuation:
 
 **Current priority: complete the revised EXP-0047 run and its remaining matched-subset gate.**
 
-1. The analysis implementation now adds frozen event-geometry features derived from the previous completed 5m context row: ATR-scaled distance to prior range extremes and prior 1/6/12-bar returns aligned to the event side. The signal bar and all later observations remain excluded from predictors.
+1. The analysis implementation now adds frozen event-geometry features derived from the previous completed 5m context row: ATR-scaled proxies for prior 12-bar range-edge distance and prior 1/6/12-bar returns aligned to the event side; these are not exact price-level distances or signal-bar rejection magnitudes. The signal bar and all later observations remain excluded from predictors.
 2. The revised workflow emits context-block ablations and a feature × UTC date × event-family missingness matrix.
 3. The revised run [50466923322](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322) completed; artifact [17300918150](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50466923322/artifacts/17300918150) contains the outputs. Three of32 primary tests survive BH, all high-rejection-short barrier-resolution results; no target-first-conditional or MFE/MAE predictive improvement survives. All six outputs passed byte-identical rerun hashing. See [the revised run report](EXP-0047-REVISED-RUN-50466923322.md).
 4. The preregistered 97-pair matched-subset sensitivity remains outstanding. Its frozen pair manifest is in artifact17148796742 from workflow50124370194; reuse that mapping without rebuilding controls.
