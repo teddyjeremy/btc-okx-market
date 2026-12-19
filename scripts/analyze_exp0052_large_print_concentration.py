@@ -65,21 +65,21 @@ def main():
           delim=',',quote='"',escape='"',nullstr='',ignore_errors=false)"""
         raw=schema.format(path=cp)
         # Prior-UTC-day q95 thresholds use all available source-0 context, including Sep 30.
-        daily=db.execute(f"""SELECT strftime(epoch_ms(created_time),'%Y-%m-%d') day,
+        daily=db.execute(f"""SELECT strftime(epoch_ms(created_time),'%Y-%m-%d') AS trade_day,
             approx_quantile(size,0.95)::DOUBLE q95
           FROM {raw} WHERE instrument_name='BTC-USDT-SWAP' AND trim(source)='0'
             AND size>0 AND created_time<{END_MS}
           GROUP BY 1 ORDER BY 1""").fetchdf()
-        daily["day"]=pd.to_datetime(daily.day,utc=True)
+        daily["trade_day"]=pd.to_datetime(daily.trade_day,utc=True)
         daily["q95_previous_day"]=daily.q95.shift(1)
-        daily["day_key"]=daily.day.dt.strftime("%Y-%m-%d")
+        daily["day_key"]=daily.trade_day.dt.strftime("%Y-%m-%d")
         threshold=OUT/"daily_thresholds.parquet"
         daily[["day_key","q95_previous_day"]].to_parquet(threshold,index=False)
         tp=str(threshold.resolve()).replace("'","''")
         # Rank individual prints within each 5m interval for top-five share.
         trade_sql=f"""WITH base AS (
           SELECT CAST(FLOOR(created_time/{TICK_MS}.0) AS BIGINT)*{TICK_MS} bucket_ms,
-            strftime(epoch_ms(created_time),'%Y-%m-%d') day,
+            strftime(epoch_ms(created_time),'%Y-%m-%d') AS trade_day,
             lower(side) side, size::DOUBLE size, CAST(created_time AS BIGINT) ts
           FROM {raw}
           WHERE instrument_name='BTC-USDT-SWAP' AND trim(source)='0'
@@ -90,7 +90,7 @@ def main():
             row_number() OVER(PARTITION BY bucket_ms ORDER BY size DESC,ts) rn
           FROM base b LEFT JOIN read_parquet('{tp}') t ON b.day=t.day_key
         )
-        SELECT bucket_ms,day,COUNT(*)::BIGINT trade_count,
+        SELECT bucket_ms,trade_day,COUNT(*)::BIGINT trade_count,
           SUM(size)::DOUBLE total_qty,
           SUM(size) FILTER(WHERE side='buy')::DOUBLE buy_qty,
           SUM(size) FILTER(WHERE side='sell')::DOUBLE sell_qty,
@@ -99,7 +99,7 @@ def main():
           MAX(size)::DOUBLE max_size,
           MAX(q95_previous_day)::DOUBLE prior_day_q95,
           SUM(size*size)::DOUBLE sum_sq
-        FROM ranked GROUP BY bucket_ms,day ORDER BY bucket_ms"""
+        FROM ranked GROUP BY bucket_ms,trade_day ORDER BY bucket_ms"""
         trades=db.execute(trade_sql).fetchdf()
         # One-second panel -> completed 5m bars. Volatility is realised within each bar.
         book_sql=f"""WITH x AS (
