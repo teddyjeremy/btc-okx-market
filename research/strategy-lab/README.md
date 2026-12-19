@@ -329,3 +329,8 @@ The next action is a bounded expansion to the remaining October dates, retaining
 ### EXP-0051 — delayed-entry breakdown family closed; no edge
 
 The corrected run [50508556186](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50508556186) retained 81/154 signals, but its raw summary counted one 3h-censored mark-to-market as realized P&L. The 80 closed trades averaged -0.31bps net at the primary 1bp/side slippage assumption (day-cluster 95% interval [-4.17,+4.23]bps). The matched-control comparison was not performed because a control-exclusion bug removed every nearby control. No edge is established; this exact family is closed and must not be tuned or promoted. See [EXP-0051 final audit](EXP-0051-DELAYED-ENTRY-FINAL-AUDIT.md).
+
+
+### EXP-0052 current status
+
+Large-print concentration versus fragmented source-0 flow is preregistered and running in [workflow 50509867795](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50509867795) (currently queued). See [EXP-0052 preregistration](EXP-0052-PREREGISTRATION.md). No result or edge is claimed yet.
