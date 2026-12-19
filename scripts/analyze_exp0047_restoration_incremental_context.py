@@ -90,6 +90,18 @@ def clustered_delta(frame, base_loss, nested_loss, draws=10000):
             "ci_low":float(np.quantile(boot,.025)),"ci_high":float(np.quantile(boot,.975)),
             "p_one_sided":p}
 
+def classification_sample(frame, metric):
+    """Return correctly scoped rows and binary labels for first-passage outcomes."""
+    if metric=="resolution":
+        z=frame[frame.outcome.isin(["target_first","stop_first","neither"])].copy()
+        y=z.outcome.isin(["target_first","stop_first"]).astype(int)
+    elif metric=="target_first_resolved":
+        z=frame[frame.outcome.isin(["target_first","stop_first"])].copy()
+        y=z.outcome.eq("target_first").astype(int)
+    else:
+        raise ValueError(f"Unknown classification metric: {metric}")
+    return z.reset_index(drop=True),y.reset_index(drop=True)
+
 def load_first_passage(path):
     import zipfile
     with zipfile.ZipFile(path) as z:
@@ -157,16 +169,12 @@ def main():
                                   "base_loss":float(l0.mean()),"nested_loss":float(l1.mean()),**inf})
                     predictions.append(pd.DataFrame({"entry_sec":z.entry_sec,"family":family,"horizon":horizon,
                         "restoration":restoration,"outcome":outcome,"actual":z[target],"base_pred":p0,"nested_pred":p1}))
-                # Resolution uses the full first-passage sample, including "neither".
-                # Conditional target-first is evaluated only among resolved barriers.
-                for metric,mask_fn,target_fn in (
-                    ("resolution",lambda q:q.outcome.isin(["target_first","stop_first","neither"]),
-                     lambda q:q.outcome.isin(["target_first","stop_first"]).astype(int)),
-                    ("target_first_resolved",lambda q:q.outcome.isin(["target_first","stop_first"]),
-                     lambda q:q.outcome.eq("target_first").astype(int))):
-                    z=h[mask_fn(h)].copy().reset_index(drop=True)
+                # Resolution includes unresolved ("neither") observations; target-first
+                # conditional on resolution uses only the two resolved outcomes.
+                for metric in ("resolution","target_first_resolved"):
+                    z,y_binary=classification_sample(h,metric)
                     if len(z)<80 or z.outcome.nunique()<2: continue
-                    z["binary_target"]=target_fn(z)
+                    z["binary_target"]=y_binary.to_numpy()
                     p0=oof_predictions(z,base_features,"binary_target","clf")
                     p1=oof_predictions(z,nested_features,"binary_target","clf")
                     ok=np.isfinite(p0)&np.isfinite(p1)
