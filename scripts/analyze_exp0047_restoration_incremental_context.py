@@ -55,14 +55,14 @@ def make_model(kind):
                          StandardScaler(),LogisticRegression(C=0.1,max_iter=3000,
                          class_weight=None,random_state=SEED))
 
-def oof_predictions(frame, features, target, kind):
+def oof_predictions(frame, features, target, kind, min_train=40):
     x=frame[features].replace([np.inf,-np.inf],np.nan).to_numpy(float)
     y=frame[target].to_numpy(float)
     dates=frame.utc_date.to_numpy()
     pred=np.full(len(frame),np.nan)
     for train,test,_ in date_folds(dates):
         train=train[np.isfinite(y[train])]; test=test[np.isfinite(y[test])]
-        if len(train)<40 or len(test)==0: continue
+        if len(train)<min_train or len(test)==0: continue
         model=make_model(kind)
         if kind=="clf" and len(np.unique(y[train]))<2: continue
         model.fit(x[train],y[train])
@@ -129,6 +129,10 @@ def main():
     ap.add_argument("--event-features",required=True)
     ap.add_argument("--first-passage-zip",required=True)
     ap.add_argument("--out-dir",required=True)
+    ap.add_argument("--min-regression-sample",type=int,default=100)
+    ap.add_argument("--min-classification-sample",type=int,default=80)
+    ap.add_argument("--min-train-rows",type=int,default=40)
+    ap.add_argument("--min-oof-rows",type=int,default=60)
     a=ap.parse_args()
     out=Path(a.out_dir); out.mkdir(parents=True,exist_ok=True)
     panel=pd.read_parquet(a.panel)
@@ -190,12 +194,12 @@ def main():
                     if target not in h: raise ValueError(f"Missing {target}")
                     valid=h[target].notna()
                     z=h.loc[valid].copy().reset_index(drop=True)
-                    if len(z)<100: continue
-                    p0=oof_predictions(z,base_features,target,"reg")
-                    p1=oof_predictions(z,nested_features,target,"reg")
+                    if len(z)<a.min_regression_sample: continue
+                    p0=oof_predictions(z,base_features,target,"reg",a.min_train_rows)
+                    p1=oof_predictions(z,nested_features,target,"reg",a.min_train_rows)
                     ok=np.isfinite(p0)&np.isfinite(p1)&z[target].notna().to_numpy()
                     z=z.loc[ok].reset_index(drop=True); p0=p0[ok]; p1=p1[ok]
-                    if len(z)<80: continue
+                    if len(z)<a.min_regression_sample: continue
                     l0=np.abs(z[target].to_numpy(float)-p0)
                     l1=np.abs(z[target].to_numpy(float)-p1)
                     inf=clustered_delta(z,l0,l1)
@@ -208,13 +212,13 @@ def main():
                 # conditional on resolution uses only the two resolved outcomes.
                 for metric in ("resolution","target_first_resolved"):
                     z,y_binary=classification_sample(h,metric)
-                    if len(z)<80 or z.outcome.nunique()<2: continue
+                    if len(z)<a.min_classification_sample or z.outcome.nunique()<2: continue
                     z["binary_target"]=y_binary.to_numpy()
-                    p0=oof_predictions(z,base_features,"binary_target","clf")
-                    p1=oof_predictions(z,nested_features,"binary_target","clf")
+                    p0=oof_predictions(z,base_features,"binary_target","clf",a.min_train_rows)
+                    p1=oof_predictions(z,nested_features,"binary_target","clf",a.min_train_rows)
                     ok=np.isfinite(p0)&np.isfinite(p1)
                     z=z.loc[ok].reset_index(drop=True); p0=p0[ok]; p1=p1[ok]
-                    if len(z)<60: continue
+                    if len(z)<a.min_oof_rows: continue
                     y=z.binary_target.to_numpy(int)
                     l0=(y-p0)**2; l1=(y-p1)**2
                     inf=clustered_delta(z,l0,l1)
