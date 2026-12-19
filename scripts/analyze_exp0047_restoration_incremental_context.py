@@ -188,7 +188,7 @@ def main():
              "families":joined.family.value_counts().to_dict(),"tests":len(result),
              "positive_after_BH":int((result.mean_improvement.gt(0)&result.BH_q.lt(.05)).sum()),
              "discovery_only":"October 2026","validation":"November remains sealed",
-             "folds":"five contiguous date blocks; training excludes test block and one calendar day on each side",
+             "folds":"five contiguous date blocks; forward-only training on earlier dates, purging the calendar day immediately before each test block",
              "context_cutoff":"previous completed 5m bar close, entry_sec minus 300 seconds",
              "caveats":["single-month discovery sample","L2 restoration is displayed-book proxy, not participant identity or causal replenishment",
                         "OOF loss improvements are predictive diagnostics, not executable strategy returns",
