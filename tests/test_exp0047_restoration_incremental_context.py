@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.analyze_exp0047_restoration_incremental_context import bh_adjust, date_folds
+from scripts.analyze_exp0047_restoration_incremental_context import bh_adjust, date_folds, add_frozen_event_geometry
 
 def test_date_folds_keep_test_dates_out_of_train_and_purge_adjacent_days():
     dates=np.array(pd.date_range("2026-10-01",periods=31).strftime("%Y-%m-%d"))
@@ -37,3 +37,36 @@ def test_resolution_uses_neither_rows_but_conditional_target_first_does_not():
     assert yr.tolist()==[1,1,0]
     assert zt.outcome.tolist()==["target_first","stop_first"]
     assert yt.tolist()==[1,0]
+
+
+
+def test_event_geometry_uses_prior_context_and_directional_edge():
+    frame=pd.DataFrame({
+        "family":["12bar_high_rejection","12bar_low_rejection"],
+        "5m_range_position_12":[0.8,0.2],
+        "5m_atr_14_bps":[10.0,10.0],
+        "5m_ret_1_bps":[2.0,-3.0],
+        "5m_ret_6_bars_bps":[4.0,-5.0],
+        "5m_ret_12_bars_bps":[6.0,-7.0],
+    })
+    z=add_frozen_event_geometry(frame)
+    assert np.allclose(z.geometry_dist_prior_high_atr,[2.0,8.0])
+    assert np.allclose(z.geometry_dist_prior_low_atr,[8.0,2.0])
+    assert np.allclose(z.geometry_distance_event_edge_atr,[2.0,2.0])
+    assert np.allclose(z.geometry_prior_return_1_aligned,[-2.0,-3.0])
+    assert np.allclose(z.geometry_prior_return_6_aligned,[-4.0,-5.0])
+    assert np.allclose(z.geometry_prior_return_12_aligned,[-6.0,-7.0])
+
+
+def test_event_geometry_keeps_missing_context_missing():
+    frame=pd.DataFrame({
+        "family":["12bar_high_rejection"],
+        "5m_range_position_12":[np.nan],
+        "5m_atr_14_bps":[10.0],
+        "5m_ret_1_bps":[np.nan],
+        "5m_ret_6_bars_bps":[np.nan],
+        "5m_ret_12_bars_bps":[np.nan],
+    })
+    z=add_frozen_event_geometry(frame)
+    assert pd.isna(z.geometry_distance_event_edge_atr.iloc[0])
+    assert pd.isna(z.geometry_prior_return_1_aligned.iloc[0])
