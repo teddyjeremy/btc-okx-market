@@ -324,3 +324,8 @@ The October 7, 15 and 27 pilot completed successfully in [workflow 50468286456](
 Strict trade-before-book allocation accounted for only 0.0010–0.0021% of gross reductions; 99.936–99.945% remained unmatched. Same-second overlap was 0.055–0.064%. This shows why same-second co-occurrence must not be called an execution match. The unmatched amount is not a cancellation estimate. The result is a measurement diagnostic, not participant attribution or a trading edge. See [pilot report](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
 
 The next action is a bounded expansion to the remaining October dates, retaining per-date QA and publishing hour/distance-band summaries before pooling. October remains discovery-only; November remains sealed.
+
+
+### EXP-0051 — delayed-entry breakdown family closed; no edge
+
+The corrected run [50508556186](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50508556186) retained 81/154 signals, but its raw summary counted one 3h-censored mark-to-market as realized P&L. The 80 closed trades averaged -0.31bps net at the primary 1bp/side slippage assumption (day-cluster 95% interval [-4.17,+4.23]bps). The matched-control comparison was not performed because a control-exclusion bug removed every nearby control. No edge is established; this exact family is closed and must not be tuned or promoted. See [EXP-0051 final audit](EXP-0051-DELAYED-ENTRY-FINAL-AUDIT.md).
