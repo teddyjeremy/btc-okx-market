@@ -305,7 +305,7 @@ At the start of each continuation:
 
 ## 10. Current next action
 
-**Current priority: complete the revised EXP-0047 run and its remaining matched-subset gate.**
+**Current priority: multi-date source-0 trade / L2 temporal-order measurement (EXP-0041C follow-up).**
 
 1. The current implementation adds frozen event geometry derived from the previous completed 5m context row: exact ATR-independent distance in bps to the prior 12-bar range edges (from rolling range width and range position), plus prior 1/6/12-bar returns aligned to the event side. The signal bar and all later observations remain excluded from predictors.
 2. The revised workflow emits context-block ablations and a feature × UTC date × event-family missingness matrix.
