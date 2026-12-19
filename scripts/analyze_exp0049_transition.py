@@ -104,6 +104,6 @@ def main():
    limitations=["book panel is aggregate 50-level depth; no order identity/cancellation","aggressor flow independently rebuilt from source 0 only","controls same date/direction and nearby time, selected on pre-event flow/return; not causal counterfactuals","target/stop barriers are midpoint first-passage, not fills","net terminal return approximates spread crossing plus 1bp/side fee and 1bp/side slippage","hourly OI/positioning not joined in this first pass"])
   (OUT/"coverage_and_method.json").write_text(json.dumps(meta,indent=2))
   print(json.dumps(meta,indent=2)); print(summary.to_string(index=False))
-  finally:
-   shutil.rmtree(cache,ignore_errors=True)
+ finally:
+  shutil.rmtree(cache,ignore_errors=True)
 if __name__=="__main__": main()
