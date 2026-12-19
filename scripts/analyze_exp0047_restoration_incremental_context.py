@@ -135,12 +135,40 @@ def main():
     if joined[context_cols].isna().all(axis=1).mean()>.1:
         raise RuntimeError("More than 10% of event rows lack strictly pre-signal context")
     joined["utc_date"]=pd.to_datetime(joined.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d")
+    # Frozen event geometry, derived exclusively from the previous completed 5m bar.
+    rp=joined["5m_range_position_12"].clip(0,1)
+    atr=joined["5m_atr_14_bps"].replace(0,np.nan)
+    joined["geometry_dist_prior_high_atr"]=(1-rp)*atr
+    joined["geometry_dist_prior_low_atr"]=rp*atr
+    is_short=joined.family.eq("12bar_high_rejection")
+    joined["geometry_distance_event_edge_atr"]=np.where(
+        is_short,joined["geometry_dist_prior_high_atr"],joined["geometry_dist_prior_low_atr"])
+    joined["geometry_prior_return_1_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_1_bps"]
+    joined["geometry_prior_return_6_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_6_bars_bps"]
+    joined["geometry_prior_return_12_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_12_bars_bps"]
+    geometry_features=["geometry_dist_prior_high_atr","geometry_dist_prior_low_atr",
+        "geometry_distance_event_edge_atr","geometry_prior_return_1_aligned",
+        "geometry_prior_return_6_aligned","geometry_prior_return_12_aligned"]
     fp=load_first_passage(a.first_passage_zip)
     fp=fp[(fp.target_R.eq(2.0))&(fp.stop_R.eq(2.0))&fp.horizon.isin(HORIZONS)]
     joined=joined.merge(fp[["entry_sec","family","horizon","outcome"]],
                         on=["entry_sec","family"],how="left",validate="one_to_many")
     joined.to_csv(out/"exp0047_frozen_joined_sample.csv",index=False)
-    base_features=context_cols
+    base_features=context_cols+geometry_features
+    blocks={
+        "volatility_range":["5m_realized_vol_12_bars_bps","5m_realized_vol_24_bars_bps","5m_range_position_12","5m_atr_14_bps"],
+        "flow_cvd":["5m_flow_imbalance_6_bars","5m_cvd_change_12_bars"],
+        "spread_depth":["spread_bps","bid_depth_5_avg","ask_depth_5_avg","bid_depth_10_avg","ask_depth_10_avg","book_imbalance_5","book_imbalance_10"],
+        "event_geometry":geometry_features}
+    missingness=[]
+    for family in FAMILIES:
+        fam=joined[joined.family.eq(family)]
+        for col in context_cols+geometry_features+list(RESTORATION):
+            for day,gday in fam.groupby("utc_date"):
+                missingness.append({"family":family,"utc_date":day,"feature":col,
+                                    "n":len(gday),"missing_n":int(gday[col].isna().sum()),
+                                    "missing_share":float(gday[col].isna().mean())})
+    pd.DataFrame(missingness).to_csv(out/"exp0047_feature_date_family_missingness.csv",index=False)
     tests=[]
     predictions=[]
     for family in FAMILIES:
@@ -192,6 +220,31 @@ def main():
     if result.empty: raise RuntimeError("No EXP-0047 tests had sufficient support")
     result["BH_q"] = bh_adjust(result.p_one_sided.fillna(1).to_numpy())
     result.to_csv(out/"exp0047_incremental_value_tests.csv",index=False)
+    ablation_rows=[]
+    for family in FAMILIES:
+        fam=joined[joined.family.eq(family)].copy().reset_index(drop=True)
+        for block_name,block_cols in blocks.items():
+            reduced=[c for c in base_features if c not in block_cols]
+            for restoration in RESTORATION:
+                nested=reduced+[restoration]
+                for horizon in HORIZONS:
+                    h=fam[fam.horizon.eq(horizon)].copy().reset_index(drop=True)
+                    for metric in ("resolution","target_first_resolved"):
+                        z,yb=classification_sample(h,metric)
+                        if len(z)<80 or z.outcome.nunique()<2: continue
+                        z["binary_target"]=yb.to_numpy()
+                        p0=oof_predictions(z,reduced,"binary_target","clf")
+                        p1=oof_predictions(z,nested,"binary_target","clf")
+                        ok=np.isfinite(p0)&np.isfinite(p1)
+                        z=z.loc[ok].reset_index(drop=True); p0=p0[ok]; p1=p1[ok]
+                        if len(z)<60: continue
+                        y=z.binary_target.to_numpy(int)
+                        inf=clustered_delta(z,(y-p0)**2,(y-p1)**2)
+                        ablation_rows.append({"family":family,"removed_block":block_name,
+                            "restoration":restoration,"horizon":horizon,"outcome":metric,
+                            "n":len(z),"base_brier":float(np.mean((y-p0)**2)),
+                            "nested_brier":float(np.mean((y-p1)**2)),**inf})
+    pd.DataFrame(ablation_rows).to_csv(out/"exp0047_context_block_ablations.csv",index=False)
     pd.concat(predictions,ignore_index=True).to_csv(out/"exp0047_oof_predictions.csv",index=False)
     summary={"experiment":"EXP-0047","rows_panel":len(panel),"events":len(events),
              "joined_events":int(joined.entry_sec.nunique()),"context_coverage":float(joined[context_cols].notna().all(axis=1).mean()),
@@ -200,6 +253,9 @@ def main():
              "discovery_only":"October 2026","validation":"November remains sealed",
              "folds":"five contiguous date blocks; forward-only training on earlier dates, purging the calendar day immediately before each test block",
              "context_cutoff":"previous completed 5m bar close, entry_sec minus 300 seconds",
+             "event_geometry_features":geometry_features,
+             "context_blocks":blocks,
+             "matched_97_pair_sensitivity":"not executed; frozen pair mapping artifact not yet wired into this workflow",
              "caveats":["single-month discovery sample","L2 restoration is displayed-book proxy, not participant identity or causal replenishment",
                         "OOF loss improvements are predictive diagnostics, not executable strategy returns",
                         "MFE/MAE are midpoint-path outcomes; target-first uses midpoint first-passage labels",
