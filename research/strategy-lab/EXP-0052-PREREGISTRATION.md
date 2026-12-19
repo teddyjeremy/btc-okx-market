@@ -1,6 +1,6 @@
 # EXP-0052 — large-print concentration versus fragmented aggressive flow
 
-**Status:** preregistered and implemented; workflow [50509867795](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50509867795) is queued. No empirical result is available yet. Code: [analyze_exp0052_large_print_concentration.py](../../scripts/analyze_exp0052_large_print_concentration.py); workflow: [exp0052-large-print-concentration.yml](../../.github/workflows/exp0052-large-print-concentration.yml).  
+**Status:** completed; no edge; see [final results](EXP-0052-LARGE-PRINT-CONCENTRATION-RESULTS-50513527131.md). Corrected workflow [50513527131](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50513527131) passed and its artifact was audited. No strategy promoted.nd implemented; workflow [50509867795](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50509867795) is queued. No empirical result is available yet. Code: [analyze_exp0052_large_print_concentration.py](../../scripts/analyze_exp0052_large_print_concentration.py); workflow: [exp0052-large-print-concentration.yml](../../.github/workflows/exp0052-large-print-concentration.yml).  
 **Discovery period:** October 2026 UTC only.  
 **Instrument:** OKX BTC-USDT-SWAP perpetual.  
 **Primary decision context:** completed 5-minute bars.  
