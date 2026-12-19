@@ -643,3 +643,10 @@ A prior 97-pair matched event/control programme was found and reconciled; it pre
 EXP-0046 was corrected before execution because its original draft proposed rebuilding the already completed 97-pair sample. Its corrected report explicitly marks it superseded before execution.
 
 **Next preregistered work: EXP-0047** — test whether the existing full-catalogue restoration features add information beyond strictly pre-signal volatility, range, flow, spread, depth and event geometry. Use continuous features, date-purged out-of-date folds, date-clustered uncertainty and complete BH correction. Partial hourly OI/positioning remains a separately labelled secondary sample only. EXP-0047 is a plan, not a completed analysis. No strategy is promoted.
+
+
+### EXP-0047 implementation status — 2026-12-19
+
+The incremental-context analysis is implemented in `scripts/analyze_exp0047_restoration_incremental_context.py`. It compares a frozen baseline of strictly pre-signal 5m market context with nested models adding one restoration feature at a time. Five contiguous date blocks use forward-only training and a one-day purge; the first block is naturally unscored because no earlier training dates exist. MFE/MAE and 2R/2R resolution/conditional target-first are evaluated at 30m and 60m, with date-cluster bootstrap loss improvements and BH correction. Hourly OI/positioning are deliberately excluded from the primary model and remain a separate partial-coverage question.
+
+Latest workflow [50464029905](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50464029905) passed code compilation and all three unit tests and is downloading the frozen source artifact to rebuild the causal October 5m context panel. This is an implementation run, not yet a result. No predictive edge or trading rule is promoted.
