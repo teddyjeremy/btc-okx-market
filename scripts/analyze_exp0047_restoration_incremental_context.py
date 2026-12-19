@@ -42,7 +42,7 @@ def date_folds(dates, n_folds=N_FOLDS, purge_days=PURGE_DAYS):
         lo=pd.Timestamp(block[0])-pd.Timedelta(days=purge_days)
         hi=pd.Timestamp(block[-1])+pd.Timedelta(days=purge_days)
         test=np.isin(dates,block)
-        train=(dates<lo.strftime("%Y-%m-%d"))|(dates>hi.strftime("%Y-%m-%d"))
+        # Strict expanding-window validation: never train on dates after the held-out block.\n        train=(dates<lo.strftime("%Y-%m-%d"))
         folds.append((np.flatnonzero(train),np.flatnonzero(test),list(block)))
     return folds
 
