@@ -1,4 +1,4 @@
-name: EXP-0049 October transition study (entrypoint fix)
+name: EXP-0049 October transition study (finally fix)
 on:
   push:
     branches: [main]
