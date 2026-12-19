@@ -110,6 +110,7 @@ jobs:
             --event-features restoration/matched_event_features.csv \
             --first-passage-zip first-passage.zip \
             --out-dir research-output/exp0047-restoration-matched-subset \
+            --subset-label frozen_97_pair_event_sensitivity \
             --min-regression-sample 25 \
             --min-classification-sample 20 \
             --min-train-rows 10 \
@@ -146,6 +147,7 @@ jobs:
             --event-features restoration/matched_event_features.csv \
             --first-passage-zip first-passage.zip \
             --out-dir research-output/exp0047-restoration-matched-subset-rerun \
+            --subset-label frozen_97_pair_event_sensitivity \
             --min-regression-sample 25 \
             --min-classification-sample 20 \
             --min-train-rows 10 \
