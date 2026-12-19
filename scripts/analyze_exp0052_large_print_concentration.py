@@ -119,7 +119,14 @@ def main():
         db.close()
         csv.unlink(missing_ok=True)
         shutil.rmtree(cache,ignore_errors=True)
-        d=book.merge(trades,left_on="bucket_sec",right_on="bucket_ms",how="left",validate="one_to_one")
+        # Q3 timestamps are seconds; raw trade buckets are milliseconds.
+        # Normalize explicitly before joining so a unit mismatch cannot silently
+        # turn every trade bar into a zero-volume bar.
+        trades["bucket_sec"]=(trades["bucket_ms"]//1000).astype("int64")
+        d=book.merge(trades,on="bucket_sec",how="left",validate="one_to_one")
+        matched_trade_bars=int(d["trade_count"].notna().sum())
+        if matched_trade_bars==0:
+            raise RuntimeError("No trade bars joined to Q3 panel after timestamp normalization; inspect units/coverage")
         d=d.sort_values("bucket_sec").reset_index(drop=True)
         d["dt"]=pd.to_datetime(d.bucket_sec+300,unit="s",utc=True)
         d["date"]=d.dt.dt.strftime("%Y-%m-%d")
@@ -253,6 +260,7 @@ def main():
         summary.to_csv(OUT/"matched_summary.csv",index=False)
         daily.to_csv(OUT/"daily_large_print_thresholds.csv",index=False)
         meta=dict(experiment="EXP-0052",book_5m_bars=int(len(book)),trade_5m_bars=int(len(trades)),
+            matched_trade_5m_bars=matched_trade_bars,
             event_rows=int(len(ev)),high_events=int(len(high)),fragmented_events=int(len(low)),
             matched_events=int(m.event_id.nunique()) if len(m) else 0,matched_controls=int(len(m)),
             matched_event_coverage=float(m.event_id.nunique()/len(high)) if len(m) and len(high) else 0,
