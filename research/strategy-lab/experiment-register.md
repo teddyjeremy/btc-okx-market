@@ -904,3 +904,18 @@ Workflow50467472206 completed successfully and established the numerical results
 Preregistration: [EXP-0041C multi-date FIFO temporal-order diagnostic](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md). The Stage 2 matching pipeline now uses cumulative-quantity interval overlap within each UTC second / exact price / side to allocate source-0 trade volume once across displayed-book reductions. It separates trade-before-book, book-before-trade and same-millisecond-ambiguous quantities, while retaining unmatched trade and reduction residuals. Event-time reduction-distance bands are also emitted.
 
 The FIFO rule is an allocation convention, not exchange matching-engine reconstruction or causal proof. The preregistered source dates are October 7 (method bridge), October 15 and October 27. Workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456) was queued when this entry was written. No cancellation rate, participant identity or strategy edge is claimed.
+
+
+### EXP-0041C — three-date FIFO temporal-order pilot COMPLETE (2026-12-19)
+
+Workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456) completed successfully; artifact [17305732687](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456/artifacts/17305732687), 1,288,220,350 bytes, SHA-256 `c51e78dc19f949afbd7d07c33736c33b0042dd891f268924085e257ef3458eb6`. Dates: October 7, 15 and 27. Compile, synthetic FIFO/no-reuse regressions, replay, exact-decimal summary and artifact upload all passed. Per date: 86,400 event-state rows; zero sequence-gap/duplicate counts, timestamp-order errors or event-vs-legacy midpoint mismatches.
+
+| Date | Same-second overlap | Exact-ms overlap | Strict trade-before-book | Book-before-trade | Same-ms ambiguous | Unmatched reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Oct 7 | 0.063857% | 0.000094% | 0.001027% | 0.062759% | 0.000072% | 99.936143% |
+| Oct 15 | 0.055308% | 0.000119% | 0.002112% | 0.053108% | 0.000087% | 99.944692% |
+| Oct 27 | 0.056634% | 0.000057% | 0.001285% | 0.055292% | 0.000057% | 99.943366% |
+
+All values are shares of gross displayed-book reductions in native units under the strict same-second/exact-price/side cumulative-quantity FIFO convention. Same-second overlap is not proof of execution; the strict trade-before-book share is only 0.0010–0.0021%. The unmatched residual is not a cancellation estimate. The method cannot identify order owners, cancellations, hidden liquidity, participant intent or causal order matching. Source 1 RPI remains excluded. Full report: [EXP-0041C three-date pilot results](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
+
+**Decision:** pilot measurement and engineering gates pass. Expand the frozen method to remaining October dates in bounded batches with per-date QA, missingness, hourly and event-time distance breakdowns. Preserve pilot dates as calibration and avoid double-counting. No strategy promotion; October remains discovery-only and November remains sealed.
