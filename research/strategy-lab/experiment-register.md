@@ -971,3 +971,19 @@ All percentages are shares of gross displayed-book reductions under strict same-
 - The as-of grid now accepts the nearest panel second within 2 seconds. Pre/post 30s and 60m endpoints also use explicit timestamp tolerance, not row-count assumptions.
 - Superseded intermediate runs [50504407820](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504407820), [50504523766](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504523766) and [50504541899](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504541899) were cancelled by the concurrency guard before outcome analysis. Latest corrected run [50504593488](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504593488) is queued.
 - Frozen outcomes: max(original risk, 2bps, two ticks, two spreads); raw bps and R; UTC-day cluster bootstrap (4,000 resamples); BH correction across four family comparisons. No OI/positioning join or strategy promotion in this pass.
+
+
+## EXP-0050 — corrected volatility-matched transition study COMPLETE (2026-12-19)
+
+Workflow [50504593488](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504593488) succeeded; artifact [17315708986](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50504593488/artifacts/17315708986). Reused the Q3 one-second book panel and EXP-0049 source-0 flow; no raw trade reprocessing. 2,011 original event rows were reduced to 620 chronologically de-overlapped events (one per family per three hours); 471 received 858 controls (75.97% matched event coverage). Controls matched same UTC date, direction and date-specific completed-5m volatility quintile, within ±120m, then nearest signed pre-flow, pre-return and spread. Family-specific 60m exclusions and control spacing were enforced. Applied risk was max(original, 2bps, two ticks, two spreads). UTC-day cluster bootstrap (4,000 resamples) and BH correction across four family tests were completed.
+
+| Family | Event n | Matched pairs | Event mean net60 | Control mean net60 | Event minus control | Day-cluster 95% CI | BH q |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| High rejection short | 157 | 117 | -4.36bps | +5.76bps | -9.61bps | [-17.09,-2.04] | .0115 |
+| Low rejection long | 151 | 117 | -9.57bps | +8.84bps | -16.96bps | [-26.58,-7.96] | <.001 |
+| Range breakdown short | 153 | 119 | -0.88bps | -18.38bps | +16.41bps | [+8.77,+24.91] | <.001 |
+| Range breakout long | 159 | 118 | -6.53bps | -17.21bps | +12.36bps | [+3.45,+22.05] | .0080 |
+
+The rejection families significantly underperform matched controls; retire these broad labels as direct-entry candidates. Breakout and breakdown significantly outperform their matched controls relatively, but their own mean net60 estimates remain negative and first-passage target rates are only 17.0% and 21.6%, with 56–60% reaching neither 1R barrier. This is a relative quality result, not a profitable strategy or executable edge. No family is promoted. Full report: [EXP-0050 corrected matched transition results](EXP-0050-CORRECTED-MATCHED-TRANSITION-RESULTS.md).
+
+**Next:** EXP-0051 is limited to breakout/breakdown acceptance beyond the broken reference, source-0 flow persistence/flip and opposing-depth response. Test whether the sequence adds information beyond the frozen event label; do not reopen the rejected rejection-entry families or broad indicator screening. OI/positioning remains excluded until a separate lagged October 13+ coverage join. October discovery only; November sealed.
