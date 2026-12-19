@@ -950,3 +950,11 @@ All percentages are shares of gross displayed-book reductions under strict same-
 - No matched controls, source-0 trade-flow sequence, regime/OI join or executable replay in this pilot. Do not promote or generalise; no new strategy edge.
 - Report: [EXP-0048 October 7 L2 transition pilot](EXP-0048-OCT07-L2-TRANSITION-PILOT.md).
 - Next: proceed to the month-wide joined transition study using the full October event universe and Q3 panel. Required Q3 liquidity-enriched artifact run 49487211487 (2.20GB) was identified; direct artifact download through the connector failed. No month-wide result has been claimed.
+
+
+## EXP-0049 — October month-wide breakout/rejection transition study (running)
+
+- Workflow [50501515331](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50501515331) downloads the existing Q3 one-second book panel (run 49487211487) and frozen EXP-0043 event catalogue (run 50090643372), then independently rebuilds source-0 normal-trade flow from October raw trades, excluding source 1/RPI.
+- Frozen event families: 12-bar range breakout longs, range breakdown shorts, high-rejection shorts and low-rejection longs. Definitions and thresholds are not retuned.
+- Planned features: directional source-0 flow and price progress before/after signal, opposing 10-level depth changes, reference-level acceptance, 1R first passage, MFE/MAE and terminal cost stress. Controls are same UTC date/direction, nearby time-of-day and event-free periods, with pre-event flow/return matching and separated forward windows.
+- First pass is diagnostic only. It does not identify institutions, cancellations, stops or intent; midpoint barriers are not fills; cost stress is approximate; OI/positioning is not yet joined. No edge promotion without coverage audit, date-cluster uncertainty, multiplicity control and executable replay.
