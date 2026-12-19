@@ -45,14 +45,15 @@ def test_event_geometry_uses_prior_context_and_directional_edge():
         "family":["12bar_high_rejection","12bar_low_rejection"],
         "5m_range_position_12":[0.8,0.2],
         "5m_atr_14_bps":[10.0,10.0],
+        "5m_range_width_12_bps":[50.0,50.0],
         "5m_ret_1_bps":[2.0,-3.0],
         "5m_ret_6_bars_bps":[4.0,-5.0],
         "5m_ret_12_bars_bps":[6.0,-7.0],
     })
     z=add_frozen_event_geometry(frame)
-    assert np.allclose(z.geometry_dist_prior_high_atr,[2.0,8.0])
-    assert np.allclose(z.geometry_dist_prior_low_atr,[8.0,2.0])
-    assert np.allclose(z.geometry_distance_event_edge_atr,[2.0,2.0])
+    assert np.allclose(z.geometry_dist_prior_high_bps,[10.0,40.0])
+    assert np.allclose(z.geometry_dist_prior_low_bps,[40.0,10.0])
+    assert np.allclose(z.geometry_distance_event_edge_bps,[10.0,10.0])
     assert np.allclose(z.geometry_prior_return_1_aligned,[-2.0,-3.0])
     assert np.allclose(z.geometry_prior_return_6_aligned,[-4.0,-5.0])
     assert np.allclose(z.geometry_prior_return_12_aligned,[-6.0,-7.0])
@@ -63,10 +64,11 @@ def test_event_geometry_keeps_missing_context_missing():
         "family":["12bar_high_rejection"],
         "5m_range_position_12":[np.nan],
         "5m_atr_14_bps":[10.0],
+        "5m_range_width_12_bps":[50.0],
         "5m_ret_1_bps":[np.nan],
         "5m_ret_6_bars_bps":[np.nan],
         "5m_ret_12_bars_bps":[np.nan],
     })
     z=add_frozen_event_geometry(frame)
-    assert pd.isna(z.geometry_distance_event_edge_atr.iloc[0])
+    assert pd.isna(z.geometry_distance_event_edge_bps.iloc[0])
     assert pd.isna(z.geometry_prior_return_1_aligned.iloc[0])
