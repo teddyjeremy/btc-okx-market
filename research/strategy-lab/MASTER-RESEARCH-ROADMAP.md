@@ -339,3 +339,10 @@ Run one joined transition study with these pre-specified families:
 
 **Immediate next task:** build and run the joined transition study using existing validated artifacts. The first deliverable is a behavioural findings report, not another data pipeline.
 
+
+
+### EXP-0048 — October 7 L2 transition pilot audit (2026-12-19)
+
+The October 7 corrected L2 event-window artifact was inspected for the 42 frozen rejection events (18 high-rejection shorts, 24 low-rejection longs). The next-60-second median signed midpoint response was adverse for both groups (-0.95bps and -0.74bps respectively); event-level gross book changes were asymmetric but not interpretable as cancellations, inventory or participant identity. No matched controls or source-0 flow join were present, so this is a narrow diagnostic and not an edge. See [EXP-0048 report](EXP-0048-OCT07-L2-TRANSITION-PILOT.md).
+
+**Month-wide transition study remains the priority.** The required Q3 liquidity-enriched artifact is run 49487211487 (2.20GB). A direct connector download failed; resolve source access through the GitHub Actions runner or another existing artifact handoff. Do not substitute the one-day pilot for the month-wide study, and do not start another FIFO calendar expansion.
