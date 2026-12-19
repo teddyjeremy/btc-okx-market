@@ -925,3 +925,18 @@ All values are shares of gross displayed-book reductions in native units under t
 The workflow now validates its exact-decimal summary against the requested date list, removing the previous hard-coded three-date expectation. Batch 1 is October 1–3 UTC, workflow [50479428657](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50479428657), currently pending behind a redundant workflow revision run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278). The latter replays the original October 7/15/27 pilot dates and adds no new coverage. Do not count either run as complete until the artifact and per-date metadata are inspected.
 
 Known workflow limitation: the pipeline exports event-time distance-band totals, but no complete hour-of-day reduction panel yet. Hourly stratification is a required follow-up before intraday conclusions. The October 1–3 batch is not yet complete and no new results are claimed.
+
+
+### EXP-0041C — October 1–3 FIFO expansion batch 1 COMPLETE
+
+Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030) completed for the exact requested dates (2026-10-01 through 2026-10-03). Artifact [17312419541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030/artifacts/17312419541), 1,048,320,176 bytes; ZIP SHA-256 `b888a276a18228580f7f5bb3d910e26918e6ae7a1928e1f5f5a1d890e9a7963c`. All three dates: 86,400 event-state rows; zero sequence-gap/duplicate counts, timestamp-order errors or midpoint mismatches. The redundant older-revision run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278) also completed successfully but replays only Oct7/15/27 and is not new coverage.
+
+| Date | Same-second overlap | Exact-ms overlap | Strict trade-before-book | Book-before-trade | Same-ms ambiguous | Unmatched reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Oct 1 | 0.058012% | 0.000065% | 0.001095% | 0.056854% | 0.000063% | 99.941988% |
+| Oct 2 | 0.074662% | 0.000093% | 0.001710% | 0.072862% | 0.000089% | 99.925338% |
+| Oct 3 | 0.026616% | 0.000051% | 0.001231% | 0.025334% | 0.000051% | 99.973384% |
+
+All percentages are shares of gross displayed-book reductions under strict same-second / exact-price / side cumulative-quantity FIFO allocation. Unmatched reduction is not a cancellation estimate. No order identity, cancellation, intent or directional edge is inferred. Full report: [EXP-0041C October 1–3 expansion results](EXP-0041C-OCTOBER-01-03-EXPANSION-RESULTS-50481346030.md).
+
+**Decision:** engineering and per-date QA gate passed. Next bounded batch: October 4–6. Add hour-of-day reduction panel before intraday conclusions; preserve calibration dates and avoid double-counting. October remains discovery-only; November remains sealed.
