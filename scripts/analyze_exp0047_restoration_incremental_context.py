@@ -102,6 +102,22 @@ def classification_sample(frame, metric):
         raise ValueError(f"Unknown classification metric: {metric}")
     return z.reset_index(drop=True),y.reset_index(drop=True)
 
+def add_frozen_event_geometry(frame):
+    """Add event-side geometry using only the previous completed 5m context row."""
+    z=frame.copy()
+    rp=z["5m_range_position_12"].clip(0,1)
+    atr=z["5m_atr_14_bps"].replace(0,np.nan)
+    z["geometry_dist_prior_high_atr"]=(1-rp)*atr
+    z["geometry_dist_prior_low_atr"]=rp*atr
+    is_short=z.family.eq("12bar_high_rejection")
+    z["geometry_distance_event_edge_atr"]=np.where(
+        is_short,z["geometry_dist_prior_high_atr"],z["geometry_dist_prior_low_atr"])
+    z["geometry_prior_return_1_aligned"]=np.where(is_short,-1,1)*z["5m_ret_1_bps"]
+    z["geometry_prior_return_6_aligned"]=np.where(is_short,-1,1)*z["5m_ret_6_bars_bps"]
+    z["geometry_prior_return_12_aligned"]=np.where(is_short,-1,1)*z["5m_ret_12_bars_bps"]
+    return z
+
+
 def load_first_passage(path):
     import zipfile
     with zipfile.ZipFile(path) as z:
@@ -135,17 +151,8 @@ def main():
     if joined[context_cols].isna().all(axis=1).mean()>.1:
         raise RuntimeError("More than 10% of event rows lack strictly pre-signal context")
     joined["utc_date"]=pd.to_datetime(joined.entry_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d")
-    # Frozen event geometry, derived exclusively from the previous completed 5m bar.
-    rp=joined["5m_range_position_12"].clip(0,1)
-    atr=joined["5m_atr_14_bps"].replace(0,np.nan)
-    joined["geometry_dist_prior_high_atr"]=(1-rp)*atr
-    joined["geometry_dist_prior_low_atr"]=rp*atr
-    is_short=joined.family.eq("12bar_high_rejection")
-    joined["geometry_distance_event_edge_atr"]=np.where(
-        is_short,joined["geometry_dist_prior_high_atr"],joined["geometry_dist_prior_low_atr"])
-    joined["geometry_prior_return_1_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_1_bps"]
-    joined["geometry_prior_return_6_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_6_bars_bps"]
-    joined["geometry_prior_return_12_aligned"]=np.where(is_short,-1,1)*joined["5m_ret_12_bars_bps"]
+    # These context columns are from the previous completed 5m bar only.
+    joined=add_frozen_event_geometry(joined)
     geometry_features=["geometry_dist_prior_high_atr","geometry_dist_prior_low_atr",
         "geometry_distance_event_edge_atr","geometry_prior_return_1_aligned",
         "geometry_prior_return_6_aligned","geometry_prior_return_12_aligned"]
