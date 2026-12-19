@@ -303,45 +303,39 @@ At the start of each continuation:
 7. Record failed attempts, code corrections, superseded runs and rejected hypotheses.
 8. Do not repeat an experiment just because a new conversation starts.
 
-## 10. Current next action
+## 10. Current next action — PRIORITY RESET (2026-12-19)
 
-**Current priority: expand the successful EXP-0041C FIFO temporal-order pilot across the remaining October dates in bounded batches.**
+**Stop expanding EXP-0041C for now.** The October 1–3 expansion passed its engineering gate, but this narrow matching exercise is not the main research objective and must not consume the next work cycle. October 4–6 is not a priority batch. Do not run more FIFO date batches unless a concrete market-behaviour question requires that measurement.
 
-1. EXP-0047 is **COMPLETE — diagnostic / no promotion**. Final workflow [50467778257](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467778257), artifact [17301103678](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50467778257/artifacts/17301103678), and report [EXP-0047 final diagnostic](EXP-0047-FINAL-DIAGNOSTIC-50467778257.md) record the exact prior-range geometry, full-catalogue model, frozen 97-pair sensitivity, missingness, ablations and deterministic hashes.
-2. Full catalogue: three of32 primary tests survive BH, all high-rejection-short barrier-resolution results. No target-first-conditional or MFE/MAE predictive improvement survives.
-3. Frozen 97-event matched subset: 24 comparisons emitted under explicitly lower small-sample thresholds; zero survive BH. It does not provide matched-subset support for an incremental directional candidate.
-4. Do not run an executable strategy replay on restoration alone. The next measurement task is EXP-0041C multi-date source-0 trade / L2 temporal ordering.
-5. The new preregistration [EXP-0041C multi-date FIFO temporal-order diagnostic](EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md) defines strict earlier / same-millisecond-ambiguous / later quantity allocation and event-time distance bands. Workflow [50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456) completed successfully for October 7, 15 and 27; see [pilot results](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md). All three dates passed event-state QA. Strict trade-before-book allocation was only 0.0010–0.0021% of gross reductions, while 99.936–99.945% remained unmatched under the strict same-second/exact-price/side FIFO convention. This is not a cancellation estimate or causal order attribution.
+### The work now moves to opportunity discovery
 
-**Other major open workstreams:** expand exact price-level/source-0 trade matching from the three-date pilot to the remaining October dates; finish the player-proxy transition matrix and time-of-day/regime studies; complete the original Q1.3–Q1.6 price-formation questions; and develop/replay only a small number of long/short candidates with structural invalidation and dynamic exits. No validated strategy exists. October remains discovery only; November remains sealed.
+The next research cycle must answer: **which observable participant-behaviour sequences create the most repeatable long or short opportunity on the 5-minute decision chart?** Do not start with another broad feature screen. Use the already-built October 5m panel, 1m path, event catalogue, profile/reference features, trade flow, order-book context and available derivatives data.
 
-Historical Batch 0/EXP-0041C notes below are retained as an audit trail. The October 7 and multi-date source-data pilots were subsequently completed; do not repeat the old "no price-level matching result exists" status. The month-wide exact price-level study remains unfinished.
+Run one joined transition study with these pre-specified families:
 
- 
-## EXP-0041C pilot completion — 2026-12-19
+1. **Crowd breakout chase → failure → opposite-side response.** At prior-day/week highs/lows, range edges, round numbers and causal profile references, measure breakout attempts, acceptance/rejection, late aggressive flow, opposing depth, and subsequent opposite-side flow/price response.
+2. **Aggressive initiative → absorption/weak progress → reversal or continuation.** Separate the initial initiative from the post-event path; measure whether opposing depth holds, replenishment-consistent response appears, and whether flow flips or price accepts beyond the level.
+3. **Liquidity thinning/depletion → price acceleration or failed move.** Use only observed book state and event timing; do not label unmatched reductions as cancellations or infer a market maker.
+4. **Crowded leveraged positioning → stress/relief.** Use hourly OI and account/top-trader ratios only from their actual partial coverage start (Oct13 onward), with daily series separately labelled. Treat liquidations as unobserved; test only observable stress proxies.
+5. **Indicator-following crowd reaction.** Use RSI/Stochastic, MACD/MA, Bollinger/Donchian, VWAP, ATR, OBV/CVD and profile/reference levels as candidate watched references. The question is whether price/flow behaviour around those references changes—not whether an indicator predicts returns in isolation.
 
-The three-date FIFO temporal-order pilot (October 7, 15 and 27) completed in [workflow 50468286456](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456), artifact [17305732687](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50468286456/artifacts/17305732687). The job passed compilation, synthetic no-reuse/FIFO regressions, source replay, exact-decimal summary generation and artifact upload. Each date reported 86,400 event-state rows and zero sequence-gap/duplicate, timestamp-order or midpoint mismatch counts.
+### Required output of this cycle
 
-The strict FIFO trade-before-book share of gross reductions was 0.001027% (Oct7), 0.002112% (Oct15) and 0.001285% (Oct27). The unmatched reduction residual was 99.936–99.945%. Same-second overlap was 0.055–0.064%, demonstrating why same-second matching must not be described as a same-event execution match. The unmatched residual is not a cancellation estimate; the FIFO method is not matching-engine reconstruction or causal attribution. See [EXP-0041C pilot report](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
+- One event ledger with mutually exclusive event definitions, UTC timestamps, direction, regime, data-coverage flags and forward paths.
+- Matched controls sampled from the same day/time/regime with disjoint event/control windows.
+- For each family: event count, control count, target-first/stop-first/neither, MFE/MAE, post-event flow flip/persistence, depth state, OI/positioning availability, and results by 5m/15m/1h context.
+- Report both gross midpoint outcomes and executable next-bid/ask replay with realistic costs. Do not call MFE reach rates win rates.
+- Show strongest positive findings and strongest counterexamples. Correct for multiple testing and cluster uncertainty by UTC date.
+- End with a ranked shortlist of at most three candidate mechanisms, or explicitly conclude that none merits a strategy replay.
 
-**Next gate:** run the frozen pipeline on remaining October dates in bounded batches, retain per-date QA and missingness, then publish a month-wide per-date panel with hour and event-time distance breakdowns. Do not pool blindly or count pilot dates twice. No market-maker, institutional, cancellation, spoofing or directional edge claim is justified by this pilot. October remains discovery-only; November remains sealed.
+### Decision gates
 
- 
-## EXP-0041C remaining-October expansion — batch 1 queued (2026-12-19)
+1. No more pipeline/infrastructure experiments unless a specific required input is missing or invalid.
+2. No more univariate indicator screens.
+3. Do not rerun rejected families unchanged (including prior sweep/reclaim, absorption-only and static-depth variants).
+4. Do not expand FIFO matching merely to complete the calendar. Revisit only if transition results show a specific event where exact trade/book ordering can change the conclusion.
+5. Only promote a candidate after a complete non-overlapping 5m trade replay with structural invalidation, dynamic stop/trailing and dynamic target management, fees, spread, slippage and delay.
+6. October is discovery only; November remains sealed for frozen-rule validation. Hourly OI/positioning analysis must start only where actual coverage exists.
 
-The multi-date workflow was generalized so the exact-decimal summary validates against the supplied date list rather than assuming exactly three rows. Its first expansion batch is October 1–3 UTC. Workflow [50479428657](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50479428657) was created by the workflow-file commit and is currently pending behind the earlier queued run in the same non-cancelling concurrency group. Do not count a batch as complete until all dates have per-date stage metadata, matching metadata, event-state QA, summary rows and uploaded artifacts.
+**Immediate next task:** build and run the joined transition study using existing validated artifacts. The first deliverable is a behavioural findings report, not another data pipeline.
 
-A documentation/preregistration push also created run [50478707278](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50478707278) from the earlier workflow revision; it is a redundant re-run of the original three pilot dates, not new October coverage. Preserve its run record but do not treat it as an additional sample. The October 1–3 batch is the first new coverage batch.
-
-The current workflow still emits event-time distance bands but not a complete hour-of-day reduction panel. Hourly stratification remains a separate analysis gate and must be added before interpreting intraday patterns. Continue in small batches, reconcile per-date results, and never infer cancellation or participant intent from unmatched residuals.
-
-
-## EXP-0041C October 1–3 expansion COMPLETE (2026-12-19)
-
-Corrected workflow [50481346030](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030) completed successfully for exactly October 1, 2 and 3 UTC. Artifact [17312419541](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50481346030/artifacts/17312419541), 1,048,320,176 bytes; ZIP SHA-256 `b888a276a18228580f7f5bb3d910e26918e6ae7a1928e1f5f5a1d890e9a7963c`. All three dates passed compile, synthetic FIFO/no-reuse regression, source replay, exact-decimal summary and upload. Each date had 86,400 event-state rows and zero sequence-gap/duplicate, timestamp-order or midpoint-mismatch QA counts.
-
-Strict trade-before-book allocation was 0.001095% (Oct1), 0.001710% (Oct2), and 0.001231% (Oct3) of gross reductions. Same-second overlap was 0.0266–0.0747%; exact-ms overlap 0.000051–0.000093%; unmatched reduction residual 99.925–99.973%. The unmatched residual is not a cancellation estimate. Results agree directionally with the Oct7/15/27 calibration pilot: strict earlier trade matching is tiny relative to gross displayed reductions. No cancellation, spoofing, market-maker identity, order-owner intent or directional edge is inferred.
-
-Full report: [EXP-0041C October 1–3 expansion results](EXP-0041C-OCTOBER-01-03-EXPANSION-RESULTS-50481346030.md).
-
-**Next action:** process October 4–6 with the same frozen pipeline. After bounded date batches, reconcile month-wide coverage and add the missing hour-of-day reduction panel before intraday interpretation. Keep pilot dates distinct and avoid double-counting. October remains discovery-only; November remains sealed.
