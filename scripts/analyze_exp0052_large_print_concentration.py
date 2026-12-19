@@ -97,6 +97,7 @@ def main():
           SUM(size) FILTER(WHERE size>=q95_previous_day)::DOUBLE large_qty,
           SUM(size) FILTER(WHERE rn<=5)::DOUBLE top5_qty,
           MAX(size)::DOUBLE max_size,
+          MAX(q95_previous_day)::DOUBLE prior_day_q95,
           SUM(size*size)::DOUBLE sum_sq
         FROM ranked GROUP BY bucket_ms,day ORDER BY bucket_ms"""
         trades=db.execute(trade_sql).fetchdf()
@@ -145,7 +146,7 @@ def main():
         d["large_q20"]=series.rolling("7D",closed="left",min_periods=288).quantile(.20).to_numpy()
         d["vol_q"]=d.groupby("date").prior_rv5.transform(
             lambda x:pd.qcut(x.rank(method="first"),5,labels=False,duplicates="drop"))
-        base=d.valid_book & d.large_share.notna() & d.large_q80.notna() & d.imbalance.abs().ge(.20) & d.prior_rv5.notna() & d.prior_ret_bps.notna() & d.prior_spread.notna() & d.prior_depth10.notna()
+        base=d.valid_book & d.prior_day_q95.notna() & d.large_share.notna() & d.large_q80.notna() & d.vol_q.notna() & d.imbalance.abs().ge(.20) & d.prior_rv5.notna() & d.prior_ret_bps.notna() & d.prior_spread.notna() & d.prior_depth10.notna()
         d["direction"]=np.where(d.imbalance>0,"long","short")
         d["concentration_group"]=np.select(
             [base & d.large_share.ge(d.large_q80),base & d.large_share.le(d.large_q20)],
