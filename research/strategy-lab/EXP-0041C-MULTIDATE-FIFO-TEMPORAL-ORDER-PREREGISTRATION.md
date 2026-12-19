@@ -1,6 +1,6 @@
 # EXP-0041C — multi-date FIFO temporal-order diagnostic preregistration
 
-**Status:** preregistered; source-data run follows code validation  
+**Status:** three-date pilot COMPLETE; bounded full-October expansion approved after pilot QA  
 **Discovery window:** October 2026 only  
 **Dates:** 2026-10-07 (method bridge), 2026-10-15 and 2026-10-27 (additional date samples)  
 **Purpose:** classify displayed-book reductions relative to source-0 aggressive prints without reusing trade quantity. This is a measurement diagnostic, not a strategy test.
@@ -70,3 +70,20 @@ No forward-price edge, replenishment mechanism, executable fill, market-maker id
 ## 7. Decision rule
 
 Run the three dates only as a deliberately varied pilot. If all source QA and reconciliation gates pass, compare day-level distributions and decide whether the same measurement can safely expand across the rest of October. Do not promote any behavioural hypothesis or strategy from this pilot alone. November remains sealed.
+
+
+## 8. Pilot results — workflow 50468286456
+
+The three-date source-data pilot completed successfully on October 7, 15 and 27. Per-date event-state QA reported 86,400 rows, zero sequence-gap/duplicate counts, zero timestamp-order errors and zero event-vs-legacy midpoint mismatches. The exact-decimal comparison table and 85-file source/matching artifact were uploaded successfully (artifact 17305732687; SHA-256 `c51e78dc19f949afbd7d07c33736c33b0042dd891f268924085e257ef3458eb6`).
+
+Strict FIFO allocations as a share of gross reductions:
+
+| Date | Same-second overlap | Exact-ms overlap | Trade before book | Book before trade | Same-ms ambiguous | Unmatched reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| Oct 7 | 0.063857% | 0.000094% | 0.001027% | 0.062759% | 0.000072% | 99.936143% |
+| Oct 15 | 0.055308% | 0.000119% | 0.002112% | 0.053108% | 0.000087% | 99.944692% |
+| Oct 27 | 0.056634% | 0.000057% | 0.001285% | 0.055292% | 0.000057% | 99.943366% |
+
+The same-second baseline is much larger than strict timestamp-ordered trade-before-book allocation. The approximately 99.94% unmatched reduction residual is not a cancellation estimate. The FIFO join is an allocation convention, not matching-engine reconstruction or causal proof. Source 1 RPI remains excluded; quantities remain native units. See [three-date pilot results](EXP-0041C-THREE-DATE-FIFO-PILOT-RESULTS-50468286456.md).
+
+**Decision:** measurement and engineering pilot gates passed. Expand the frozen method to remaining October dates in bounded batches; preserve the three pilot dates as calibration dates and avoid double-counting them in pooled summaries. Require per-date coverage, QA, distance-band and hour-of-day outputs before drawing a month-wide conclusion. No participant mechanism or trading rule is promoted.
