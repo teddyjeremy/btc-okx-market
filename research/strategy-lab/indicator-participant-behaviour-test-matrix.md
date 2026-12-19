@@ -1,6 +1,6 @@
 # Indicator and Market-Participant Behaviour Test Matrix
 
-Status: research specification; no indicator is promoted by inclusion in this matrix.
+Status: research specification; no indicator is promoted by inclusion in this matrix. EXP-0051 is closed with no edge; see `EXP-0051-DELAYED-ENTRY-FINAL-AUDIT.md`.
 Instrument: OKX BTC-USDT-SWAP. Primary setup timeframe: 5m; 1m execution; completed 15m/1h/4h context. Holding horizon: 1–180m.
 Historical core: October 2026. Partial feeds and unavailable fields must remain explicitly labelled.
 
@@ -16,8 +16,8 @@ Test which observable measurements reveal participant behaviour and add out-of-s
 | Volume and participation | Base/quote volume; trade count; average/median trade size; size quantiles; buy/sell volume; CVD; volume z-score; volume per unit range; volume profile; VWAP distance | Who is crossing the spread and how much participation accompanies movement? | Public trades available; RPI source kept separate from normal visible-book matching |
 | Aggressor flow | Signed volume imbalance; trade intensity; buy/sell burst rate; rolling CVD slope/change; persistence; acceleration/deceleration; price response per unit flow | Is aggressive demand/supply moving price or being absorbed? | Public trades available; Q2 report requires rewrite; Q3 found initial pressure but deceleration |
 | Order-book liquidity | Spread; best-level and cumulative depth at 1/5/10/20/50/400/5000 levels; depth within 1/2/5/10/25bps; imbalance; book slope/convexity; concentration; large displayed walls; distance to liquidity | Where is visible liquidity and how does its distribution change? | 50L and 5000L archives; EXP0010 parity validated; static depth alone is not an entry signal |
-| Liquidity dynamics | Add/remove rates; replenishment after execution; depletion; withdrawal; persistence of walls; quote churn; resilience/recovery time; price impact; effective spread; realized spread; markouts | Is liquidity genuinely available, replenishing, retreating or being consumed? | EXP0011 pilot in progress; 1s L2 sampling cannot reconstruct queue sequence; residuals are proxies |
-| Absorption and exhaustion | Aggressive volume at price vs price progress; repeated tests; stalled midpoint; replenishment residual; flow/return divergence; failed breakout after high effort | Is one side absorbing the other side's aggression? | Must be measured with event-level matched trades/book; do not equate raw book delta with cancellations |
+| Liquidity dynamics | Add/remove rates; replenishment after execution; depletion; withdrawal; persistence of walls; quote churn; resilience/recovery time; price impact; effective spread; realized spread; markouts | Is liquidity genuinely available, replenishing, retreating or being consumed? | EXP0011/0040/0041 completed: gross L2 changes and trade/book residuals did not identify cancellations/replenishment or yield an edge; 1s L2 sampling cannot reconstruct queue sequence; residuals remain proxies |
+| Absorption and exhaustion | Aggressive volume at price vs price progress; repeated tests; stalled midpoint; replenishment residual; flow/return divergence; failed breakout after high effort | Is one side absorbing the other side's aggression? | EXP0026A-C absorption catalogue, matched controls and one-second replay completed; no cost-aware edge. Do not equate raw book delta with cancellations |
 | Open interest | OI level/change/percentage change; acceleration; price/OI joint states; OI change per traded volume; OI during breakout/reversal | Are positions being added, closed or rotated as price moves? | Hourly coverage begins Oct13 15:00 UTC; use only after availability and lag |
 | Positioning/crowding | All-account long/short account ratio; top-trader account ratio; top-trader position-size ratio; changes, extremes, divergences, z-scores | Is one cohort crowded, and do larger-position accounts differ from the broad account population? | Hourly coverage begins Oct13/16; top-trader cohort is top 5% by open-position value, not necessarily institutions |
 | Funding and basis | Funding level/change/forecast if available; mark-index premium; futures premium; basis change; funding vs positioning divergence | What is the cost/pressure of holding leveraged positions and how stretched is futures pricing? | Funding archive has 93 October observations; cashflow semantics require validation; mark/index 1m data available |
@@ -64,14 +64,20 @@ A professional-style dashboard should combine, not isolate:
 
 The dashboard is an analytical reconstruction from public data, not a claim about any firm's proprietary terminal or private signals.
 
-## Immediate sequence
+## Revised continuation after EXP-0051 (2026-12-19)
 
-1. Validate the corrected EXP-0011 trade/book join and output schema.
-2. Complete absorption/replenishment event analysis and compare winning/losing frozen Candidate A events cautiously.
-3. Rewrite Q2 to the Q1 report standard, validating every statistic and explaining the difference between aggression, absorption and price response.
-4. Build the consolidated feature panel and run a full indicator inventory with coverage/missingness and unit checks.
-5. Run feature-by-feature and interaction ablations before changing candidate entry/exit rules.
-6. Keep the 5m/1m/15m/1h/4h framework and evaluate long/short and 1–180m horizons independently.
+The former immediate sequence above is superseded: EXP-0011 trade/book matching and EXP-0026 absorption studies have completed, and EXP-0051's delayed-entry breakdown family is closed with no edge. Do not repeat those studies or create another threshold/exit variant of the failed breakdown rule.
+
+The next distinct participant-footprint question is **concentrated large aggressive trades versus fragmented aggressive flow**:
+- Use source-0 prints only for the primary normal-book comparison; retain RPI/source-1 separately.
+- Derive large-print thresholds only from trailing, already-observed trade-size history. Do not use full-month quantiles to classify earlier events.
+- Compare high large-print concentration with fragmented flow at similar total signed aggressive volume, pre-event volatility, spread, time-of-day and direction.
+- Measure price progress per unit of aggressive volume, immediate impact, 5m–60m persistence/reversal and subsequent displayed-depth response. Keep all native quantities and units explicit.
+- Treat size/concentration as an aggregate footprint, not an individual trader or institution identity.
+- Freeze event definitions and control feasibility before outcome analysis. If the event/control pool is not feasible, stop before replay; do not relax matching after seeing results.
+- Only proceed to an executable 1m–3h replay if a stable post-event difference and positive standalone net expectancy are first demonstrated. October is discovery only; November remains sealed.
+
+Other open documentation/learning tasks (including Q2 report standardization) should not delay this empirical test. Keep the 5m decision framework and use 1m data to describe event sequencing, not as a replacement decision timeframe.
 
 ## Interpretation rules
 
