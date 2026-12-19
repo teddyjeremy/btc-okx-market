@@ -1,0 +1,124 @@
+name: EXP-0041C multi-date FIFO temporal-order pilot
+
+on:
+  push:
+    paths:
+      - 'scripts/prepare_exp0041c_book_stage.py'
+      - 'scripts/match_exp0041c_trades_stage.py'
+      - 'scripts/test_exp0041c_matching_grain.py'
+      - 'research/strategy-lab/EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md'
+      - '.github/workflows/exp0041c-multiday-fifo-temporal-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Comma-separated October 2026 UTC dates"
+        required: true
+        default: "2026-10-07,2026-10-15,2026-10-27"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp0041c-multiday-fifo-temporal-pilot
+  cancel-in-progress: false
+
+jobs:
+  multi-date-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install source and SQL dependencies
+        run: pip install "huggingface_hub>=0.27.0" "duckdb>=1.2.0" "pandas>=2.2.0"
+      - name: Compile pipeline and run no-reuse / FIFO regressions
+        run: |
+          python -m py_compile scripts/prepare_exp0041c_book_stage.py scripts/match_exp0041c_trades_stage.py scripts/test_exp0041c_matching_grain.py
+          python scripts/test_exp0041c_matching_grain.py
+      - name: Replay and match the preregistered October dates
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          DATE_LIST: ${{ github.event.inputs.dates || '2026-10-07,2026-10-15,2026-10-27' }}
+        run: |
+          set -euo pipefail
+          mkdir -p stage-output results
+          IFS=',' read -r -a DATES <<< "$DATE_LIST"
+          if [ "${#DATES[@]}" -eq 0 ]; then
+            echo "No dates supplied" >&2
+            exit 1
+          fi
+          for date in "${DATES[@]}"; do
+            if [[ ! "$date" =~ ^2026-10-(0[1-9]|[12][0-9]|3[01])$ ]]; then
+              echo "Invalid October 2026 date: $date" >&2
+              exit 1
+            fi
+            echo "===== EXP-0041C source replay: $date ====="
+            python scripts/prepare_exp0041c_book_stage.py --date "$date" --output "stage-output/$date"
+            rm -rf work/hourly work/match.duckdb work/duckdb_tmp
+            python scripts/match_exp0041c_trades_stage.py --date "$date" --input "stage-output/$date" --output "results/$date"
+            cp "stage-output/$date/stage1_metadata.json" "results/$date/"
+          done
+      - name: Build exact-decimal multi-date comparison table
+        run: |
+          python - <<'PY'
+          import json
+          from decimal import Decimal
+          from pathlib import Path
+          import pandas as pd
+          rows=[]
+          for folder in sorted(Path("results").iterdir()):
+              if not folder.is_dir() or not (folder/"stage2_metadata.json").exists():
+                  continue
+              m=json.loads((folder/"stage2_metadata.json").read_text())
+              gross=Decimal(m["gross_book_reductions_native_units"] or "0")
+              fifo=m["fifo_temporal_allocation_native_units"]
+              dist=m["event_time_distance_reductions_native_units"]
+              def pct(x):
+                  return str(Decimal(x or "0")/gross*Decimal(100)) if gross else ""
+              row={
+                  "date_utc":m["date_utc"],
+                  "book_update_rows":m["book_update_rows_partitioned"],
+                  "source0_trade_rows":m["source0_day_trade_rows"],
+                  "gross_reductions_native":m["gross_book_reductions_native_units"],
+                  "same_second_match_native":m["matched_same_second_native_units"],
+                  "same_second_match_pct":m["same_second_match_ratio_pct"],
+                  "exact_ms_match_native":m["matched_exact_ms_native_units"],
+                  "exact_ms_match_pct":m["exact_ms_match_ratio_pct"],
+                  "fifo_trade_before_book_native":fifo["trade_strictly_before_book_reduction"],
+                  "fifo_trade_before_book_pct":pct(fifo["trade_strictly_before_book_reduction"]),
+                  "fifo_book_before_trade_native":fifo["book_reduction_strictly_before_trade"],
+                  "fifo_book_before_trade_pct":pct(fifo["book_reduction_strictly_before_trade"]),
+                  "fifo_same_ms_ambiguous_native":fifo["same_millisecond_ambiguous"],
+                  "fifo_same_ms_ambiguous_pct":pct(fifo["same_millisecond_ambiguous"]),
+                  "fifo_matched_total_native":fifo["matched_total"],
+                  "fifo_unmatched_reduction_native":fifo["unmatched_reduction_residual"],
+                  "fifo_unmatched_reduction_pct":pct(fifo["unmatched_reduction_residual"]),
+                  "fifo_unmatched_trade_native":fifo["unmatched_trade_residual"],
+                  "reduce_0_1bps_native":dist["0_1bps"],
+                  "reduce_1_2bps_native":dist["1_2bps"],
+                  "reduce_2_5bps_native":dist["2_5bps"],
+                  "reduce_ge_5bps_native":dist["ge_5bps"],
+                  "reduce_with_valid_event_mid_native":dist["with_valid_event_mid"],
+                  "event_state_rows":m["event_state_qa"]["event_state_rows"],
+                  "event_seq_gap_or_duplicate_count":m["event_state_qa"]["event_seq_gap_or_duplicate_count"],
+                  "timestamp_out_of_order_count":m["event_state_qa"]["timestamp_out_of_order_count"],
+                  "event_vs_legacy_midpoint_mismatches":m["event_state_qa"]["event_vs_legacy_last_midpoint_mismatch_seconds"]
+              }
+              rows.append(row)
+          if len(rows)!=3:
+              raise SystemExit(f"Expected 3 date summaries, found {len(rows)}")
+          pd.DataFrame(rows).to_csv("results/multi_date_summary.csv",index=False)
+          print(pd.DataFrame(rows).to_string(index=False))
+          PY
+      - name: Upload multi-date source and matching outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0041c-multiday-fifo-temporal-${{ github.run_id }}
+          path: |
+            results/
+            stage-output/*/stage1_metadata.json
+          if-no-files-found: error
+          retention-days: 30
