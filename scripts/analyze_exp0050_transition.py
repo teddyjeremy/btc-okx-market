@@ -108,9 +108,9 @@ def main():
     grid=[]
     for t in range(((int(sec[0])+299)//300)*300,int(sec[-1])-HORIZON,300):
         i=idx(sec,t); j=idx(sec,t+HORIZON)
-        if i<301 or i>=len(sec) or j>=len(sec) or sec[i]!=t or sec[j]-(t+HORIZON)>2 or not np.isfinite(vol[i]): continue
-        z=pd.to_datetime(t,unit="s",utc=True)
-        grid.append((t,i,z.strftime("%Y-%m-%d"),z.hour*60+z.minute,float(vol[i])))
+        if i<301 or i>=len(sec) or j>=len(sec) or abs(sec[i]-t)>2 or sec[j]-(t+HORIZON)>2 or not np.isfinite(vol[i]): continue
+        actual=int(sec[i]); z=pd.to_datetime(actual,unit="s",utc=True)
+        grid.append((actual,i,z.strftime("%Y-%m-%d"),z.hour*60+z.minute,float(vol[i])))
     c=pd.DataFrame(grid,columns=["sec","i","date","tod","vol5"])
     if c.empty: raise RuntimeError("No valid 5m control candidates")
     c["vol_q"]=c.groupby("date").vol5.transform(lambda x:pd.qcut(x.rank(method="first"),5,labels=False,duplicates="drop"))
