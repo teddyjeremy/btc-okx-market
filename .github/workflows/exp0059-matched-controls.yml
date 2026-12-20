@@ -1,0 +1,50 @@
+name: BTC EXP-0059 Candidate A matched-control study
+
+on:
+  push:
+    paths:
+      - "scripts/exp0059_candidate_matched_controls.py"
+      - ".github/workflows/exp0059-matched-controls.yml"
+  pull_request:
+    paths:
+      - "scripts/exp0059_candidate_matched_controls.py"
+      - ".github/workflows/exp0059-matched-controls.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: btc-exp0059-matched-controls
+  cancel-in-progress: false
+
+jobs:
+  matched-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download validated Q3 source
+        uses: actions/download-artifact@v4
+        with:
+          name: btc-q3-price-acceleration-49125652559
+          path: q3-source
+          repository: ${{ github.repository }}
+          run-id: 49125652559
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pip install "duckdb>=1.2.0" "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0"
+      - name: Run frozen Candidate A matched-control study
+        run: python scripts/exp0059_candidate_matched_controls.py
+      - name: Upload EXP-0059 outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-exp0059-matched-controls-${{ github.run_id }}
+          path: research-output/exp0059-matched-controls/
+          if-no-files-found: warn
+          retention-days: 30
