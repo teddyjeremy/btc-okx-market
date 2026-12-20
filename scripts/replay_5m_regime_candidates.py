@@ -78,7 +78,11 @@ def make_candidates(df):
         z = z[np.isfinite(z.atr_bps) & (z.atr_bps > 0)]
         events.append(z[["candidate","side_sign","split","bar_start","entry_sec","atr_bps",
                         "m1_flow_imbalance_5m","m1_5m_return_bps","m1_last_return_bps",
-                        "m1_last_flow_imbalance","m1_directional_consistency","m1_last_minute_agrees"]])
+                        "m1_last_flow_imbalance","m1_directional_consistency","m1_last_minute_agrees",
+                        "momentum_6bars_bps","momentum_3bars_bps","flow_imbalance_6bars",
+                        "depth_imbalance","depth_imbalance_change","volume_z_12bars",
+                        "trade_count_z_12bars","mean_spread_bps","htf_1h_trend_3period_bps",
+                        "htf_1h_volatility_8periods","utc_hour"]])
     out = pd.concat(events, ignore_index=True) if events else pd.DataFrame()
     return out, thresholds
 
@@ -170,7 +174,24 @@ def replay_one(events, secs, mids, spreads, max_minutes, stop_mult=None, target_
             "entry_sec":entry_sec,"exit_sec":int(secs[i+exit_idx]),
             "hold_seconds":int(secs[i+exit_idx]-entry_sec),"exit_reason":reason,
             "atr_bps":float(e.atr_bps),"stop_mult":stop_mult,"target_R":target_r,
-            "gross_after_spread_bps":float(gross)
+            "gross_after_spread_bps":float(gross),
+            "bar_start":int(e.bar_start),
+            "entry_utc_hour":int(e.entry_sec % 86400 // 3600),
+            "momentum_6bars_bps":float(e.momentum_6bars_bps),
+            "momentum_3bars_bps":float(e.momentum_3bars_bps),
+            "flow_imbalance_6bars":float(e.flow_imbalance_6bars),
+            "depth_imbalance":float(e.depth_imbalance),
+            "depth_imbalance_change":float(e.depth_imbalance_change),
+            "volume_z_12bars":float(e.volume_z_12bars),
+            "trade_count_z_12bars":float(e.trade_count_z_12bars),
+            "mean_spread_bps":float(e.mean_spread_bps),
+            "htf_1h_trend_3period_bps":float(e.htf_1h_trend_3period_bps),
+            "htf_1h_volatility_8periods":float(e.htf_1h_volatility_8periods),
+            "m1_flow_imbalance_5m":float(e.m1_flow_imbalance_5m),
+            "m1_5m_return_bps":float(e.m1_5m_return_bps),
+            "m1_last_return_bps":float(e.m1_last_return_bps),
+            "m1_last_flow_imbalance":float(e.m1_last_flow_imbalance),
+            "m1_directional_consistency":float(e.m1_directional_consistency)
         })
         next_free_sec=int(secs[i+exit_idx])
     return pd.DataFrame(trades)
@@ -348,7 +369,10 @@ def main():
                     if m: summary_rows.append({"candidate":candidate,"entry_filter":filter_name,"split":split,
                         "exit_model":"stop_target","max_hold_minutes":horizon,"stop_mult":stop,"target_R":target,**m})
     if all_trades:
-        pd.concat(all_trades,ignore_index=True).to_parquet(OUT/"candidate_trade_ledger.parquet",index=False)
+        ledger=pd.concat(all_trades,ignore_index=True)
+        ledger.to_parquet(OUT/"candidate_trade_ledger.parquet",index=False)
+        # CSV mirror makes the exact trade ledger inspectable without a Parquet engine.
+        ledger.to_csv(OUT/"candidate_trade_ledger.csv",index=False)
     pd.DataFrame(summary_rows).to_csv(OUT/"candidate_trade_replay_summary.csv",index=False)
     events.to_csv(OUT/"candidate_signal_events.csv",index=False)
     metadata={
