@@ -49,7 +49,7 @@ def main():
  for split,g0 in x.groupby("split"):
   g=g0.dropna(subset=["flow_aligned_15m_bps","flow_ratio",*PRE.keys(),"utc_date"]).copy()
   if g.utc_date.nunique()<6: raise RuntimeError(f"Insufficient date clusters for {split}")
-  formula="flow_aligned_15m_bps ~ C(utc_hour) + flow_ratio:C(utc_hour) + "+" + " + ".join(PRE.keys())
+  formula = "flow_aligned_15m_bps ~ C(utc_hour) + flow_ratio:C(utc_hour) + " + " + ".join(PRE.keys())
   fit=smf.ols(formula,data=g).fit(cov_type="cluster",cov_kwds={"groups":g.utc_date})
   cov=fit.cov_params()
   for h in range(24):
