@@ -81,6 +81,8 @@ def main():
                   arg_max(spread_bps,exchTimeMs) spread_bps,
                   arg_max(bid50_dist_bps,exchTimeMs) bid50_dist_bps,
                   arg_max(ask50_dist_bps,exchTimeMs) ask50_dist_bps,
+                  arg_max(depth_bid_0_1+depth_bid_1_2+depth_bid_2_5,exchTimeMs) depth_bid_0_5,
+                  arg_max(depth_ask_0_1+depth_ask_1_2+depth_ask_2_5,exchTimeMs) depth_ask_0_5,
                   {', '.join(f'arg_max(max_{s}_{b},exchTimeMs) max_{s}_{b}, arg_max(depth_{s}_{b},exchTimeMs) depth_{s}_{b}' for s in ('bid','ask') for b in ('0_1','1_2','2_5','5_10'))}
                 FROM raw GROUP BY sec
               ), gaps AS (
@@ -137,8 +139,8 @@ def main():
                 "median_spread_bps": float(m["median_spread_bps"]),
                 "median_bid_depth_0_1_native": float(m["median_bid_depth_0_1"]),
                 "median_ask_depth_0_1_native": float(m["median_ask_depth_0_1"]),
-                "median_bid_depth_0_5_native": float(m["median_bid_depth_0_1"]+m["median_bid_depth_1_2"]+m["median_bid_depth_2_5"]),
-                "median_ask_depth_0_5_native": float(m["median_ask_depth_0_1"]+m["median_ask_depth_1_2"]+m["median_ask_depth_2_5"]),
+                "median_bid_depth_0_5_native": float(m["median_bid_depth_0_5"]),
+                "median_ask_depth_0_5_native": float(m["median_ask_depth_0_5"]),
                 "median_bid_depth_5_10_native": float(m["median_bid_depth_5_10"]),
                 "median_ask_depth_5_10_native": float(m["median_ask_depth_5_10"]),
             })
