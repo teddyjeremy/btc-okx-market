@@ -49,17 +49,14 @@ def main():
  for split,g0 in x.groupby("split"):
   g=g0.dropna(subset=["flow_aligned_15m_bps","flow_ratio",*PRE.keys(),"utc_date"]).copy()
   if g.utc_date.nunique()<6: raise RuntimeError(f"Insufficient date clusters for {split}")
-  formula = "flow_aligned_15m_bps ~ C(utc_hour) + flow_ratio:C(utc_hour) + " + " + ".join(PRE.keys())
-  fit=smf.ols(formula,data=g).fit(cov_type="cluster",cov_kwds={"groups":g.utc_date})
-  cov=fit.cov_params()
   for h in range(24):
-   term="flow_ratio" if h==0 else f"flow_ratio:C(utc_hour)[T.{h}]"
-   if h==0:
-    beta=float(fit.params["flow_ratio"]); se=float(fit.bse["flow_ratio"])
-   else:
-    beta=float(fit.params["flow_ratio"]+fit.params.get(term,0.0))
-    var=float(cov.loc["flow_ratio","flow_ratio"]+cov.loc[term,term]+2*cov.loc["flow_ratio",term])
-    se=float(np.sqrt(max(var,0)))
+   g[f"flow_ratio_hour_{h:02d}"]=g.flow_ratio*(g.utc_hour==h)
+  slope_terms=[f"flow_ratio_hour_{h:02d}" for h in range(24)]
+  formula = "flow_aligned_15m_bps ~ C(utc_hour) + " + " + ".join(slope_terms + list(PRE.keys()))
+  fit=smf.ols(formula,data=g).fit(cov_type="cluster",cov_kwds={"groups":g.utc_date})
+  for h in range(24):
+   term=f"flow_ratio_hour_{h:02d}"
+   beta=float(fit.params[term]); se=float(fit.bse[term])
    z=beta/se if se>0 else np.nan; df=max(g.utc_date.nunique()-1,1)
    pv=float(2*student_t.sf(abs(z),df)) if np.isfinite(z) else np.nan
    crit=float(student_t.ppf(.975,df))
