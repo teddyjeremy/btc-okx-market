@@ -1050,3 +1050,12 @@ Per-date event-state QA: all three dates contain 86,400 rows; sequence gap/dupli
 Strict timestamp-ordered source-0 trade-before-book allocation is extremely small (0.0007–0.0018% of gross reductions), while broader same-second overlap is much larger. Same-second overlap must not be treated as executed quantity. The approximately 99.94–99.96% unmatched reduction residual is ambiguous and is not a cancellation estimate. FIFO is a quantity-allocation convention, not matching-engine reconstruction or proof of causality; source-1 RPI remains excluded and quantities remain native units.
 
 Decision: batch 2 passes engineering and source-QA gates; no participant identity, cancellation, hidden-order or trading mechanism is inferred. Keep dates separate. Next bounded batch is Oct 8–10 (Oct 7 is already a pilot/calibration date); no method changes.
+
+
+## EXP-0053 — indicator signal-transition behaviour — CLOSED (2026-12-20)
+
+Corrected workflow [50623357085](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623357085) completed successfully using EXP-0020 artifact 16876401106. The 8,800-row panel yielded 3,466 de-duplicated transition events and 25,442 outcome rows across 14 RSI, Stochastic, MACD and Bollinger transition families. Results and audit: [EXP-0053 report](EXP-0053-INDICATOR-SIGNAL-RESULTS-50623357085.md); artifact [17364961685](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623357085/artifacts/17364961685).
+
+The development standout (RSI(14) crossing down through 30, long, 180m) was +25.24bps mean / 70% positive on 40 events, but the previously inspected Oct21–31 slice reversed to -15.33bps mean / 48% positive on 25 events. Stochastic oversold and Bollinger lower-break long outcomes also weakened/reversed; MACD bullish-cross long outcomes were negative at 30m and 60m in both slices. Relative event-control differences are not sufficient when standalone outcomes are weak or unstable.
+
+Post-run audit found non-disjoint forward control windows, missing retained control timestamps, control reuse, and a mismatch between equal-weight day bootstrap intervals and event-weighted summary differences. Thus low BH q-values cannot support causal crowd-response claims. EXP-0053 is closed as a descriptive diagnostic; no strategy is promoted and no threshold/period variants are authorised. October remains discovery-only; November remains sealed.
