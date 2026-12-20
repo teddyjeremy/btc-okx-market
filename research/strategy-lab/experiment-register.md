@@ -1087,3 +1087,12 @@ Primary model: 24 UTC-hour flow-ratio slopes with UTC-hour fixed effects and lag
 Descriptively, median total flow and 12-bar realised volatility peaked at 14 UTC (38,052 native quantity units / 5m and 51.13bps); 13–16 UTC was generally more active/volatile. Median top-10 bid/ask depth was lowest at 21 UTC (863/828 native units). Median stored spread values varied little by hour. These are time-of-day activity/depth patterns only, not institutional/session identification or executable edge.
 
 **Decision: close as descriptive only; no hour filter or trading strategy promoted.** The inherited +2bps stress outcome is not order-level net P&L and omits separate fees, queue, latency, depth-walk impact and partial fills. Oct21–31 is diagnostic only; November remains sealed. Full report: [EXP-0055 final results](EXP-0055-HOURLY-LIQUIDITY-RESULTS-50642262606.md).
+
+
+## EXP-0056 — displayed-liquidity wall interaction — FEASIBILITY RUNNING (2026-12-20)
+
+Question: when unusually large aggregated displayed quantity at one exact price level sits near BTC-USDT-SWAP, what happens as price approaches—persistence, growth, contraction, traversal or rejection—and does source-0 aggressive flow overcome it? This follows up on static depth profiles (EXP-0010), aggregate effort/progress/depth (EXP-0032B), and rejection-event restoration (EXP-0045C), but does not repeat those analyses. It does not retry the closed EXP-0041C FIFO/cancellation-attribution line.
+
+Stage 1 audits all 31 native 50-level daily archives for 1–50 bid/ask price/quantity fields, timestamp and quote quality, gaps, 50th-level 10bp coverage, side depth by distance band and single-level size distributions. No forward outcomes are inspected. Native quantities remain unconverted. Daily q90/q95 are support summaries only, not causal thresholds.
+
+Preregistration: [EXP-0056](EXP-0056-DISPLAYED-LIQUIDITY-WALL-PREREGISTRATION.md). Script: `scripts/audit_exp0056_wall_feasibility.py`; workflow [50643352788](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50643352788), queued at last check. No results/edge claimed. Outcome design is gated on adequate wall-event and date support; October 21–31 diagnostic only, November sealed.
