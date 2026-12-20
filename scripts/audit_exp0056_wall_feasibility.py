@@ -47,6 +47,8 @@ def main():
             col_sql = "{" + ", ".join("'" + k + "': '" + v + "'" for k, v in cols.items()) + "}"
             csv_path = str(path).replace("'", "''")
 
+            expected_start = 1790812800 + (day - 1) * 86400
+            expected_end = expected_start + 86399
             mid = "((bid_1_px + ask_1_px) / 2.0)"
             exprs = []
             for side in ("bid", "ask"):
@@ -90,6 +92,7 @@ def main():
               )
               SELECT
                 (SELECT count(*) FROM raw) raw_rows,
+                (SELECT count(*) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) out_of_day_raw_rows,
                 count(*) AS unique_seconds,
                 min(sec) first_sec, max(sec) last_sec,
                 sum(CASE WHEN mid>0 AND spread_bps>=0 THEN 1 ELSE 0 END) valid_quotes,
@@ -119,8 +122,6 @@ def main():
             names = [x[0] for x in db.description]
             m = dict(zip(names, row))
             raw_rows = int(m["raw_rows"]); seconds = int(m["unique_seconds"])
-            expected_start = 1790812800 + (day - 1) * 86400
-            expected_end = expected_start + 86399
             if seconds == 0 or m["first_sec"] is None:
                 raise RuntimeError(f"{date}: empty 50-level file")
             first_sec, last_sec = int(m["first_sec"]), int(m["last_sec"])
@@ -128,10 +129,7 @@ def main():
                 from datetime import datetime, timezone
                 def iso_utc(value):
                     return datetime.fromtimestamp(value, timezone.utc).isoformat()
-                outside = db.execute(
-                    "SELECT count(*) FROM raw WHERE sec < ? OR sec > ?",
-                    [expected_start, expected_end]
-                ).fetchone()[0]
+                outside = int(m["out_of_day_raw_rows"])
                 raise RuntimeError(
                     f"{date}: timestamps outside requested UTC date; "
                     f"expected=[{expected_start} {iso_utc(expected_start)}, "
