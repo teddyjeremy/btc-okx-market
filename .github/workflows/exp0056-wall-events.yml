@@ -1,0 +1,37 @@
+name: EXP-0056 displayed liquidity wall event feasibility
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_exp0056_wall_events.py'
+      - '.github/workflows/exp0056-wall-events.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exp0056-wall-events
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install 'duckdb>=1.2.0' 'huggingface_hub>=0.28.0'
+      - name: Compile event feasibility script
+        run: python -m py_compile scripts/audit_exp0056_wall_events.py
+      - name: Build past-only event catalogue (no forward outcomes)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/audit_exp0056_wall_events.py
+      - name: Upload event feasibility outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0056-wall-events-${{ github.run_id }}
+          path: research-output/exp0056-wall-events/
+          if-no-files-found: error
+          retention-days: 30
