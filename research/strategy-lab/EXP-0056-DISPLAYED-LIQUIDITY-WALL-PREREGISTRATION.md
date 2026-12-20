@@ -120,3 +120,8 @@ Freeze the Stage 4 outcome definitions before opening forward prices:
 8. **Inference:** compare paired event/control rejection, traversal and neither rates, and paired midpoint path outcomes. Cluster bootstrap by UTC date. Apply BH/FDR to the complete declared family of side-band × horizon × outcome comparisons. Oct21–31 remains diagnostic only; November remains sealed.
 
 If the strict matching and non-overlap audit leaves insufficient independent dates or too few resolved touches, stop as underpowered. Do not change barriers, matching calipers, event thresholds, episode grouping or horizons after inspecting outcomes. The 689 count above is an overlap-feasibility upper bound, not a promise of 689 pairs.
+
+
+### Stage 4 overlap-feasibility audit — exact reproducible counts (2026-12-21)
+
+The canonical Stage 3 `wall_episodes.csv` artifact [17387570364](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50674570711/artifacts/17387570364) was re-read and sorted by episode start timestamp, side-band and exact price. A deterministic greedy selection retained an episode only when its start was at least 3,600 seconds after the previously retained start. Result: **689 selected episodes across 31/31 dates**. Side-band counts: bid 0–1bp 275; ask 0–1bp 245; bid 1–2bp 72; ask 1–2bp 97. The selected daily count ranges from 20 to 23 (mean 22.23). This audit checks overlap only; it does not load forward book states, price paths or outcomes. It does not account for the additional sample loss from matching or from requiring a valid touch/barrier sequence. The exact script-level selection is reproducible from the artifact with the rule above; 689 remains an upper bound, not an inferential sample.
