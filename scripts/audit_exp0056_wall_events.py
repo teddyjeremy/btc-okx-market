@@ -101,6 +101,7 @@ def main():
                      columns={col_sql}, delim=',', quote='"', escape='"', nullstr='')
                 WHERE CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT)
                       BETWEEN {expected_start} AND {expected_end}
+                  AND bid_1_px > 0 AND ask_1_px > bid_1_px
               ), latest AS (
                 SELECT * FROM raw
                 QUALIFY row_number() OVER (PARTITION BY sec ORDER BY exchTimeMs DESC)=1
@@ -173,6 +174,8 @@ def main():
       "event_rule":"new exact-price threshold crossing; consecutive seconds at the same price already above their prior threshold are not recounted",
       "bands":{"primary":["0_1","1_2"],"secondary":["2_5"],"excluded_from_primary":["5_10"]},
       "outcomes_inspected":False,
+      "valid_quote_filter":"Only seconds with bid_1_px > 0 and ask_1_px > bid_1_px enter rolling thresholds and event selection; invalid/crossed top quotes are excluded.",
+      "stage1_invalid_quote_seconds_excluded_month_total":22,
       "limitations":["Only the largest single level in each side/band is tracked per second for this feasibility pass.",
        "No forward prices or returns are read; this output is event/date support only.",
        "Native exchange quantity units are retained.",
