@@ -9,7 +9,7 @@ import pandas as pd
 ROOT=Path("input")
 OUT=Path("research-output/exp0054-basis-flow")
 HORIZONS=(15,30,60)
-MAX_HORIZON_MIN=max(HORIZONS)
+MAX_HORIZON_MIN=180  # frozen 3-hour event/control exclusion window
 PRE_SOURCE={
  "pre_vol":"5m_realized_vol_12_bars_bps",
  "pre_ret":"5m_ret_6_bars_bps",
@@ -130,14 +130,21 @@ def main():
   med=joint.median(); scale=(1.4826*(joint-med).abs().median()).replace(0,np.nan)
   scale=scale.fillna(joint.std()).replace(0,1).fillna(1)
   cand["distance"]=(((mat-pre)/scale)**2).mean(axis=1).pow(.5)
-  ctr=cand.sort_values(["distance","close_ms"]).head(2)
-  if ctr.empty:
-   skipped.append({"event_id":eid,"reason":"no_matched_controls"}); continue
-  for cr in ctr.itertuples(index=False):
-   ct=int(cr.close_ms); reserved.append((ct,ct+MAX_HORIZON_MIN*60000,"control"))
+  # Select controls sequentially: reserve each immediately so the second
+  # control for this event is also disjoint from the first control window.
+  selected=[]
+  for cr in cand.sort_values(["distance","close_ms"]).itertuples(index=False):
+   ct=int(cr.close_ms); end=ct+MAX_HORIZON_MIN*60000
+   if any(windows_overlap(ct,end,a,b) for a,b,_ in reserved): continue
+   selected.append(cr)
+   reserved.append((ct,end,"control"))
    control_records.append({"event_id":eid,"event_close_ms":int(e.close_ms),
     "control_close_ms":ct,"utc_date":e.utc_date,"event_family":e.event_family,
     "match_distance":float(cr.distance)})
+   if len(selected)==2: break
+  ctr=pd.DataFrame([r._asdict() for r in selected])
+  if ctr.empty:
+   skipped.append({"event_id":eid,"reason":"no_disjoint_control_window"}); continue
   for h in HORIZONS:
    for side in ("long","short"):
     target=f"{side}_exec_plus_2bps_stress_{h}m_bps"
@@ -181,7 +188,7 @@ def main():
   "basis_definition":"mark_close / index_close - 1, in bps; 1m source backward-as-of joined with 60s lag",
   "event_definition":"Trailing 288 completed 5m observations (minimum 96), prior-only rolling mean and population SD; event on z-score crossing +1.5 or -1.5 with contemporaneous completed-bar signed_flow/total_flow sign. Four mutually exclusive basis-sign × aggressor-sign classes.",
   "deoverlap":"Globally retain at most one event every 180 minutes across all classes.",
-  "controls":"Same UTC date and 6-hour UTC block; up to two nearest on lagged prior-bar realised volatility, prior return, spread, bid/ask depth, ATR, prior basis z-score and prior flow ratio. Each 180m control outcome window is disjoint from every event and previously selected control window. Control timestamps retained.",
+  "controls":"Same UTC date and 6-hour UTC block; up to two nearest on lagged prior-bar realised volatility, prior return, spread, bid/ask depth, ATR, prior basis z-score and prior flow ratio. Each 180m control window is disjoint from every event and every previously selected control window, including the second control selected for the same event. Control timestamps retained.",
   "outcomes":"Both long and short EXP-0014 approximate spread-crossing plus 2bps stress outcomes at 15/30/60m. Not a true order-level fill replay; fees not separately added.",
   "inference":"Equal-weight UTC-day paired differences; 4,000 day-cluster bootstrap draws; BH correction across all family × side × horizon × split cells.",
   "split":"Oct1-20 development; Oct21-31 previously inspected diagnostic slice, not pristine holdout. November is not used.",
