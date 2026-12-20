@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """EXP-0054: mark/index basis extremes × aggressive flow, with disjoint controls."""
+# Frozen preregistered thresholds and control rules; no post-result tuning.
 from pathlib import Path
 import json
 import numpy as np
