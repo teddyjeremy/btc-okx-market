@@ -78,7 +78,7 @@ def main():
  if len(files)!=1: raise RuntimeError(f"Expected one EXP-0020 indicator panel; found {len(files)}")
  x=pd.read_parquet(files[0]).sort_values("close_ms").reset_index(drop=True)
  if x.close_ms.duplicated().any(): raise RuntimeError("Duplicate close_ms in indicator panel")
- required=PRE_SOURCE.copy()
+ required=list(PRE_SOURCE.values())
  for c in required:
   if c not in x: raise RuntimeError(f"Missing matching feature {c}")
  for c in [v[0] for v in INDICATORS.values()]:
