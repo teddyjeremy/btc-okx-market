@@ -87,11 +87,15 @@ def main():
                   arg_max(depth_ask_0_1+depth_ask_1_2+depth_ask_2_5,exchTimeMs) depth_ask_0_5,
                   {', '.join(f'arg_max(max_{s}_{b},exchTimeMs) max_{s}_{b}, arg_max(depth_{s}_{b},exchTimeMs) depth_{s}_{b}' for s in ('bid','ask') for b in ('0_1','1_2','2_5','5_10'))}
                 FROM raw WHERE sec BETWEEN {expected_start} AND {expected_end} GROUP BY sec
+              ), valid_sec AS (
+                SELECT * FROM sec WHERE mid>0 AND spread_bps>=0
               ), gaps AS (
-                SELECT sec, sec-lag(sec) OVER (ORDER BY sec) gap_s FROM sec
+                SELECT sec, sec-lag(sec) OVER (ORDER BY sec) gap_s FROM valid_sec
               )
               SELECT
                 (SELECT count(*) FROM raw) archive_raw_rows,
+                (SELECT count(*) FROM sec) observed_seconds,
+                (SELECT count(*) FROM sec WHERE NOT COALESCE(mid>0 AND spread_bps>=0,FALSE)) invalid_quote_seconds,
                 (SELECT count(*) FROM raw WHERE sec BETWEEN {expected_start} AND {expected_end}) in_day_raw_rows,
                 (SELECT count(*) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) out_of_day_raw_rows,
                 (SELECT min(exchTimeMs) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) first_out_of_day_ms,
@@ -101,6 +105,10 @@ def main():
                 sum(CASE WHEN mid>0 AND spread_bps>=0 THEN 1 ELSE 0 END) valid_quotes,
                 sum(CASE WHEN bid50_dist_bps>=10 AND ask50_dist_bps>=10 THEN 1 ELSE 0 END) both_sides_reach_10bps,
                 quantile_cont(spread_bps,0.5) median_spread_bps,
+                quantile_cont(bid50_dist_bps,0.5) median_bid50_distance_bps,
+                quantile_cont(ask50_dist_bps,0.5) median_ask50_distance_bps,
+                sum(CASE WHEN bid50_dist_bps>=10 THEN 1 ELSE 0 END) bid50_reach_10bps_seconds,
+                sum(CASE WHEN ask50_dist_bps>=10 THEN 1 ELSE 0 END) ask50_reach_10bps_seconds,
                 quantile_cont(depth_bid_0_1,0.5) median_bid_depth_0_1,
                 quantile_cont(depth_ask_0_1,0.5) median_ask_depth_0_1,
                 quantile_cont(depth_bid_0_5,0.5) median_bid_depth_0_5,
@@ -119,7 +127,7 @@ def main():
                 quantile_cont(max_ask_5_10,0.95) q95_max_ask_5_10,
                 (SELECT max(gap_s) FROM gaps) max_gap_s,
                 (SELECT sum(CASE WHEN gap_s>1 THEN 1 ELSE 0 END) FROM gaps) gaps_gt_1s
-              FROM sec
+              FROM valid_sec
             """
             row = db.execute(q).fetchone()
             names = [x[0] for x in db.description]
@@ -129,6 +137,8 @@ def main():
             in_day_raw_rows = int(m["in_day_raw_rows"])
             out_of_day_raw_rows = int(m["out_of_day_raw_rows"])
             seconds = int(m["unique_seconds"])
+            observed_seconds = int(m["observed_seconds"])
+            invalid_quote_seconds = int(m["invalid_quote_seconds"])
             if seconds == 0 or m["first_sec"] is None:
                 raise RuntimeError(f"{date}: no records inside the requested UTC calendar day")
             first_sec, last_sec = int(m["first_sec"]), int(m["last_sec"])
@@ -148,9 +158,14 @@ def main():
                     )
             if first_sec < expected_start or last_sec > expected_end:
                 raise RuntimeError(f"{date}: UTC-day filter failed; bounds {first_sec}..{last_sec}")
-            if int(m["valid_quotes"]) != seconds:
-                raise RuntimeError(f"{date}: invalid/crossed top quotes: {seconds-int(m['valid_quotes'])}")
             coverage.append({
+                "observed_seconds": observed_seconds,
+                "invalid_quote_seconds_excluded": invalid_quote_seconds,
+                "invalid_quote_pct_of_observed": round(100*invalid_quote_seconds/observed_seconds,5) if observed_seconds else None,
+                "median_bid50_distance_bps": float(m["median_bid50_distance_bps"]),
+                "median_ask50_distance_bps": float(m["median_ask50_distance_bps"]),
+                "bid50_reach_10bps_pct": round(100*int(m["bid50_reach_10bps_seconds"])/seconds,3),
+                "ask50_reach_10bps_pct": round(100*int(m["ask50_reach_10bps_seconds"])/seconds,3),
                 "date_utc": date, "raw_rows": archive_raw_rows, "archive_raw_rows": archive_raw_rows,
                 "in_day_raw_rows": in_day_raw_rows,
                 "out_of_day_boundary_rows": out_of_day_raw_rows,
@@ -175,8 +190,8 @@ def main():
             for side in ("bid","ask"):
                 for band in ("0_1","1_2","2_5","5_10"):
                     distributions.append({"date_utc":date,"side":side,"distance_band_bps":band,
-                        "q90_max_single_level_native":float(m.get(f"q90_max_{side}_{band}") or 0) if band=="0_1" else None,
-                        "q95_max_single_level_native":float(m[f"q95_max_{side}_{band}"] or 0)})
+                        "q90_max_single_level_native":(float(m[f"q90_max_{side}_{band}"]) if m[f"q90_max_{side}_{band}"] is not None else None) if band=="0_1" else None,
+                        "q95_max_single_level_native":float(m[f"q95_max_{side}_{band}"]) if m[f"q95_max_{side}_{band}"] is not None else None})
             print("EXP0056_DAY_DONE", date, "raw_rows", raw_rows, "seconds", seconds,
                   "10bps_coverage_pct", coverage[-1]["pct_seconds_both_sides_reach_10bps"], flush=True)
         finally:
@@ -193,8 +208,10 @@ def main():
       "total_raw_rows":sum(x["raw_rows"] for x in coverage),
       "total_unique_seconds":sum(x["unique_seconds"] for x in coverage),
       "all_days_present":len(coverage)==31,
-      "all_days_zero_invalid_quotes":all(x["valid_quotes"]==x["unique_seconds"] for x in coverage),
+      "total_invalid_quote_seconds_excluded":sum(x["invalid_quote_seconds_excluded"] for x in coverage),
+      "max_daily_invalid_quote_pct":max(x["invalid_quote_pct_of_observed"] for x in coverage),
       "all_analysis_rows_within_utc_date":True,
+      "valid_quote_seconds_only_for_depth_metrics":True,
       "total_out_of_day_boundary_rows":sum(x["out_of_day_boundary_rows"] for x in coverage),
       "max_gap_seconds_over_month":max(x["max_gap_seconds"] for x in coverage),
       "total_gaps_gt_1s":sum(x["gaps_gt_1s"] for x in coverage),
