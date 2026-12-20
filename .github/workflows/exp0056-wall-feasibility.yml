@@ -22,6 +22,8 @@ jobs:
           python-version: '3.12'
       - name: Install audit dependencies
         run: pip install 'duckdb>=1.2.0' 'huggingface_hub>=0.28.0'
+      - name: Compile audit script
+        run: python -m py_compile scripts/audit_exp0056_wall_feasibility.py
       - name: Audit all October 50-level daily archives
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
