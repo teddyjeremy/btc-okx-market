@@ -466,3 +466,12 @@ A distinct session/microstructure question is queued: does UTC hour change displ
 ### EXP-0055 completed — UTC-hour liquidity and aggressive-flow impact — no promotion (2026-12-20)
 
 Corrected run [50642262606](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50642262606) succeeded end-to-end; artifact [17372507656](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50642262606/artifacts/17372507656). Primary Oct1–20 model: 5,400 complete rows / 20 dates; Oct21–31 diagnostic: 2,887 rows / 11 dates. Three of 24 hourly flow slopes were nominally p<.05 (00, 02 and 12 UTC), but none survived BH correction (minimum q=0.2089); model R²=0.0159. No hour-specific flow-impact edge or trading filter promoted. Descriptively, median aggressive flow and 12-bar realised volatility peaked at 14 UTC; both were elevated 13–16 UTC, while top-10 median depth was lowest at 21 UTC. These are activity/liquidity descriptions, not player identities or executable opportunity claims. Full report: [EXP-0055 final results](EXP-0055-HOURLY-LIQUIDITY-RESULTS-50642262606.md).
+
+
+### EXP-0056 — displayed-liquidity wall interaction — feasibility running (2026-12-20)
+
+This is the next distinct microstructure question: when unusually large anonymous aggregated displayed quantity sits at a single price level near BTC-USDT-SWAP, does it persist, grow, contract, get traversed or precede rejection as price approaches? Does source-0 aggressive flow overcome the displayed level? This is deliberately not another static depth comparison, aggregate effort/progress screen, rejection restoration study or FIFO cancellation-attribution attempt.
+
+Stage 1 downloads all 31 native OKX 50-level daily archives and audits exact level-field coverage, timestamps, duplicates/gaps, quote validity, 50th-level distance coverage, depth by distance band and per-level size distributions. It does not inspect forward outcomes. Native quantity units are retained. Daily q90/q95 size summaries are descriptive feasibility diagnostics only, not final event thresholds.
+
+Preregistration: [EXP-0056](EXP-0056-DISPLAYED-LIQUIDITY-WALL-PREREGISTRATION.md). Script: `scripts/audit_exp0056_wall_feasibility.py`. Workflow: [50643352788](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50643352788). Status queued at last check. No wall interaction finding or trading edge claimed. If feasibility passes, freeze a past-only wall event definition and disjoint matched-control design before looking at forward outcomes. October 21–31 remains diagnostic only; November sealed.
