@@ -123,8 +123,24 @@ def main():
             expected_end = expected_start + 86399
             if seconds == 0 or m["first_sec"] is None:
                 raise RuntimeError(f"{date}: empty 50-level file")
-            if int(m["first_sec"]) < expected_start or int(m["last_sec"]) > expected_end:
-                raise RuntimeError(f"{date}: timestamps outside requested UTC date")
+            first_sec, last_sec = int(m["first_sec"]), int(m["last_sec"])
+            if first_sec < expected_start or last_sec > expected_end:
+                from datetime import datetime, timezone
+                def iso_utc(value):
+                    return datetime.fromtimestamp(value, timezone.utc).isoformat()
+                outside = db.execute(
+                    "SELECT count(*) FROM raw WHERE sec < ? OR sec > ?",
+                    [expected_start, expected_end]
+                ).fetchone()[0]
+                raise RuntimeError(
+                    f"{date}: timestamps outside requested UTC date; "
+                    f"expected=[{expected_start} {iso_utc(expected_start)}, "
+                    f"{expected_end} {iso_utc(expected_end)}], "
+                    f"observed=[{first_sec} {iso_utc(first_sec)}, "
+                    f"{last_sec} {iso_utc(last_sec)}], "
+                    f"out_of_day_raw_rows={outside}, raw_rows={raw_rows}. "
+                    "Do not discard or relabel these rows until archive partition semantics are verified."
+                )
             if int(m["valid_quotes"]) != seconds:
                 raise RuntimeError(f"{date}: invalid/crossed top quotes: {seconds-int(m['valid_quotes'])}")
             coverage.append({
