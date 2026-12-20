@@ -50,7 +50,7 @@ def main():
   first_close=("utc", "min"),last_close=("utc","max"),
   complete_flow_book_rows=("base_complete","sum")).reset_index()
  daily.to_csv(OUT/"daily_coverage.csv",index=False)
- gaps=x.loc[x.delta_ms.ne(300000),["close_ms","delta_ms"]].copy()
+ gaps=x.loc[x.delta_ms.notna() & x.delta_ms.ne(300000),["close_ms","delta_ms"]].copy()
  gaps["utc"]=pd.to_datetime(gaps.close_ms,unit="ms",utc=True)
  gaps.to_csv(OUT/"timestamp_gaps.csv",index=False)
  meta={
