@@ -30,13 +30,14 @@ def sql_metrics(side: str, band: str, lo: float, hi: float, mid: str):
         qtys.append(f"CASE WHEN {cond} THEN {side}_{i}_qty END")
         pxs.append(f"CASE WHEN {cond} THEN {side}_{i}_px END")
     max_qty = f"greatest({','.join(qtys)})"
+    band_depth = f"({'+'.join(f'coalesce({q},0)' for q in qtys)})"
     # Preserve the exact price associated with the maximum qualifying quantity.
     px_cases = " ".join(
         f"WHEN {qtys[i-1]} = {max_qty} THEN {side}_{i}_px"
         for i in range(1, LEVELS + 1)
     )
     max_px = f"CASE {px_cases} ELSE NULL END"
-    return f"{max_qty} AS max_{side}_{band}_qty, {max_px} AS max_{side}_{band}_px"
+    return f"{max_qty} AS max_{side}_{band}_qty, {max_px} AS max_{side}_{band}_px, {band_depth} AS depth_{side}_{band}"
 
 def main():
     token = os.getenv("HF_TOKEN")
@@ -117,6 +118,7 @@ def main():
                 {" UNION ALL ".join(
                     f"SELECT sec, '{date}' AS date_utc, '{side}:{band}' AS side_band, "
                     f"max_{side}_{band}_qty AS max_qty, max_{side}_{band}_px AS max_px, "
+                    f"depth_{side}_{band} AS band_depth, "
                     f"q99_{side}_{band} AS q99, hist_{side}_{band} AS history_count, "
                     f"prev_qty_{side}_{band} AS prev_qty, prev_px_{side}_{band} AS prev_px, "
                     f"prev_q99_{side}_{band} AS prev_q99 FROM lagged"
@@ -125,6 +127,7 @@ def main():
               ) candidates
               WHERE history_count >= {MIN_HISTORY_SECONDS}
                 AND max_qty IS NOT NULL AND q99 IS NOT NULL AND max_qty >= q99
+                AND band_depth > 0 AND max_qty / band_depth >= 0.10
                 AND NOT (prev_px = max_px AND prev_qty >= prev_q99)
               ORDER BY sec, side_band
             """
@@ -135,6 +138,8 @@ def main():
                 ev["sec"] = int(ev["sec"])
                 ev["max_qty"] = float(ev["max_qty"])
                 ev["max_px"] = float(ev["max_px"]) if ev["max_px"] is not None else None
+                ev["band_depth"] = float(ev["band_depth"])
+                ev["size_depth_ratio"] = ev["max_qty"] / ev["band_depth"] if ev["band_depth"] > 0 else None
                 ev["q99"] = float(ev["q99"])
                 ev["history_count"] = int(ev["history_count"])
                 all_events.append(ev)
@@ -149,9 +154,29 @@ def main():
         finally:
             shutil.rmtree(cache,ignore_errors=True)
 
-    event_fields=["sec","date_utc","side_band","max_qty","max_px","q99","history_count"]
+    event_fields=["sec","date_utc","side_band","max_qty","max_px","band_depth","size_depth_ratio","q99","history_count"]
     with (ROOT/"candidate_wall_events.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=event_fields); w.writeheader(); w.writerows(all_events)
+    # Deterministic episode grouping: same side-band and exact price, with
+    # consecutive candidate appearances no more than 60 seconds apart.
+    episodes=[]
+    for ev in sorted(all_events, key=lambda x:(x["side_band"], x["max_px"], x["sec"])):
+        if episodes and episodes[-1]["side_band"]==ev["side_band"] and episodes[-1]["max_px"]==ev["max_px"] and ev["sec"]-episodes[-1]["episode_end_sec"]<=60:
+            episodes[-1]["episode_end_sec"]=ev["sec"]
+            episodes[-1]["appearance_count"]+=1
+            episodes[-1]["max_size_native"]=max(episodes[-1]["max_size_native"],ev["max_qty"])
+            episodes[-1]["max_size_depth_ratio"]=max(episodes[-1]["max_size_depth_ratio"],ev["size_depth_ratio"])
+        else:
+            episodes.append({
+                "side_band":ev["side_band"],"max_px":ev["max_px"],
+                "episode_start_sec":ev["sec"],"episode_end_sec":ev["sec"],
+                "date_start_utc":ev["date_utc"],"appearance_count":1,
+                "max_size_native":ev["max_qty"],"max_size_depth_ratio":ev["size_depth_ratio"],
+                "first_q99_native":ev["q99"],"first_band_depth_native":ev["band_depth"]
+            })
+    with (ROOT/"wall_episodes.csv").open("w",newline="",encoding="utf-8") as f:
+        fields=list(episodes[0]) if episodes else ["side_band","max_px","episode_start_sec","episode_end_sec","date_start_utc","appearance_count","max_size_native","max_size_depth_ratio","first_q99_native","first_band_depth_native"]
+        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(episodes)
     with (ROOT/"daily_event_counts.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=list(daily_rows[0])); w.writeheader(); w.writerows(daily_rows)
     summary=[]
@@ -171,7 +196,7 @@ def main():
       "days_processed":len(daily_rows),"candidate_events":len(all_events),
       "threshold":"past-only trailing 1-hour q99 of per-second maximum single-level quantity in each side/distance band",
       "minimum_history_seconds":MIN_HISTORY_SECONDS,
-      "event_rule":"new exact-price threshold crossing; consecutive seconds at the same price already above their prior threshold are not recounted",
+      "event_rule":"new exact-price threshold crossing with max single-level size >= 10% of total displayed quantity in the same side/distance band (levels 1-50); candidate appearances at same exact price in same side-band within 60 seconds are grouped into one episode",
       "bands":{"primary":["0_1","1_2"],"secondary":["2_5"],"excluded_from_primary":["5_10"]},
       "outcomes_inspected":False,
       "valid_quote_filter":"Only seconds with bid_1_px > 0 and ask_1_px > bid_1_px enter rolling thresholds and event selection; invalid/crossed top quotes are excluded.",
