@@ -1,6 +1,6 @@
 # EXP-0054 — mark/index basis × aggressive flow
 
-**Status:** frozen before outcome inspection; workflow dispatches on this preregistration commit.  
+**Status:** closed after corrected run; inconclusive due to severe matched-control attrition. No edge; no strategy promotion.  
 **Instrument:** OKX BTC-USDT-SWAP perpetual.  
 **Discovery:** October 2026 only. Oct 21–31 is previously inspected diagnostic data, not pristine OOS. November remains sealed.  
 **Input:** existing EXP-0020 artifact 16876401106, which contains the EXP-0014 causal 5m panel and mark/index context. No raw archive rebuild.
@@ -41,3 +41,8 @@ When the perpetual mark/index premium becomes unusually positive or negative, do
 - Script: `scripts/analyze_exp0054_basis_flow.py`
 - Workflow: `.github/workflows/exp0054-basis-flow.yml`
 - Input panel artifact: EXP-0020 run 49532636873, artifact 16876401106.
+
+
+## Final result
+
+Corrected workflow [50638021562](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50638021562), artifact [17371270622](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50638021562/artifacts/17371270622), passed all workflow steps. The 8,800-row panel had 100% non-null basis values, but the strict design retained 141 de-overlapped events and matched only 9 (6.38%) with 12 unique control timestamps. The 32 summary cells had typically one or two matched events; cluster intervals, bootstrap p-values and BH q-values were null. No inference is possible. The family signs are rolling basis z-score deviations, not absolute premium signs. The first implementation is superseded because it used 60m spacing and allowed same-event control overlap; only the corrected 180m/disjoint implementation is reported. **Close as inconclusive; no edge. Do not relax the frozen design post hoc.** Full audit: [EXP-0054 results](EXP-0054-BASIS-FLOW-RESULTS-50638021562.md).
