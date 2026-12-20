@@ -80,3 +80,16 @@ Corrected run [50663585634](https://github.com/teddyjeremy/btc-okx-market/action
 Candidate support: bid/ask 0–1 bps 11,202 / 11,316 events on 31 / 31 dates; bid/ask 1–2 bps 4,022 / 4,462 on 31 / 30 dates; 2–5 bps has zero events. Oct1–20 development has 19,105 rows; Oct21–31 diagnostic has 11,897. Repeated exact-price appearances show that rows are not independent episodes; same-price recurrence and event/control window overlap must be resolved before inference.
 
 **Preregistration deviation / gate:** the current q99 threshold-crossing implementation does not yet enforce the preregistered minimum wall-size-to-local-band-depth condition. Therefore these 31,002 rows are a provisional catalogue only. No forward outcomes were inspected. Before outcome analysis, add event-time local band depth and size/depth ratio, freeze how that requirement is operationalised, define deterministic same-price episode grouping and global non-overlap, then freeze matching and inference. Do not use forward results to choose any of these definitions. The 2–5 bps band is unsupported in the 50-level archive and should not be widened post hoc. Full audit: [Stage 2 results](EXP-0056-WALL-EVENT-CATALOGUE-RESULTS-50663585634.md).
+
+
+## Stage 3 operational freeze — local band-depth filter and episode grouping (2026-12-20; before any forward outcomes)
+
+To close the Stage 2 preregistration gap without inspecting outcomes, the event catalogue is amended as follows:
+
+1. For each second, side and distance band, **local band depth** is the sum of displayed quantities at all valid levels 1–50 whose prices lie inside that same side/distance band.
+2. Retain a q99 threshold-crossing candidate only when the largest single-level quantity in the band is at least **10% of that same band's total displayed depth**. The denominator is same-side/same-band depth, not total book depth.
+3. Group candidate appearances into one episode when side-band and exact price are identical and the gap from the previous candidate appearance is no more than **60 seconds**. Retain episode start/end, appearance count, maximum displayed size and maximum observed size/depth ratio. A gap greater than 60 seconds starts a new episode.
+4. This is still a catalogue/coverage stage only. It does not inspect forward prices or choose outcomes, controls or entries. The 10% and 60-second rules are now frozen before any outcome analysis. Do not vary them after viewing outcomes.
+5. Continue to treat October 1–20 as discovery, October 21–31 as previously inspected diagnostic only, and November as sealed.
+
+The filter is an operational definition for a conspicuous single-level quantity relative to local displayed depth. It does not imply one order, one participant, ownership, intent, cancellation, execution or replenishment. The 50-level book's near-touch reach remains the scope limitation.
