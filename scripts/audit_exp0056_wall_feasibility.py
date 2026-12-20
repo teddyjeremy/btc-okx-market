@@ -65,7 +65,11 @@ def main():
                         depth_terms.append(f"CASE WHEN {d} >= {lo} AND {d} < {hi} AND {side}_{i}_qty > 0 THEN {side}_{i}_qty ELSE 0 END")
                     exprs.append(f"greatest({','.join(qty_terms)}) AS max_{side}_{band}")
                     exprs.append(f"({' + '.join(depth_terms)}) AS depth_{side}_{band}")
-            # Level-50 distance is a simple test of how far the recorded ladder reaches.
+            # Measure the furthest valid price distance across every recorded level.
+            bid_distances = [f"(({mid}-bid_{i}_px)/NULLIF({mid},0)*10000.0)" for i in range(1, LEVELS+1)]
+            ask_distances = [f"((ask_{i}_px-{mid})/NULLIF({mid},0)*10000.0)" for i in range(1, LEVELS+1)]
+            bid_inversions = " + ".join(f"CASE WHEN bid_{i}_px < bid_{i+1}_px THEN 1 ELSE 0 END" for i in range(1, LEVELS))
+            ask_inversions = " + ".join(f"CASE WHEN ask_{i}_px > ask_{i+1}_px THEN 1 ELSE 0 END" for i in range(1, LEVELS))
             q = f"""
               WITH raw AS (
                 SELECT CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT) sec, exchTimeMs,
@@ -73,6 +77,10 @@ def main():
                        ((ask_1_px-bid_1_px)/NULLIF({mid},0)*10000.0) AS spread_bps,
                        (({mid}-bid_50_px)/NULLIF({mid},0)*10000.0) AS bid50_dist_bps,
                        ((ask_50_px-{mid})/NULLIF({mid},0)*10000.0) AS ask50_dist_bps,
+                       greatest({','.join(bid_distances)}) AS max_bid_level_dist_bps,
+                       greatest({','.join(ask_distances)}) AS max_ask_level_dist_bps,
+                       ({bid_inversions}) AS bid_level_order_inversions,
+                       ({ask_inversions}) AS ask_level_order_inversions,
                        {', '.join(exprs)}
                 FROM read_csv('{csv_path}', header=true, auto_detect=false,
                      columns={col_sql}, delim=',', quote='"', escape='"', nullstr='')
@@ -83,6 +91,10 @@ def main():
                   arg_max(spread_bps,exchTimeMs) spread_bps,
                   arg_max(bid50_dist_bps,exchTimeMs) bid50_dist_bps,
                   arg_max(ask50_dist_bps,exchTimeMs) ask50_dist_bps,
+                  arg_max(max_bid_level_dist_bps,exchTimeMs) max_bid_level_dist_bps,
+                  arg_max(max_ask_level_dist_bps,exchTimeMs) max_ask_level_dist_bps,
+                  arg_max(bid_level_order_inversions,exchTimeMs) bid_level_order_inversions,
+                  arg_max(ask_level_order_inversions,exchTimeMs) ask_level_order_inversions,
                   arg_max(depth_bid_0_1+depth_bid_1_2+depth_bid_2_5,exchTimeMs) depth_bid_0_5,
                   arg_max(depth_ask_0_1+depth_ask_1_2+depth_ask_2_5,exchTimeMs) depth_ask_0_5,
                   {', '.join(f'arg_max(max_{s}_{b},exchTimeMs) max_{s}_{b}, arg_max(depth_{s}_{b},exchTimeMs) depth_{s}_{b}' for s in ('bid','ask') for b in ('0_1','1_2','2_5','5_10'))}
@@ -107,6 +119,12 @@ def main():
                 quantile_cont(spread_bps,0.5) median_spread_bps,
                 quantile_cont(bid50_dist_bps,0.5) median_bid50_distance_bps,
                 quantile_cont(ask50_dist_bps,0.5) median_ask50_distance_bps,
+                quantile_cont(max_bid_level_dist_bps,0.5) median_max_bid_level_distance_bps,
+                quantile_cont(max_ask_level_dist_bps,0.5) median_max_ask_level_distance_bps,
+                sum(CASE WHEN max_bid_level_dist_bps>=10 THEN 1 ELSE 0 END) any_bid_level_reach_10bps_seconds,
+                sum(CASE WHEN max_ask_level_dist_bps>=10 THEN 1 ELSE 0 END) any_ask_level_reach_10bps_seconds,
+                quantile_cont(bid_level_order_inversions,0.5) median_bid_level_order_inversions,
+                quantile_cont(ask_level_order_inversions,0.5) median_ask_level_order_inversions,
                 sum(CASE WHEN bid50_dist_bps>=10 THEN 1 ELSE 0 END) bid50_reach_10bps_seconds,
                 sum(CASE WHEN ask50_dist_bps>=10 THEN 1 ELSE 0 END) ask50_reach_10bps_seconds,
                 quantile_cont(depth_bid_0_1,0.5) median_bid_depth_0_1,
@@ -164,6 +182,12 @@ def main():
                 "invalid_quote_pct_of_observed": round(100*invalid_quote_seconds/observed_seconds,5) if observed_seconds else None,
                 "median_bid50_distance_bps": float(m["median_bid50_distance_bps"]),
                 "median_ask50_distance_bps": float(m["median_ask50_distance_bps"]),
+                "median_max_bid_level_distance_bps": float(m["median_max_bid_level_distance_bps"]),
+                "median_max_ask_level_distance_bps": float(m["median_max_ask_level_distance_bps"]),
+                "any_bid_level_reach_10bps_pct": round(100*int(m["any_bid_level_reach_10bps_seconds"])/seconds,3),
+                "any_ask_level_reach_10bps_pct": round(100*int(m["any_ask_level_reach_10bps_seconds"])/seconds,3),
+                "median_bid_level_order_inversions": float(m["median_bid_level_order_inversions"]),
+                "median_ask_level_order_inversions": float(m["median_ask_level_order_inversions"]),
                 "bid50_reach_10bps_pct": round(100*int(m["bid50_reach_10bps_seconds"])/seconds,3),
                 "ask50_reach_10bps_pct": round(100*int(m["ask50_reach_10bps_seconds"])/seconds,3),
                 "date_utc": date, "raw_rows": archive_raw_rows, "archive_raw_rows": archive_raw_rows,
@@ -220,6 +244,8 @@ def main():
         "This is a source and descriptive-support audit only; it does not inspect forward outcomes.",
         "The 50-level archive is aggregated displayed depth, not individual orders or owner identity.",
         "A price-level quantity change is not classified as cancellation, execution or intent.",
+        "The 50th-level price distance is not assumed to be the maximum ladder distance; all 50 levels are audited separately.",
+        "Level-order inversions are reported as a source-layout diagnostic, not silently corrected.",
         "The daily q95 size summaries are descriptive only, not causal rolling thresholds or event definitions.",
         "Native exchange quantity units are retained; no BTC/notional conversion is asserted."
       ]
