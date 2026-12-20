@@ -358,3 +358,10 @@ Next frozen batch: October 14, 16 and 17. October 15 is already a calibration da
 ## EXP-0041C closed — no further routine FIFO expansion
 
 The final October 14/16/17 expansion is documented in [the closure report](EXP-0041C-OCTOBER-14-16-17-CLOSURE-50604409151.md). All three daily QA checks passed (86,400 event-state rows per date; zero sequence, timestamp-order or midpoint mismatches), but strict source-0 trade-before-book allocation was only 0.000693–0.001293% of gross reductions. Same-second overlap is not execution matching, and the unmatched residual is not a cancellation estimate. **EXP-0041C is closed as a measurement diagnostic, with no strategy promotion.** Do not repeat date batches or variants of the same FIFO join. The workflow now runs automatically only when its underlying measurement scripts/tests change; documentation and workflow edits will not trigger duplicate runs. Research should move to a distinct behavioural hypothesis family.
+
+
+## EXP-0053 now running — indicator signal-transition behaviour
+
+A new frozen study reuses the already-completed EXP-0020 October indicator panel (artifact 16876401106), avoiding another full archive build. It tests 14 fixed 5m transitions across RSI(14), Stochastic %K(14), MACD histogram zero-crosses and Bollinger %B breaks/re-entries. It compares both long and short 15/30/60/180m stressed outcomes against up to three same-date/same-half-hour non-signal controls matched on lagged volatility, prior return, spread, depth and ATR. No thresholds will be tuned after seeing results; October 21–31 remains previously inspected, and November remains sealed.
+
+Workflow [50623262495](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623262495) is running. The existing indicator artifact downloaded successfully; dependency installation was in progress at last check. Preregistration: [EXP-0053](EXP-0053-PREREGISTRATION.md). Script: scripts/analyze_exp0053_indicator_signal_behaviour.py. No result or strategy promotion is claimed until the run and artifact are audited.
