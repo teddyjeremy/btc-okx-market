@@ -282,6 +282,20 @@ def main():
         raise RuntimeError("No candidate signals produced")
     print("LOADING_SECOND_LEVEL_EXECUTION_PATH",len(events),flush=True)
     secs,mids,spreads=load_seconds(SOURCE)
+    # Fail closed on malformed execution paths: duplicate/out-of-order seconds or
+    # non-positive prices would invalidate next-second entries and barrier ordering.
+    if len(secs) == 0 or len(secs) != len(mids) or len(secs) != len(spreads):
+        raise RuntimeError("Invalid or empty second-level execution arrays")
+    if np.any(np.diff(secs) <= 0):
+        raise RuntimeError("Execution seconds are not strictly increasing and unique")
+    if np.any(~np.isfinite(mids)) or np.any(mids <= 0):
+        raise RuntimeError("Execution path contains non-finite or non-positive midpoint")
+    max_gap = int(np.max(np.diff(secs))) if len(secs) > 1 else 0
+    print("EXECUTION_PATH_QA", json.dumps({
+        "rows": int(len(secs)), "first_sec": int(secs[0]),
+        "last_sec": int(secs[-1]), "max_gap_seconds": max_gap,
+        "unique_strictly_increasing": True
+    }), flush=True)
     mfe=path_metrics(events,secs,mids,spreads)
     mfe_summary=(mfe.groupby(["candidate","split","horizon_minutes"])
         .agg(observations=("signal_count","sum"),mean_mfe_bps=("mfe_bps","mean"),
