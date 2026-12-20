@@ -1,0 +1,39 @@
+name: EXP-0055 UTC-hour liquidity study
+on:
+  push:
+    paths:
+      - "scripts/analyze_exp0055_hourly_study.py"
+      - ".github/workflows/exp0055-hourly-study.yml"
+      - "research/strategy-lab/EXP-0055-PREREGISTRATION.md"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install "pandas>=2.2.0" "pyarrow>=19.0.0" "numpy>=2.0.0" "scipy>=1.14.0" "statsmodels>=0.14.0"
+      - name: Download existing EXP-0020 panel
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0020-technical-indicator-families-49532636873
+          path: input
+          repository: teddyjeremy/btc-okx-market
+          run-id: 49532636873
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate and run frozen hourly study
+        run: |
+          python -m py_compile scripts/analyze_exp0055_hourly_study.py
+          python scripts/analyze_exp0055_hourly_study.py
+      - name: Upload outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0055-hourly-study-${{ github.run_id }}
+          path: research-output/exp0055-hourly-study/
+          if-no-files-found: error
