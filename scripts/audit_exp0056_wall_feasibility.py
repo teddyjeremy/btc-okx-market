@@ -90,7 +90,7 @@ def main():
               )
               SELECT
                 (SELECT count(*) FROM raw) raw_rows,
-                count(*) seconds,
+                count(*) AS unique_seconds,
                 min(sec) first_sec, max(sec) last_sec,
                 sum(CASE WHEN mid>0 AND spread_bps>=0 THEN 1 ELSE 0 END) valid_quotes,
                 sum(CASE WHEN bid50_dist_bps>=10 AND ask50_dist_bps>=10 THEN 1 ELSE 0 END) both_sides_reach_10bps,
@@ -118,7 +118,7 @@ def main():
             row = db.execute(q).fetchone()
             names = [x[0] for x in db.description]
             m = dict(zip(names, row))
-            raw_rows = int(m["raw_rows"]); seconds = int(m["seconds"])
+            raw_rows = int(m["raw_rows"]); seconds = int(m["unique_seconds"])
             expected_start = 1790812800 + (day - 1) * 86400
             expected_end = expected_start + 86399
             if seconds == 0 or m["first_sec"] is None:
