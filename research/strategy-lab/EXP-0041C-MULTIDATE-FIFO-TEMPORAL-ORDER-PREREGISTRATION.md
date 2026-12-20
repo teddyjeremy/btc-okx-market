@@ -134,3 +134,20 @@ Strict trade-before-book allocation remains extremely small (0.00042–0.00141% 
 **Run correction record:** [50521935508](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50521935508) replayed Oct 8–10 but failed its summary step because its summary default still specified Oct 4–6. It is not counted as a result. The summary default was corrected in commit `71b8c9f0d88d325b96166b820dcb309f352a78f2`; corrected run 50531080242 passed all steps and uploaded the accepted artifact.
 
 **Next frozen batch:** October 11–13 UTC. No method, matching rule, threshold or interpretation changes. Require exact date agreement in both replay and summary, all three dates, full event-state QA and artifact audit. October remains discovery-only; November remains sealed.
+
+
+## EXP-0041C — bounded expansion batch 4: October 11–13 completed
+
+Corrected workflow [50595430408](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50595430408) completed successfully. Compilation, synthetic FIFO/no-reuse regressions, all three daily replays, exact-decimal summary generation and artifact upload passed. The 85-file artifact [17356744192](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50595430408/artifacts/17356744192) is 1,018,876,964 bytes; SHA-256 `cae358f7719b17ed9d94165fbb8f269214d0e158114ee04af2e8207e351e5601`.
+
+Each date had 86,400 event-state rows, zero sequence gap/duplicate counts, zero timestamp-out-of-order counts and zero event-vs-legacy midpoint mismatches.
+
+| UTC date | Book update rows | Source-0 trade rows | Same-second overlap / gross reductions | Exact-ms overlap / gross reductions | Strict trade-before-book / gross reductions | Book-before-trade / gross reductions | Same-ms ambiguous / gross reductions | Unmatched reduction residual |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Oct 11 | 16,802,284 | 921,130 | 0.038384% | 0.000180% | 0.000807% | 0.037432% | 0.000145% | 99.961616% |
+| Oct 12 | 30,207,489 | 2,343,998 | 0.060899% | 0.000121% | 0.000778% | 0.060001% | 0.000121% | 99.939101% |
+| Oct 13 | 33,158,779 | 2,636,659 | 0.059684% | 0.000092% | 0.001302% | 0.058293% | 0.000090% | 99.940316% |
+
+Strict trade-before-book allocation is only 0.00078–0.00130% of gross reductions. Same-second overlap is not execution matching; book-before-trade dominates allocated overlap. The 99.939–99.962% unmatched residual is ambiguous and not a cancellation estimate. No participant mechanism or strategy edge is inferred. See [October 11–13 results](EXP-0041C-OCTOBER-11-13-EXPANSION-RESULTS-50595430408.md).
+
+**Next frozen batch:** October 14, 16 and 17 UTC. October 15 is already included in the initial calibration pilot and must not be counted twice. No method, matching rule, threshold or interpretation changes. November remains sealed.
