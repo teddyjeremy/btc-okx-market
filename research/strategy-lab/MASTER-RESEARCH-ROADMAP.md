@@ -1,6 +1,6 @@
 # Master Research Inventory and Chronological Continuation Roadmap
 
-**Last reconciled:** 2026-12-19 UTC  
+**Last reconciled:** 2026-12-20 UTC  
 **Repository:** `teddyjeremy/btc-okx-market`  
 **Dataset:** `ndeda/btc-okx-market-data`  
 **Instrument:** OKX BTC-USDT-SWAP  
@@ -463,4 +463,6 @@ Corrected run [50638021562](https://github.com/teddyjeremy/btc-okx-market/action
 A distinct session/microstructure question is queued: does UTC hour change displayed top-10 liquidity conditions and the price impact of comparable aggregate aggressive flow? This is not an institution-identification claim. The first pass is deliberately feasibility-only: inspect repeated-day support, timestamp gaps and non-null coverage for signed flow, total flow, spread, bid/ask top-10 depth, realised volatility, prior return and ATR. It must not inspect forward outcomes or rank hours. Existing input is EXP-0020 artifact 16876401106; no raw data rebuild. Script `scripts/audit_exp0055_hourly_feasibility.py`; workflow `.github/workflows/exp0055-hourly-feasibility.yml`; preregistration `EXP-0055-PREREGISTRATION.md`. Proceed to outcome analysis only after the timestamp/coverage audit passes and a separate outcome design is frozen. October discovery only; November sealed.
 
 
-EXP-0055 feasibility passed (corrected run 50639458277): 8,800 panel rows, all 24 UTC hours represented, 343–372 rows/hour, 30–31 active dates/hour, core flow/spread/top-10 book fields complete on all rows; realised volatility 8,437 rows, ATR 8,407. EXP-0055 outcome design is now frozen: 15m flow-aligned +2bps-stress directional outcome, current completed-bar flow ratio, lagged prior-bar volatility/return/spread/depth/ATR controls, UTC-hour fixed effects and hour-specific flow slopes with UTC-date clustered uncertainty; BH across 24 primary hour tests in Oct 1–20. Oct 21–31 diagnostic only, November sealed. Script `scripts/analyze_exp0055_hourly_study.py`; workflow `.github/workflows/exp0055-hourly-study.yml`. Results pending; no edge claimed.
+### EXP-0055 completed — UTC-hour liquidity and aggressive-flow impact — no promotion (2026-12-20)
+
+Corrected run [50642262606](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50642262606) succeeded end-to-end; artifact [17372507656](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50642262606/artifacts/17372507656). Primary Oct1–20 model: 5,400 complete rows / 20 dates; Oct21–31 diagnostic: 2,887 rows / 11 dates. Three of 24 hourly flow slopes were nominally p<.05 (00, 02 and 12 UTC), but none survived BH correction (minimum q=0.2089); model R²=0.0159. No hour-specific flow-impact edge or trading filter promoted. Descriptively, median aggressive flow and 12-bar realised volatility peaked at 14 UTC; both were elevated 13–16 UTC, while top-10 median depth was lowest at 21 UTC. These are activity/liquidity descriptions, not player identities or executable opportunity claims. Full report: [EXP-0055 final results](EXP-0055-HOURLY-LIQUIDITY-RESULTS-50642262606.md).
