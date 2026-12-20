@@ -86,13 +86,16 @@ def main():
                   arg_max(depth_bid_0_1+depth_bid_1_2+depth_bid_2_5,exchTimeMs) depth_bid_0_5,
                   arg_max(depth_ask_0_1+depth_ask_1_2+depth_ask_2_5,exchTimeMs) depth_ask_0_5,
                   {', '.join(f'arg_max(max_{s}_{b},exchTimeMs) max_{s}_{b}, arg_max(depth_{s}_{b},exchTimeMs) depth_{s}_{b}' for s in ('bid','ask') for b in ('0_1','1_2','2_5','5_10'))}
-                FROM raw GROUP BY sec
+                FROM raw WHERE sec BETWEEN {expected_start} AND {expected_end} GROUP BY sec
               ), gaps AS (
                 SELECT sec, sec-lag(sec) OVER (ORDER BY sec) gap_s FROM sec
               )
               SELECT
-                (SELECT count(*) FROM raw) raw_rows,
+                (SELECT count(*) FROM raw) archive_raw_rows,
+                (SELECT count(*) FROM raw WHERE sec BETWEEN {expected_start} AND {expected_end}) in_day_raw_rows,
                 (SELECT count(*) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) out_of_day_raw_rows,
+                (SELECT min(exchTimeMs) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) first_out_of_day_ms,
+                (SELECT max(exchTimeMs) FROM raw WHERE sec < {expected_start} OR sec > {expected_end}) last_out_of_day_ms,
                 count(*) AS unique_seconds,
                 min(sec) first_sec, max(sec) last_sec,
                 sum(CASE WHEN mid>0 AND spread_bps>=0 THEN 1 ELSE 0 END) valid_quotes,
@@ -121,29 +124,39 @@ def main():
             row = db.execute(q).fetchone()
             names = [x[0] for x in db.description]
             m = dict(zip(names, row))
-            raw_rows = int(m["raw_rows"]); seconds = int(m["unique_seconds"])
+            archive_raw_rows = int(m["archive_raw_rows"])
+            in_day_raw_rows = int(m["in_day_raw_rows"])
+            out_of_day_raw_rows = int(m["out_of_day_raw_rows"])
+            seconds = int(m["unique_seconds"])
             if seconds == 0 or m["first_sec"] is None:
-                raise RuntimeError(f"{date}: empty 50-level file")
+                raise RuntimeError(f"{date}: no records inside the requested UTC calendar day")
             first_sec, last_sec = int(m["first_sec"]), int(m["last_sec"])
+            # Daily archives may contain a small adjacent-day boundary spill.
+            # Preserve and report spill rows, but exclude them from this UTC
+            # day's metrics so adjacent dates are never mixed.
+            if out_of_day_raw_rows:
+                first_spill = int(m["first_out_of_day_ms"])
+                last_spill = int(m["last_out_of_day_ms"])
+                spill_seconds = {first_spill // 1000, last_spill // 1000}
+                allowed_boundary_seconds = {expected_start - 1, expected_end + 1}
+                if not spill_seconds.issubset(allowed_boundary_seconds) or out_of_day_raw_rows > 100:
+                    raise RuntimeError(
+                        f"{date}: non-boundary archive spill; rows={out_of_day_raw_rows}, "
+                        f"first_ms={first_spill}, last_ms={last_spill}. "
+                        "UTC-day filtering is unsafe until archive partition semantics are inspected."
+                    )
             if first_sec < expected_start or last_sec > expected_end:
-                from datetime import datetime, timezone
-                def iso_utc(value):
-                    return datetime.fromtimestamp(value, timezone.utc).isoformat()
-                outside = int(m["out_of_day_raw_rows"])
-                raise RuntimeError(
-                    f"{date}: timestamps outside requested UTC date; "
-                    f"expected=[{expected_start} {iso_utc(expected_start)}, "
-                    f"{expected_end} {iso_utc(expected_end)}], "
-                    f"observed=[{first_sec} {iso_utc(first_sec)}, "
-                    f"{last_sec} {iso_utc(last_sec)}], "
-                    f"out_of_day_raw_rows={outside}, raw_rows={raw_rows}. "
-                    "Do not discard or relabel these rows until archive partition semantics are verified."
-                )
+                raise RuntimeError(f"{date}: UTC-day filter failed; bounds {first_sec}..{last_sec}")
             if int(m["valid_quotes"]) != seconds:
                 raise RuntimeError(f"{date}: invalid/crossed top quotes: {seconds-int(m['valid_quotes'])}")
             coverage.append({
-                "date_utc": date, "raw_rows": raw_rows, "unique_seconds": seconds,
-                "duplicate_rows_within_second": raw_rows-seconds,
+                "date_utc": date, "archive_raw_rows": archive_raw_rows,
+                "in_day_raw_rows": in_day_raw_rows,
+                "out_of_day_boundary_rows": out_of_day_raw_rows,
+                "first_out_of_day_ms": int(m["first_out_of_day_ms"]) if m["first_out_of_day_ms"] is not None else None,
+                "last_out_of_day_ms": int(m["last_out_of_day_ms"]) if m["last_out_of_day_ms"] is not None else None,
+                "unique_seconds": seconds,
+                "duplicate_rows_within_second": in_day_raw_rows-seconds,
                 "first_sec": int(m["first_sec"]), "last_sec": int(m["last_sec"]),
                 "max_gap_seconds": int(m["max_gap_s"] or 0),
                 "gaps_gt_1s": int(m["gaps_gt_1s"] or 0),
