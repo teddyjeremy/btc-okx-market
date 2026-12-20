@@ -1,8 +1,8 @@
 # EXP-0053 — indicator signal-transition behaviour
 
-**Status:** frozen; workflow run [50623262495](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623262495) pending at preregistration time. Do not tune after outcomes.
-**Input:** completed EXP-0020 indicator panel artifact 16876401106 (not a new data rebuild).
-**Discovery window:** October 2026 only. October 21–31 is previously inspected, not pristine OOS. November remains sealed.
+**Status: CLOSED — diagnostic only; no strategy edge promoted.** Corrected successful workflow [50623357085](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623357085); results and post-run audit: [EXP-0053 results](EXP-0053-INDICATOR-SIGNAL-RESULTS-50623357085.md). Do not tune thresholds, periods or exits from this study.
+**Input:** completed EXP-0020 indicator panel artifact 16876401106.
+**Discovery window:** October 2026 only. October 21–31 was previously inspected, not pristine OOS. November remains sealed.
 **Instrument:** OKX BTC-USDT-SWAP. Primary decision timeframe: completed 5m bars.
 
 ## Question
@@ -18,27 +18,34 @@ Use only completed 5m indicator values from the existing EXP-0020 causal panel. 
 - MACD histogram (12,26,9): zero-line cross up/down.
 - Bollinger %B (20,2): upper/lower band break and re-entry across 1/0.
 
-No alternative periods or thresholds are tested.
+No alternative periods or thresholds were tested.
 
-## Controls
+## Controls and outcomes
 
-For each event, select up to three non-event bars from the same UTC date and same 30-minute time bucket, at least 10 minutes from the event and with no frozen indicator transition. Nearest controls are selected using lagged (prior completed 5m bar) realised volatility, prior return, spread, bid/ask depth and ATR. Outcomes and event-bar features are not used to select controls. Report event support, matched support and active dates. Controls may be reused; inference is clustered by UTC date and is diagnostic, not a portfolio simulation.
+For each event, the script selected up to three non-event bars from the same UTC date and same 30-minute time bucket, at least 10 minutes from the event, using lagged volatility, prior return, spread, bid/ask depth and ATR. Both long and short approximate executable-direction outcomes were measured at 15, 30, 60 and 180 minutes. The inherited EXP-0020 outcome convention approximates spread crossing plus 2bps stress; it is not a true fill simulation.
 
-## Outcomes
+## Final interpretation
 
-For each event and matched control, compare both long and short approximate executable-direction returns at 15, 30, 60 and 180 minutes. The inherited EXP-0020 outcome convention approximates spread crossing plus 2bps stress; it is not a true fill simulation. Report event standalone mean/median and win rate as well as paired event-minus-control difference. Apply day-cluster bootstrap intervals and Benjamini-Hochberg correction across event-family × side × horizon × chronological-split comparisons.
+- The corrected workflow used 8,800 panel rows, generated 3,466 de-duplicated events and 25,442 outcome rows.
+- RSI oversold-cross long results looked strong in Oct 1–20 (n=40 at 180m; mean +25.24bps, 70% positive) but reversed in the previously inspected Oct 21–31 slice (n=25; mean -15.33bps, 48% positive). This is unstable.
+- Stochastic oversold-cross long and Bollinger lower-break long results also weakened or reversed in the later October slice.
+- MACD bullish-cross long outcomes were negative in both slices at 30m and 60m.
+- Positive event-minus-control differences often coexisted with negative standalone event returns; relative advantage is not an edge.
 
-## Interpretation gates
+## Post-run audit limitations
 
-- A signal's textbook interpretation (e.g. overbought means short) is not assumed. Long and short outcomes are both reported.
-- A positive paired difference is not a tradable edge if the event group's standalone net expectancy is negative.
-- A signal transition is only a candidate watched-signal proxy; it does not prove any participant used the indicator.
-- No individual, institution, stop placement or liquidation identity is inferred.
-- No strategy promotion from this event study. Any surviving mechanism requires a separate frozen, non-overlapping executable replay with structural invalidation, dynamic exits and full cost sensitivity on new data.
-- If event/control support is inadequate or no stable effect survives correction, record the negative result and move to a different research family. No threshold tweaking.
+- Control forward windows were not required to be disjoint from event windows or one another. They can overlap and contaminate the comparison.
+- Control timestamps were not retained, preventing retrospective audit of before/after timing and reuse.
+- Controls may be reused; day clustering does not fix overlapping paths or create a causal counterfactual.
+- Confidence intervals use equal-weight daily means, while displayed paired differences are event-weighted.
+- October 21–31 was previously inspected; November was not used.
+- Indicator transitions are only candidate watched-level proxies. No trader identity, intent, stop placement, liquidation or institutional activity can be inferred.
+
+The low BH q-values do not overcome these design limitations. The results are descriptive diagnostics, not causal evidence. **Decision: close this experiment; no strategy promotion and no threshold/period variants.** Any redesigned matched event study would be a new preregistered experiment and should only be justified by a distinct research question.
 
 ## Files
 
-- Script: scripts/analyze_exp0053_indicator_signal_behaviour.py
-- Workflow: .github/workflows/exp0053-indicator-signal-behaviour.yml
-- Output artifact: exp0053-indicator-signal-behaviour-<run_id>
+- Script: `scripts/analyze_exp0053_indicator_signal_behaviour.py`
+- Workflow: `.github/workflows/exp0053-indicator-signal-behaviour.yml`
+- Results: [EXP-0053 results and audit](EXP-0053-INDICATOR-SIGNAL-RESULTS-50623357085.md)
+- Successful artifact: [17364961685](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50623357085/artifacts/17364961685)
