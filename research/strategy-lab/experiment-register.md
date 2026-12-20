@@ -1132,3 +1132,8 @@ Corrected workflow [50674570711](https://github.com/teddyjeremy/btc-okx-market/a
 The frozen past-only q99 + 10% same-band-depth rule generated 31,002 appearances and 27,623 exact-price episodes. Development Oct1–20: 19,105 / 16,877; Oct21–31 diagnostic: 11,897 / 10,746. Bid/ask 0–1bp: 11,202 / 11,316; bid/ask 1–2bp: 4,022 / 4,462; 2–5bp: zero. All 31 dates had events. Only 8.31% of episodes had repeat appearances within 60 seconds; median and p90 appearance count were one. This is a catalogue, not a forward outcome or trading result.
 
 **Next experiment:** frozen wall lifecycle test of approach/touch/rejection/traversal versus matched non-wall price levels. Must retain globally disjoint event/control windows, same-date/time-block matching, date-cluster uncertainty and BH correction. No widening of distance bands or post-outcome threshold changes. Oct21–31 diagnostic only; November sealed. No strategy promoted.
+
+
+## EXP-0056 Stage 4 — lifecycle outcome design frozen; implementation pending (2026-12-21)
+
+Before forward outcomes were inspected, the Stage 3 episode timestamps were audited for strict 60-minute non-overlap. Deterministic chronological selection retains 689 episode starts across all 31 dates (20–23/date; mean 22.2), an upper bound before matching and resolved-touch requirements. Frozen touch/rejection/traversal, matched ordinary-level control, global event/control non-overlap, horizon and inference definitions are in [the preregistration](EXP-0056-DISPLAYED-LIQUIDITY-WALL-PREREGISTRATION.md). This is not an outcome result. Stage 4 code/workflow and data QA remain pending; no strategy is promoted.
