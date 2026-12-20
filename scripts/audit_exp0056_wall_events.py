@@ -113,7 +113,7 @@ def main():
                 SELECT *, {', '.join(lag_exprs)}
                 FROM roll
               )
-              SELECT sec, '{date}' AS date_utc, side_band, max_qty, max_px, q99, history_count
+              SELECT sec, '{date}' AS date_utc, side_band, max_qty, max_px, band_depth, q99, history_count
               FROM (
                 {" UNION ALL ".join(
                     f"SELECT sec, '{date}' AS date_utc, '{side}:{band}' AS side_band, "
