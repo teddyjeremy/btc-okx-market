@@ -151,3 +151,18 @@ Each date had 86,400 event-state rows, zero sequence gap/duplicate counts, zero 
 Strict trade-before-book allocation is only 0.00078–0.00130% of gross reductions. Same-second overlap is not execution matching; book-before-trade dominates allocated overlap. The 99.939–99.962% unmatched residual is ambiguous and not a cancellation estimate. No participant mechanism or strategy edge is inferred. See [October 11–13 results](EXP-0041C-OCTOBER-11-13-EXPANSION-RESULTS-50595430408.md).
 
 **Next frozen batch:** October 14, 16 and 17 UTC. October 15 is already included in the initial calibration pilot and must not be counted twice. No method, matching rule, threshold or interpretation changes. November remains sealed.
+
+
+## 10. Final bounded expansion — October 14, 16 and 17; EXP-0041C closed
+
+Workflow [50604409151](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50604409151) completed successfully. Artifact [17364875024](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50604409151/artifacts/17364875024), 1,092,760,785 bytes, SHA-256 `6e21b685690d2c3dad5f2616b2ee66e7f3e09ae40171b4f352c7316e9823ea81`. Compilation, synthetic FIFO/no-reuse regressions, daily replay, exact-decimal summary and artifact upload passed. Each date had 86,400 event-state rows and zero sequence, timestamp-order or midpoint QA errors.
+
+| UTC date | Book updates | Source-0 trades | Same-second overlap | Exact-ms overlap | Strict trade-before-book | Book-before-trade | Same-ms ambiguous | Unmatched reduction residual |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Oct 14 | 35,994,778 | 2,853,214 | 0.055516% | 0.000268% | 0.001202% | 0.054065% | 0.000249% | 99.944484% |
+| Oct 16 | 36,513,352 | 2,539,385 | 0.050568% | 0.000089% | 0.001293% | 0.049188% | 0.000087% | 99.949432% |
+| Oct 17 | 18,540,880 | 743,287 | 0.028590% | 0.000052% | 0.000693% | 0.027845% | 0.000052% | 99.971410% |
+
+Same-second overlap is not execution matching. Strict trade-before-book allocation remains tiny and book-before-trade dominates. Unmatched residual is not a cancellation estimate. Across the completed date expansions, the method has not produced reliable order-level execution/cancellation attribution or a strategy signal.
+
+**Final decision: EXP-0041C CLOSED.** No more routine date-by-date expansions or repeat FIFO variants. Keep outputs as measurement QA only. Reopen only for a materially different source or preregistered mechanism. See [final October 14/16/17 closure report](EXP-0041C-OCTOBER-14-16-17-CLOSURE-50604409151.md). The broader research programme moves to distinct market-behaviour hypotheses.
