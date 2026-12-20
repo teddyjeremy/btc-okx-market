@@ -93,3 +93,12 @@ To close the Stage 2 preregistration gap without inspecting outcomes, the event 
 5. Continue to treat October 1–20 as discovery, October 21–31 as previously inspected diagnostic only, and November as sealed.
 
 The filter is an operational definition for a conspicuous single-level quantity relative to local displayed depth. It does not imply one order, one participant, ownership, intent, cancellation, execution or replenishment. The 50-level book's near-touch reach remains the scope limitation.
+
+
+## Stage 3 result — local wall concentration and episode catalogue complete (2026-12-20)
+
+Corrected workflow [50674570711](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50674570711), artifact [17387570364](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50674570711/artifacts/17387570364), completed end-to-end. The first implementation run [50674558693] failed because the outer SQL projection omitted `band_depth`; it is invalid and superseded by the corrected-head run. Canonical results are in [EXP-0056 Stage 3 report](EXP-0056-STAGE3-WALL-EPISODE-RESULTS-50674570711.md).
+
+The frozen q99 + 10%-of-same-band-depth filter produced 31,002 candidate appearances and 27,623 same-side-band/exact-price episodes. Oct1–20 development: 19,105 appearances / 16,877 episodes. Oct21–31 diagnostic: 11,897 / 10,746. Primary bands: bid/ask 0–1bp 11,202/11,316 appearances; bid/ask 1–2bp 4,022/4,462. The 2–5bp band produced zero events. All 31 dates had at least one event. Only 2,295 episodes (8.31%) had repeated appearances within 60 seconds; median and 90th-percentile appearance count were one. The catalogue therefore contains many transient large displayed levels; it does not establish persistence or directional effect.
+
+**Gate:** Stage 3 passes event-support feasibility. No forward outcomes were inspected in Stage 3. Next is the preregistered approach/touch/rejection/traversal lifecycle test with matched non-wall price-level controls and globally disjoint event/control forward windows. Keep Oct21–31 diagnostic only and November sealed. Do not change the 10% concentration or 60-second episode rules after outcomes. See the Stage 3 report for exact counts and limitations.
