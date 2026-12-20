@@ -130,6 +130,11 @@ def main():
         n = int(x.valid_seconds.sum())
         first, last = int(x.first_valid_sec.min()), int(x.last_valid_sec.max())
         max_gap = int(x.max_gap_seconds.max())
+        # Check the gap across UTC archive boundaries as well as within each file.
+        ordered = x.sort_values("first_valid_sec")
+        boundaries = ordered.last_valid_sec.to_numpy()[1:] - ordered.first_valid_sec.to_numpy()[:-1]
+        if len(boundaries):
+            max_gap = max(max_gap, int(boundaries.max()))
         # Both endpoints and no >2s gap are required; report actual observed seconds.
         complete = first == int(e.start_sec) and last == int(e.end_sec) and max_gap <= 2
         per_event.append({"event_id": int(e.event_id), "side_band": e.side_band,
