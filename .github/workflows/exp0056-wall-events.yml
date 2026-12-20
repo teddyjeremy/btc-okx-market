@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/audit_exp0056_wall_events.py'
+      - 'scripts/audit_exp0056_stage4_quote_coverage.py'
       - '.github/workflows/exp0056-wall-events.yml'
   workflow_dispatch:
 permissions:
