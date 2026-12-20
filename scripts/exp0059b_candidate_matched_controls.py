@@ -100,7 +100,9 @@ def main():
                     "mae_bps":float(path.min()),"close_bps":float(path[-1])})
     outcomes=pd.DataFrame(rows)
     outcomes.to_csv(OUT/"matched_outcomes.csv",index=False)
-    pair=outcomes.pivot(index=["pair_id","date","hour","horizon_minutes"],columns="role",
+    # Hour differs between matched candidate/control rows; it is descriptive metadata only,
+    # never a pivot key. Keeping it in the key silently split each pair and erased diffs.
+    pair=outcomes.pivot(index=["pair_id","date","horizon_minutes"],columns="role",
                         values=["mfe_bps","mae_bps","close_bps"]).reset_index()
     summaries=[]; rng=np.random.default_rng(SEED)
     for h,g in pair.groupby("horizon_minutes"):
