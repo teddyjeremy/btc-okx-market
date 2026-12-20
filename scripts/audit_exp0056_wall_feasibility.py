@@ -125,6 +125,7 @@ def main():
             names = [x[0] for x in db.description]
             m = dict(zip(names, row))
             archive_raw_rows = int(m["archive_raw_rows"])
+            raw_rows = archive_raw_rows
             in_day_raw_rows = int(m["in_day_raw_rows"])
             out_of_day_raw_rows = int(m["out_of_day_raw_rows"])
             seconds = int(m["unique_seconds"])
@@ -150,7 +151,7 @@ def main():
             if int(m["valid_quotes"]) != seconds:
                 raise RuntimeError(f"{date}: invalid/crossed top quotes: {seconds-int(m['valid_quotes'])}")
             coverage.append({
-                "date_utc": date, "archive_raw_rows": archive_raw_rows,
+                "date_utc": date, "raw_rows": archive_raw_rows, "archive_raw_rows": archive_raw_rows,
                 "in_day_raw_rows": in_day_raw_rows,
                 "out_of_day_boundary_rows": out_of_day_raw_rows,
                 "first_out_of_day_ms": int(m["first_out_of_day_ms"]) if m["first_out_of_day_ms"] is not None else None,
@@ -193,7 +194,8 @@ def main():
       "total_unique_seconds":sum(x["unique_seconds"] for x in coverage),
       "all_days_present":len(coverage)==31,
       "all_days_zero_invalid_quotes":all(x["valid_quotes"]==x["unique_seconds"] for x in coverage),
-      "all_days_timestamps_within_utc_date":True,
+      "all_analysis_rows_within_utc_date":True,
+      "total_out_of_day_boundary_rows":sum(x["out_of_day_boundary_rows"] for x in coverage),
       "max_gap_seconds_over_month":max(x["max_gap_seconds"] for x in coverage),
       "total_gaps_gt_1s":sum(x["gaps_gt_1s"] for x in coverage),
       "median_daily_10bps_ladder_coverage_pct":sorted(x["pct_seconds_both_sides_reach_10bps"] for x in coverage)[len(coverage)//2],
