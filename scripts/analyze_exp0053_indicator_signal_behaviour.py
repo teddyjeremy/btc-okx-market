@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """EXP-0053: behavioural footprints around conventional indicator signal transitions."""
+# Frozen October discovery run; do not tune thresholds after inspecting outcomes.
 from pathlib import Path
 import json
 import numpy as np
