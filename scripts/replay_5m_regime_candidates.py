@@ -87,11 +87,17 @@ def load_seconds(source):
     con = duckdb.connect()
     con.execute("SET memory_limit='4GB'")
     con.execute("SET threads=2")
-    p = str(source.resolve()).replace("'", "''")
+    # The joined panel can repeat seconds at daily archive boundaries. Rebuild
+    # the execution path from raw per-second book files and retain the latest
+    # exchange-time quote in each second; this preserves an observed quote.
+    book_glob = str((source.parent / "book_seconds" / "*.parquet").resolve()).replace("'", "''")
     d = con.execute(f"""
-      SELECT sec::BIGINT sec, mid::DOUBLE mid, spread_bps::DOUBLE spread_bps
-      FROM read_parquet('{p}')
-      WHERE mid>0 AND isfinite(mid)
+      SELECT sec::BIGINT sec,
+             arg_max(mid, exchTimeMs)::DOUBLE mid,
+             arg_max(spread_bps, exchTimeMs)::DOUBLE spread_bps
+      FROM read_parquet('{book_glob}')
+      WHERE mid>0 AND isfinite(mid) AND spread_bps>=0
+      GROUP BY sec
       ORDER BY sec
     """).fetchdf()
     con.close()
@@ -347,7 +353,7 @@ def main():
     events.to_csv(OUT/"candidate_signal_events.csv",index=False)
     metadata={
       "source_run_id":49125652559,"instrument":"OKX BTC-USDT-SWAP",
-      "source_rows_seconds":int(len(secs)),"candidate_signal_events":int(len(events)),
+      "source_rows_seconds":int(len(secs)),"execution_quote_source":"original book_seconds archives; latest exchTimeMs quote retained per UTC second","candidate_signal_events":int(len(events)),
       "candidates":{
         "CAND_A_downtrend_midvol_long_mom6_q1":"Completed 1h downtrend, middle 1h volatility, 5m 6-bar momentum at or below development q20; long.",
         "CAND_B_range_midvol_short_mom3_q4":"Completed 1h range/weak trend, middle volatility, 5m 3-bar momentum above development q60 and at/below q80; short.",
