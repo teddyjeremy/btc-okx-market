@@ -6,8 +6,6 @@ on:
       - 'scripts/prepare_exp0041c_book_stage.py'
       - 'scripts/match_exp0041c_trades_stage.py'
       - 'scripts/test_exp0041c_matching_grain.py'
-      - 'research/strategy-lab/EXP-0041C-MULTIDATE-FIFO-TEMPORAL-ORDER-PREREGISTRATION.md'
-      - '.github/workflows/exp0041c-multiday-fifo-temporal-pilot.yml'
   workflow_dispatch:
     inputs:
       dates:
