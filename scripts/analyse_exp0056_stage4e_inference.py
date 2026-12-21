@@ -66,7 +66,7 @@ def main():
             tmp=pd.DataFrame({"date":zz.date.to_numpy(),"diff":(ev-co).to_numpy()})
             ci,draws=cluster_boot(tmp,rng); obs=float(tmp["diff"].mean())
             centered=draws-obs if draws is not None else None
-          p=float(min(1,2*min((np.sum(centered<=0)+1)/(B+1),(np.sum(centered>=0)+1)/(B+1)))) if centered is not None else None
+            p=float(min(1,2*min((np.sum(centered<=0)+1)/(B+1),(np.sum(centered>=0)+1)/(B+1)))) if centered is not None else None
             rows.append({"period":period,"side_band":sb,"metric":f"conditional_{outcome}_rate_both_resolved","n_pairs":len(zz),"n_dates":zz.date.nunique(),"event_rate":float(ev.mean()),"control_rate":float(co.mean()),"paired_difference":obs,"ci_low":ci[0] if ci else None,"ci_high":ci[1] if ci else None,"p_cluster_boot":p})
         # Continuous paired return paths from event/control origins.
         for col in [f"start_ret_{h}m_bps" for h in (5,15,30,60)]+[f"touch_ret_{h}m_bps" for h in (5,15,30,60)]+["post_touch_mfe_bps","post_touch_mae_bps"]:
