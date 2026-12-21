@@ -170,6 +170,10 @@ def main():
     event_keys=selected[["event_id","start_sec","side_band","max_px","date_start_utc"]].copy()
     event_rows=event_keys.merge(pool,left_on=["start_sec","side_band","max_px"],right_on=["sec","side_band","max_px"],how="left")
     event_rows=event_rows.rename(columns={"sec":"event_sec"})
+    # Enforce the preregistered expected-side geometry at the event timestamp.
+    geometry_ok=((event_rows.side_band.str.startswith("bid:"))&(event_rows.max_px<event_rows.mid))|((event_rows.side_band.str.startswith("ask:"))&(event_rows.max_px>event_rows.mid))
+    event_rows["expected_side_geometry"]=geometry_ok.fillna(False)
+    event_rows=event_rows[event_rows.expected_side_geometry].copy()
     event_rows["is_event"]=True
     event_rows["valid_covariates"]=event_rows[FEATURES].notna().all(axis=1)
     # Controls are ordinary material levels, not q99 crossings; all five covariates required.
@@ -238,7 +242,7 @@ def main():
     event_rows.to_csv(OUT/"eligible_events.csv",index=False)
     match.to_csv(OUT/"matched_pairs.csv",index=False)
     summary={"experiment":"EXP-0056 Stage 4C full-book matching feasibility",
-      "fullbook_pool_rows":int(len(pool)),"event_windows_complete_before_geometry":int(len(selected)),
+      "fullbook_pool_rows":int(len(pool)),"event_windows_complete_before_geometry":int(len(selected)),"event_windows_passing_expected_side_geometry":int(len(event_rows)),
       "event_covariate_complete":int(event_rows.valid_covariates.sum()),
       "ordinary_control_pool":int(len(controls)),"matched_pairs":int(len(match)),
       "matched_dates":int(match.event_sec.map(lambda x:pd.Timestamp(x,unit="s",tz="UTC").date()).nunique()) if len(match) else 0,
