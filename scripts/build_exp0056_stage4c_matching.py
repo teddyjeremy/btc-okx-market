@@ -215,20 +215,27 @@ def main():
             controls.loc[ct_idx,feature+"_z"]=(controls.loc[ct_idx,feature]-means[feature])/stds[feature]
     zcols=[c+"_z" for c in FEATURES]
     event_rows=event_rows[event_rows.valid_covariates].sort_values(["start_sec","side_band","max_px"])
-    # Reserve every eligible event window before selecting any control. This
-    # prevents an early event's control from overlapping a later event window.
+    # Select matched event/control pairs jointly. Stage 4A guarantees the
+    # candidate event windows are mutually disjoint, but an unmatched event
+    # must not reserve a control window and unnecessarily eliminate otherwise
+    # usable pairs. Each accepted control is checked against every event and
+    # control window already selected; later events that conflict are skipped.
     eligible_events=event_rows[event_rows.valid_covariates].sort_values(["start_sec","side_band","max_px"]).copy()
-    reserved_event_windows=[(int(x),int(x)+WINDOW) for x in eligible_events.start_sec]
+    candidate_event_windows=[(int(x),int(x)+WINDOW) for x in eligible_events.start_sec]
     def overlaps(a,b,windows):
         return any(not (b < left or a > right) for left,right in windows)
-    # The Stage 4A selected event windows must themselves be globally disjoint.
-    for i,(a,b) in enumerate(sorted(reserved_event_windows)):
-        if i and a <= sorted(reserved_event_windows)[i-1][1]:
+    # Verify the complete candidate event set is internally non-overlapping.
+    ordered_events=sorted(candidate_event_windows)
+    for i,(a,b) in enumerate(ordered_events):
+        if i and a <= ordered_events[i-1][1]:
             raise RuntimeError("Eligible event windows overlap; aborting frozen matching")
+    selected_event_windows=[]
     selected_control_windows=[]
     matches=[]
     for e in eligible_events.itertuples(index=False):
         es=int(e.start_sec); ee=es+WINDOW
+        if overlaps(es,ee,selected_control_windows):
+            continue
         cand=controls[(controls.side_band==e.side_band)&(controls.date==str(e.date_start_utc))&
                       (controls.block6h==int(e.block6h))]
         if cand.empty: continue
@@ -239,21 +246,22 @@ def main():
         for c in cand.itertuples(index=False):
             cs=int(c.sec); ce=cs+WINDOW
             if float(c.match_distance)>CALIPER: break
-            if overlaps(cs,ce,reserved_event_windows):
+            if overlaps(cs,ce,selected_event_windows) or overlaps(cs,ce,selected_control_windows):
                 continue
-            if overlaps(cs,ce,selected_control_windows):
+            if overlaps(cs,ce,[(es,ee)]):
                 continue
             chosen=c; break
         if chosen is None: continue
+        selected_event_windows.append((es,ee))
         selected_control_windows.append((int(chosen.sec),int(chosen.sec)+WINDOW))
         matches.append({"event_id":int(e.event_id),"side_band":e.side_band,"event_sec":es,
           "event_px":float(e.max_px),"control_sec":int(chosen.sec),"control_px":float(chosen.max_px),
           "match_distance":float(chosen.match_distance),
           **{f"event_{f}":float(getattr(e,f)) for f in FEATURES},
           **{f"control_{f}":float(getattr(chosen,f)) for f in FEATURES}})
-    # Independent final audit: event-event, event-control and control-control
-    # windows must be globally disjoint (inclusive endpoints).
-    all_event_windows=sorted(reserved_event_windows)
+    # Independent final audit: selected event-event, event-control and
+    # control-control windows must be globally disjoint (inclusive endpoints).
+    all_event_windows=sorted(selected_event_windows)
     all_control_windows=sorted(selected_control_windows)
     for windows,label in ((all_event_windows,"event-event"),(all_control_windows,"control-control")):
         for i,(a,b) in enumerate(windows):
