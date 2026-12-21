@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: pip install 'duckdb>=1.2.0' 'huggingface_hub>=0.28.0' 'pandas>=2.2.0'
+        run: pip install 'duckdb>=1.2.0' 'huggingface_hub>=0.28.0' 'pandas>=2.2.0' 'pyarrow>=18.0.0'
       - name: Compile event feasibility script
         run: python -m py_compile scripts/audit_exp0056_wall_events.py
       - name: Build past-only event catalogue (no forward outcomes)
