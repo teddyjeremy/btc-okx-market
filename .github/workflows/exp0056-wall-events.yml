@@ -14,7 +14,7 @@ permissions:
   contents: read
 concurrency:
   group: exp0056-wall-events
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   audit:
     runs-on: ubuntu-latest
