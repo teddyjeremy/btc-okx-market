@@ -166,3 +166,18 @@ The corrected full-month run processed all 31 October order-book archives and pr
 The frozen Stage 4D outcome builder is now committed as `scripts/build_exp0056_stage4d_outcomes.py`. The main EXP-0056 workflow runs it immediately after the unchanged Stage 4C matching stage and uploads `event_control_outcomes.csv` plus `metadata.json`. It consumes the canonical 250 matched pairs, extracts the observed 50-level quote paths for all 500 event/control windows, labels exact-price midpoint touch, pre-touch visibility, and first 1bp rejection/traversal/neither/ambiguous outcomes, and records 5/15/30/60-minute observed midpoint paths and displayed quantity ranges. No interpolation is used; midpoint outcomes are not fills or P&L. This is a descriptive first outcome pass; date-cluster bootstrap and BH/FDR are still required before inference or any strategy claim.
 
 The run triggered by workflow commit `150393327720e3e0a594c54aca3200e720f6f188` is [50853157193](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50853157193). It was queued at the time this note was written. Stage 4D is not yet considered complete until the workflow finishes successfully and its output is audited. The frozen event definitions, matching caliper, date/block constraints, global non-overlap rule and October split are unchanged.
+
+
+## Stage 4D completed; Stage 4E inference running (2026-12-21)
+
+Canonical Stage 4D run [50853157193](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50853157193) completed successfully; syntax validation [50853238397](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50853238397) passed. Artifact ID: `17472386345` (294,438,991 bytes).
+
+Frozen sample: 250 matched event/control pairs, 500 paths, all 31 October dates. Descriptive first-passage counts within 60 minutes:
+- Wall events: traversal 199 (79.6%), rejection 38 (15.2%), no touch 13 (5.2%).
+- Controls: traversal 182 (72.8%), rejection 56 (22.4%), no touch 12 (4.8%).
+- Touches: 237 event, 238 control.
+- Exact level not visible in the 50-level snapshot before touch: 175 event paths, 133 control paths.
+
+These are unadjusted counts, not evidence of predictive edge. They do not establish cancellation or execution. The diagnostic period Oct 21–31 is kept separate; no result has been promoted.
+
+Stage 4E reads the frozen Stage 4D artifact (without repeating the three-hour data build) and calculates paired date-cluster bootstrap intervals/p-values, then BH-adjusts the complete tested side-band × outcome/horizon family separately for development (Oct 1–20), diagnostic (Oct 21–31), and all-October descriptive summaries. Implementation: `scripts/analyse_exp0056_stage4e_inference.py`; workflow: `.github/workflows/exp0056-stage4e-inference.yml`. The first run was triggered on the initial script commit; a follow-up commit corrected the categorical pivot index handling and started a second run. The corrected run [50883678514](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50883678514) is queued/in progress. Stage 4E is not complete until that run passes and its output is reviewed.
