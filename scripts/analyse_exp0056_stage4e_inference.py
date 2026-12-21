@@ -47,8 +47,8 @@ def main():
         z=wide[(wide.side_band==sb)&(wide.date>=lo)&(wide.date<=hi)]
         if z.empty: continue
         for outcome in ("traversal","rejection","no_touch_60m"):
-          ev=(z[("first_passage","event")]==outcome).astype(float)
-          co=(z[("first_passage","control")]==outcome).astype(float)
+          ev=(z["event"]==outcome).astype(float)
+          co=(z["control"]==outcome).astype(float)
           tmp=pd.DataFrame({"date":z.date.to_numpy(),"diff":(ev-co).to_numpy()})
           ci,draws=cluster_boot(tmp,rng)
           obs=float(tmp["diff"].mean())
@@ -56,12 +56,12 @@ def main():
           p=float(min(1,2*min((np.sum(draws<=0)+1)/(B+1),(np.sum(draws>=0)+1)/(B+1)))) if draws is not None else None
           rows.append({"period":period,"side_band":sb,"metric":f"first_passage_{outcome}_rate","n_pairs":len(z),"n_dates":z.date.nunique(),"event_rate":float(ev.mean()),"control_rate":float(co.mean()),"paired_difference":obs,"ci_low":ci[0] if ci else None,"ci_high":ci[1] if ci else None,"p_cluster_boot":p})
         # Conditional rejection/traversal among pairs where both sides touched and resolved.
-        evfp=z[("first_passage","event")]; cofp=z[("first_passage","control")]
+        evfp=z["event"]; cofp=z["control"]
         eligible=evfp.isin(["rejection","traversal"]) & cofp.isin(["rejection","traversal"])
         zz=z.loc[eligible]
         if len(zz):
           for outcome in ("traversal","rejection"):
-            ev=(zz[("first_passage","event")]==outcome).astype(float); co=(zz[("first_passage","control")]==outcome).astype(float)
+            ev=(zz["event"]==outcome).astype(float); co=(zz["control"]==outcome).astype(float)
             tmp=pd.DataFrame({"date":zz.date.to_numpy(),"diff":(ev-co).to_numpy()})
             ci,draws=cluster_boot(tmp,rng); obs=float(tmp["diff"].mean())
             p=float(min(1,2*min((np.sum(draws<=0)+1)/(B+1),(np.sum(draws>=0)+1)/(B+1)))) if draws is not None else None
