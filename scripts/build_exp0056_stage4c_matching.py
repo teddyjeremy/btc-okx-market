@@ -215,9 +215,19 @@ def main():
             controls.loc[ct_idx,feature+"_z"]=(controls.loc[ct_idx,feature]-means[feature])/stds[feature]
     zcols=[c+"_z" for c in FEATURES]
     event_rows=event_rows[event_rows.valid_covariates].sort_values(["start_sec","side_band","max_px"])
-    used_windows=[]
+    # Reserve every eligible event window before selecting any control. This
+    # prevents an early event's control from overlapping a later event window.
+    eligible_events=event_rows[event_rows.valid_covariates].sort_values(["start_sec","side_band","max_px"]).copy()
+    reserved_event_windows=[(int(x),int(x)+WINDOW) for x in eligible_events.start_sec]
+    def overlaps(a,b,windows):
+        return any(not (b < left or a > right) for left,right in windows)
+    # The Stage 4A selected event windows must themselves be globally disjoint.
+    for i,(a,b) in enumerate(sorted(reserved_event_windows)):
+        if i and a <= sorted(reserved_event_windows)[i-1][1]:
+            raise RuntimeError("Eligible event windows overlap; aborting frozen matching")
+    selected_control_windows=[]
     matches=[]
-    for e in event_rows.itertuples(index=False):
+    for e in eligible_events.itertuples(index=False):
         es=int(e.start_sec); ee=es+WINDOW
         cand=controls[(controls.side_band==e.side_band)&(controls.date==str(e.date_start_utc))&
                       (controls.block6h==int(e.block6h))]
@@ -229,16 +239,29 @@ def main():
         for c in cand.itertuples(index=False):
             cs=int(c.sec); ce=cs+WINDOW
             if float(c.match_distance)>CALIPER: break
-            if any(not (ce < a or cs > b) for a,b in used_windows+[ (es,ee) ]):
+            if overlaps(cs,ce,reserved_event_windows):
+                continue
+            if overlaps(cs,ce,selected_control_windows):
                 continue
             chosen=c; break
         if chosen is None: continue
-        used_windows.extend([(es,ee),(int(chosen.sec),int(chosen.sec)+WINDOW)])
+        selected_control_windows.append((int(chosen.sec),int(chosen.sec)+WINDOW))
         matches.append({"event_id":int(e.event_id),"side_band":e.side_band,"event_sec":es,
           "event_px":float(e.max_px),"control_sec":int(chosen.sec),"control_px":float(chosen.max_px),
           "match_distance":float(chosen.match_distance),
           **{f"event_{f}":float(getattr(e,f)) for f in FEATURES},
           **{f"control_{f}":float(getattr(chosen,f)) for f in FEATURES}})
+    # Independent final audit: event-event, event-control and control-control
+    # windows must be globally disjoint (inclusive endpoints).
+    all_event_windows=sorted(reserved_event_windows)
+    all_control_windows=sorted(selected_control_windows)
+    for windows,label in ((all_event_windows,"event-event"),(all_control_windows,"control-control")):
+        for i,(a,b) in enumerate(windows):
+            if i and a <= windows[i-1][1]:
+                raise RuntimeError(f"Global {label} overlap detected")
+    for a,b in all_control_windows:
+        if overlaps(a,b,all_event_windows):
+            raise RuntimeError("Global event-control overlap detected")
     match=pd.DataFrame(matches)
     balance={}
     if len(match):
@@ -257,7 +280,7 @@ def main():
       "ordinary_control_pool_after_covariates_and_full_window_coverage":int(len(controls)),"ordinary_material_pool_before_covariate_filter":int(len(ordinary_material_pool)),"missing_control_covariates_before_filter":control_missing_covariates,"missing_event_covariates":{feature:int(event_rows[feature].isna().sum()) for feature in FEATURES},"matched_pairs":int(len(match)),"paired_covariate_balance":balance,
       "matched_dates":int(match.event_sec.map(lambda x:pd.Timestamp(x,unit="s",tz="UTC").date()).nunique()) if len(match) else 0,
       "caliper":CALIPER,"distance":"RMS Euclidean across five development-standardised covariates",
-      "window_seconds_inclusive":WINDOW+1,"event_control_windows_globally_disjoint":True,"control_quote_windows_complete":True,"controls_exclude_stage3_episode_timestamps":True,"scaling_by_side_band":True,
+      "window_seconds_inclusive":WINDOW+1,"event_control_windows_globally_disjoint":True,"global_window_overlap_audit":"passed: event-event, event-control and control-control intervals checked with inclusive endpoints","eligible_event_windows_reserved_before_control_matching":int(len(reserved_event_windows)),"selected_control_windows":int(len(selected_control_windows)),"control_quote_windows_complete":True,"controls_exclude_stage3_episode_timestamps":True,"scaling_by_side_band":True,
       "forward_outcomes_read":False,
       "limitations":["Matching-stage feasibility only; no forward labels/outcomes calculated.",
         "Control timestamps pass the same observed 60-minute endpoint and max-gap<=2s quote coverage rule; no interpolation is used.",
