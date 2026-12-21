@@ -52,8 +52,9 @@ def main():
           tmp=pd.DataFrame({"date":z.date.to_numpy(),"diff":(ev-co).to_numpy()})
           ci,draws=cluster_boot(tmp,rng)
           obs=float(tmp["diff"].mean())
-          # Two-sided date-cluster bootstrap tail probability, centered at zero.
-          p=float(min(1,2*min((np.sum(draws<=0)+1)/(B+1),(np.sum(draws>=0)+1)/(B+1)))) if draws is not None else None
+          # Null-centered two-sided date-cluster bootstrap test: shift bootstrap deviations by the observed paired mean before testing zero.
+          centered=draws-obs if draws is not None else None
+          p=float(min(1,2*min((np.sum(centered<=0)+1)/(B+1),(np.sum(centered>=0)+1)/(B+1)))) if centered is not None else None
           rows.append({"period":period,"side_band":sb,"metric":f"first_passage_{outcome}_rate","n_pairs":len(z),"n_dates":z.date.nunique(),"event_rate":float(ev.mean()),"control_rate":float(co.mean()),"paired_difference":obs,"ci_low":ci[0] if ci else None,"ci_high":ci[1] if ci else None,"p_cluster_boot":p})
         # Conditional rejection/traversal among pairs where both sides touched and resolved.
         evfp=z["event"]; cofp=z["control"]
@@ -64,7 +65,8 @@ def main():
             ev=(zz["event"]==outcome).astype(float); co=(zz["control"]==outcome).astype(float)
             tmp=pd.DataFrame({"date":zz.date.to_numpy(),"diff":(ev-co).to_numpy()})
             ci,draws=cluster_boot(tmp,rng); obs=float(tmp["diff"].mean())
-            p=float(min(1,2*min((np.sum(draws<=0)+1)/(B+1),(np.sum(draws>=0)+1)/(B+1)))) if draws is not None else None
+            centered=draws-obs if draws is not None else None
+          p=float(min(1,2*min((np.sum(centered<=0)+1)/(B+1),(np.sum(centered>=0)+1)/(B+1)))) if centered is not None else None
             rows.append({"period":period,"side_band":sb,"metric":f"conditional_{outcome}_rate_both_resolved","n_pairs":len(zz),"n_dates":zz.date.nunique(),"event_rate":float(ev.mean()),"control_rate":float(co.mean()),"paired_difference":obs,"ci_low":ci[0] if ci else None,"ci_high":ci[1] if ci else None,"p_cluster_boot":p})
         # Continuous paired return paths from event/control origins.
         for col in [f"start_ret_{h}m_bps" for h in (5,15,30,60)]+[f"touch_ret_{h}m_bps" for h in (5,15,30,60)]+["post_touch_mfe_bps","post_touch_mae_bps"]:
@@ -73,7 +75,8 @@ def main():
           if v.empty: continue
           tmp=pd.DataFrame({"date":v.index.get_level_values("date"),"diff":(v["event"]-v["control"]).to_numpy()})
           ci,draws=cluster_boot(tmp,rng); obs=float(tmp["diff"].mean())
-          p=float(min(1,2*min((np.sum(draws<=0)+1)/(B+1),(np.sum(draws>=0)+1)/(B+1)))) if draws is not None else None
+          centered=draws-obs if draws is not None else None
+          p=float(min(1,2*min((np.sum(centered<=0)+1)/(B+1),(np.sum(centered>=0)+1)/(B+1)))) if centered is not None else None
           rows.append({"period":period,"side_band":sb,"metric":col,"n_pairs":len(v),"n_dates":tmp.date.nunique(),"event_rate":None,"control_rate":None,"paired_difference":obs,"ci_low":ci[0] if ci else None,"ci_high":ci[1] if ci else None,"p_cluster_boot":p})
     out=pd.DataFrame(rows)
     # Multiplicity adjustment is performed separately for each period across the complete side-band/metric family.
