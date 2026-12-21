@@ -12,6 +12,7 @@ import csv, gzip, json, os, shutil, tempfile
 from pathlib import Path
 import duckdb
 import pandas as pd
+import numpy as np
 from huggingface_hub import hf_hub_download
 
 REPO="ndeda/btc-okx-market-data"
@@ -61,6 +62,7 @@ def main():
     db.execute("SET threads=2")
     db.execute(f"CREATE VIEW flow AS SELECT * FROM read_parquet('{FLOW.as_posix()}')")
     pools=[]
+    quote_sec_parts=[]
     for day in range(1,32):
         date=f"2026-10-{day:02d}"
         lo=START+(day-1)*86400; hi=lo+86399
@@ -126,6 +128,7 @@ def main():
             """
             # Avoid alias collisions by compute each side-band in its own SELECT from latest.
             db.execute(q)
+            quote_sec_parts.append(db.execute('SELECT sec FROM latest ORDER BY sec').df().sec.to_numpy(dtype='int64'))
             frames=[]
             for s in ("bid","ask"):
               for b,a,z in BANDS:
@@ -172,13 +175,38 @@ def main():
     # Controls are ordinary material levels, not q99 crossings; all five covariates required.
     controls=pool[(pool.max_qty<pool.q99)&pool[FEATURES].notna().all(axis=1)].copy()
     controls["is_event"]=False
-    dev=pd.concat([event_rows[event_rows.date_start_utc.astype(str)<="2026-10-20"][FEATURES],
-                   controls[controls.date<="2026-10-20"][FEATURES]],ignore_index=True)
-    means=dev.mean(); stds=dev.std(ddof=0)
-    if any((~stds.notna())|(stds==0)): raise RuntimeError(f"Non-finite/zero development scaling: {stds.to_dict()}")
-    for c in FEATURES:
-        event_rows[c+"_z"]=(event_rows[c]-means[c])/stds[c]
-        controls[c+"_z"]=(controls[c]-means[c])/stds[c]
+    # Exclude any Stage 3 episode timestamp from the ordinary-level control pool.
+    wall_secs=set(eps.episode_start_sec.astype("int64").tolist())
+    controls=controls[~controls.sec.astype("int64").isin(wall_secs)].copy()
+    # Apply the exact full-window quote-coverage rule to controls. The full
+    # month's observed valid quote seconds allow windows to cross UTC dates.
+    all_quote_secs=np.sort(np.concatenate(quote_sec_parts))
+    gaps=np.diff(all_quote_secs)
+    bad_prefix=np.concatenate(([0],np.cumsum(gaps>2,dtype=np.int64)))
+    csec=controls.sec.to_numpy(dtype="int64")
+    ci=np.searchsorted(all_quote_secs,csec,side="left")
+    cj=np.searchsorted(all_quote_secs,csec+WINDOW,side="left")
+    in_bounds=(ci<len(all_quote_secs))&(cj<len(all_quote_secs))
+    complete=np.zeros(len(controls),dtype=bool)
+    good=np.where(in_bounds)[0]
+    if len(good):
+        ii=ci[good]; jj=cj[good]
+        complete[good]=(all_quote_secs[ii]==csec[good])&(all_quote_secs[jj]==csec[good]+WINDOW)&((bad_prefix[jj]-bad_prefix[ii])==0)
+    controls=controls.loc[complete].copy()
+    # The preregistered scaling is calculated separately for each side-band.
+    for sb in sorted(PRIMARY):
+        ev_idx=event_rows.side_band.eq(sb)
+        ct_idx=controls.side_band.eq(sb)
+        dev=pd.concat([
+            event_rows.loc[ev_idx & (event_rows.date_start_utc.astype(str)<="2026-10-20"),FEATURES],
+            controls.loc[ct_idx & (controls.date<="2026-10-20"),FEATURES]
+        ],ignore_index=True)
+        means=dev.mean(); stds=dev.std(ddof=0)
+        if any((~stds.notna())|(stds==0)):
+            raise RuntimeError(f"Non-finite/zero development scaling for {sb}: {stds.to_dict()}")
+        for feature in FEATURES:
+            event_rows.loc[ev_idx,feature+"_z"]=(event_rows.loc[ev_idx,feature]-means[feature])/stds[feature]
+            controls.loc[ct_idx,feature+"_z"]=(controls.loc[ct_idx,feature]-means[feature])/stds[feature]
     zcols=[c+"_z" for c in FEATURES]
     event_rows=event_rows[event_rows.valid_covariates].sort_values(["start_sec","side_band","max_px"])
     used_windows=[]
@@ -215,10 +243,10 @@ def main():
       "ordinary_control_pool":int(len(controls)),"matched_pairs":int(len(match)),
       "matched_dates":int(match.event_sec.map(lambda x:pd.Timestamp(x,unit="s",tz="UTC").date()).nunique()) if len(match) else 0,
       "caliper":CALIPER,"distance":"RMS Euclidean across five development-standardised covariates",
-      "window_seconds_inclusive":WINDOW+1,"event_control_windows_globally_disjoint":True,
+      "window_seconds_inclusive":WINDOW+1,"event_control_windows_globally_disjoint":True,"control_quote_windows_complete":True,"controls_exclude_stage3_episode_timestamps":True,"scaling_by_side_band":True,
       "forward_outcomes_read":False,
       "limitations":["Matching-stage feasibility only; no forward labels/outcomes calculated.",
-        "Control timestamps require a valid book row and causal covariates; quote-path completeness is not yet verified for controls.",
+        "Control timestamps pass the same observed 60-minute endpoint and max-gap<=2s quote coverage rule; no interpolation is used.",
         "Displayed levels are anonymous aggregates; quantity changes do not identify cancellations, executions, owners or intent."]}
     (OUT/"metadata.json").write_text(json.dumps(summary,indent=2))
     print(json.dumps(summary,indent=2),flush=True)
