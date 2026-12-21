@@ -16,6 +16,7 @@ from huggingface_hub import hf_hub_download
 REPO="ndeda/btc-okx-market-data"
 EVENTS=Path("research-output/exp0056-wall-events/wall_episodes.csv")
 COVERAGE=Path("research-output/exp0056-stage4-coverage/event_window_coverage.csv")
+SELECTED=Path("research-output/exp0056-stage4-coverage/selected_nonoverlap_events.csv")
 FLOW=Path("research-output/exp0056-stage4b-flow/source0_flow_1s.parquet")
 OUT=Path("research-output/exp0056-stage4c-matching")
 START=1790812800
@@ -42,13 +43,14 @@ def metrics(side,band,lo,hi):
 def main():
     token=os.getenv("HF_TOKEN")
     if not token: raise RuntimeError("Missing HF_TOKEN")
-    for p in (EVENTS,COVERAGE,FLOW):
+    for p in (EVENTS,COVERAGE,SELECTED,FLOW):
         if not p.exists(): raise FileNotFoundError(p)
     OUT.mkdir(parents=True,exist_ok=True)
     eps=pd.read_csv(EVENTS)
     cov=pd.read_csv(COVERAGE)
+    chosen=pd.read_csv(SELECTED)
     cov=cov[cov.complete_window.astype(bool)]
-    selected=cov.merge(eps,left_on=["start_sec","side_band","max_px"],right_on=["episode_start_sec","side_band","max_px"],how="inner")
+    selected=chosen.merge(cov[["event_id","complete_window"]],on="event_id",how="inner")
     selected=selected[selected.side_band.isin(PRIMARY)].copy()
     selected=selected.sort_values(["start_sec","side_band","max_px"])
     if len(selected)!=684: raise RuntimeError(f"Expected 684 complete event windows, got {len(selected)}")
@@ -110,14 +112,10 @@ def main():
                     """)
             q=f"""
             CREATE OR REPLACE TEMP VIEW latest AS
-              SELECT sec,mid,spread_bps,{', '.join(
-                f'{metrics(s,b,a,z)}' for s in ('bid','ask') for b,a,z in BANDS
-              )}
-              FROM (
-                SELECT CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT) sec,
-                       exchTimeMs,(bid_1_px+ask_1_px)/2.0 mid,
-                       (ask_1_px-bid_1_px)/NULLIF((bid_1_px+ask_1_px)/2.0,0)*10000.0 spread_bps,
-                       *
+              SELECT * FROM (
+                SELECT *, CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT) sec,
+                       (bid_1_px+ask_1_px)/2.0 mid,
+                       (ask_1_px-bid_1_px)/NULLIF((bid_1_px+ask_1_px)/2.0,0)*10000.0 spread_bps
                 FROM read_csv('{csvpath}',header=true,auto_detect=false,columns={colsql},
                   delim=',',quote='"',escape='"',nullstr='')
                 WHERE CAST(FLOOR(exchTimeMs/1000.0) AS BIGINT) BETWEEN {lo} AND {hi}
