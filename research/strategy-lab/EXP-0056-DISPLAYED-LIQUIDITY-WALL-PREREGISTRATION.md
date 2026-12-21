@@ -139,3 +139,10 @@ To make the matching rule executable without tuning against forward outcomes, fr
 - Report eligible event/control pool counts, missing covariate counts, standardized match-distance distribution, matched pairs and dates, and attrition separately for missing data, matching, and global non-overlap. If the strict process yields insufficient independent dates or resolved touches, report underpowered and stop.
 
 This caliper is a pre-outcome operational constraint, not a claim that covariate balance is guaranteed. Report each covariate's paired standardized mean difference after matching; do not retune the caliper. The matching and outcomes are midpoint-based descriptive inference only, not executable trading returns.
+
+
+### Stage 4A source-coverage gate — passed (2026-12-21; before outcome analysis)
+
+Corrected workflow [50682606253](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50682606253), artifact [17393206021](https://github.com/teddyjeremy/btc-okx-market/actions/runs/50682606253/artifacts/17393206021), completed all steps successfully. The coverage audit selected the frozen **689** globally non-overlapping primary-band episode windows across 31/31 dates and found **684 complete 60-minute midpoint windows (99.274%)**. Five failed the strict rule (both endpoints observed and no gap >2 seconds) and are excluded. Side-band complete/selected counts: bid 0–1bp 272/275; ask 0–1bp 244/245; bid 1–2bp 70/70; ask 1–2bp 98/99. Eligible windows had a maximum gap no greater than two seconds; no interpolation was used. See [Stage 4A coverage report](EXP-0056-STAGE4A-QUOTE-COVERAGE-RESULTS-50682606253.md).
+
+**Gate decision:** source coverage passes. This does not yet establish outcome support or statistical power. The 684 is an upper bound before initial-side geometry, touch resolution, not-visible-before-touch classification, causal covariate availability, strict matching and global event/control non-overlap. Stage 4A did not inspect forward outcomes and contains no rejection/traversal or matched-control result. Continue with the frozen outcome and matching definitions; do not retune after outcomes.
