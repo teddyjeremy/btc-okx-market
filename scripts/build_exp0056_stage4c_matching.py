@@ -5,6 +5,7 @@ Builds per-second primary-band covariates from the complete 50-level book,
 joins the causal source-0 flow feature, applies the preregistered same-date /
 same-6h greedy match, and audits globally disjoint 60-minute windows.
 No forward outcomes are calculated in this stage.
+This script is syntax-checked by the lightweight Stage 4C validation workflow.
 """
 from __future__ import annotations
 import csv, gzip, json, os, shutil, tempfile
