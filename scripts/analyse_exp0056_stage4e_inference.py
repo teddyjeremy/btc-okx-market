@@ -6,8 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT=Path("artifact/research-output/exp0056-stage4d-outcomes")
-INPUT=ROOT/"event_control_outcomes.csv"
+ARTIFACT_ROOT=Path("artifact")
+INPUT_CANDIDATES=list(ARTIFACT_ROOT.rglob("event_control_outcomes.csv"))
+if len(INPUT_CANDIDATES)!=1:
+    raise RuntimeError(f"Expected exactly one event_control_outcomes.csv in downloaded Stage4D artifact; found {len(INPUT_CANDIDATES)}: {INPUT_CANDIDATES}")
+INPUT=INPUT_CANDIDATES[0]
 OUT=Path("research-output/exp0056-stage4e-inference")
 SEED=5604
 B=20000
