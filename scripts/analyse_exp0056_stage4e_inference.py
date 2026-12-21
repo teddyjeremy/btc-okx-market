@@ -37,12 +37,12 @@ def main():
     d=pd.read_csv(INPUT)
     if len(d)!=500 or d.pair_id.nunique()!=250: raise RuntimeError("Stage4D artifact does not contain exactly 250 matched pairs/500 paths")
     d["date"]=pd.to_datetime(d.start_sec,unit="s",utc=True).dt.strftime("%Y-%m-%d")
-    wide=d.pivot(index=["pair_id","side_band","date"],columns="role",values=["first_passage","touch"])
+    wide=d.pivot(index=["pair_id","side_band","date"],columns="role",values="first_passage").reset_index()
     rows=[]; rng=np.random.default_rng(SEED)
     # Categorical first-passage rates: use all matched pairs; no-touch is its own outcome.
     for period,lo,hi in [("development","2026-10-01","2026-10-20"),("diagnostic","2026-10-21","2026-10-31"),("all_october","2026-10-01","2026-10-31")]:
       for sb in sorted(d.side_band.unique()):
-        z=wide.reset_index(); z=z[(z.side_band==sb)&(z.date>=lo)&(z.date<=hi)]
+        z=wide[(wide.side_band==sb)&(wide.date>=lo)&(wide.date<=hi)]
         if z.empty: continue
         for outcome in ("traversal","rejection","no_touch_60m"):
           ev=(z[("first_passage","event")]==outcome).astype(float)
