@@ -6,6 +6,8 @@ on:
       - 'scripts/audit_exp0056_wall_events.py'
       - 'scripts/audit_exp0056_stage4_quote_coverage.py'
       - 'scripts/inspect_exp0056_trade_archive.py'
+      - 'scripts/build_exp0056_source0_flow.py'
+      - 'scripts/build_exp0056_stage4c_matching.py'
       - '.github/workflows/exp0056-wall-events.yml'
   workflow_dispatch:
 permissions:
@@ -42,6 +44,18 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/inspect_exp0056_trade_archive.py
+      - name: Compile source-0 flow builder
+        run: python -m py_compile scripts/build_exp0056_source0_flow.py
+      - name: Build causal source-0 one-second flow features
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0056_source0_flow.py
+      - name: Compile Stage 4C full-book matching builder
+        run: python -m py_compile scripts/build_exp0056_stage4c_matching.py
+      - name: Build full-book pools and frozen event-control matches (no forward outcomes)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0056_stage4c_matching.py
       - name: Upload event feasibility outputs
         uses: actions/upload-artifact@v4
         with:
@@ -49,5 +63,7 @@ jobs:
           path: |
             research-output/exp0056-wall-events/
             research-output/exp0056-stage4-coverage/
+            research-output/exp0056-stage4b-flow/
+            research-output/exp0056-stage4c-matching/
           if-no-files-found: error
           retention-days: 30
