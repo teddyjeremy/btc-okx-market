@@ -177,7 +177,9 @@ def main():
     event_rows["is_event"]=True
     event_rows["valid_covariates"]=event_rows[FEATURES].notna().all(axis=1)
     # Controls are ordinary material levels, not q99 crossings; all five covariates required.
-    controls=pool[(pool.max_qty<pool.q99)&pool[FEATURES].notna().all(axis=1)].copy()
+    ordinary_material_pool=pool[pool.max_qty<pool.q99].copy()
+    control_missing_covariates={feature:int(ordinary_material_pool[feature].isna().sum()) for feature in FEATURES}
+    controls=ordinary_material_pool[ordinary_material_pool[FEATURES].notna().all(axis=1)].copy()
     controls["is_event"]=False
     # Exclude any Stage 3 episode timestamp from the ordinary-level control pool.
     wall_secs=set(eps.episode_start_sec.astype("int64").tolist())
@@ -238,13 +240,21 @@ def main():
           **{f"event_{f}":float(getattr(e,f)) for f in FEATURES},
           **{f"control_{f}":float(getattr(chosen,f)) for f in FEATURES}})
     match=pd.DataFrame(matches)
+    balance={}
+    if len(match):
+        for feature in FEATURES:
+            ev=match[f"event_{feature}"].astype(float)
+            co=match[f"control_{feature}"].astype(float)
+            pooled_sd=((ev.var(ddof=1)+co.var(ddof=1))/2.0)**0.5
+            balance[feature]={"mean_paired_difference":float((ev-co).mean()),
+                              "standardized_mean_difference":float((ev-co).mean()/pooled_sd) if pooled_sd>0 else None}
     pool.to_parquet(OUT/"fullbook_candidate_control_pool.parquet",index=False)
     event_rows.to_csv(OUT/"eligible_events.csv",index=False)
     match.to_csv(OUT/"matched_pairs.csv",index=False)
     summary={"experiment":"EXP-0056 Stage 4C full-book matching feasibility",
       "fullbook_pool_rows":int(len(pool)),"event_windows_complete_before_geometry":int(len(selected)),"event_windows_passing_expected_side_geometry":int(len(event_rows)),
       "event_covariate_complete":int(event_rows.valid_covariates.sum()),
-      "ordinary_control_pool":int(len(controls)),"matched_pairs":int(len(match)),
+      "ordinary_control_pool_after_covariates_and_full_window_coverage":int(len(controls)),"ordinary_material_pool_before_covariate_filter":int(len(ordinary_material_pool)),"missing_control_covariates_before_filter":control_missing_covariates,"missing_event_covariates":{feature:int(event_rows[feature].isna().sum()) for feature in FEATURES},"matched_pairs":int(len(match)),"paired_covariate_balance":balance,
       "matched_dates":int(match.event_sec.map(lambda x:pd.Timestamp(x,unit="s",tz="UTC").date()).nunique()) if len(match) else 0,
       "caliper":CALIPER,"distance":"RMS Euclidean across five development-standardised covariates",
       "window_seconds_inclusive":WINDOW+1,"event_control_windows_globally_disjoint":True,"control_quote_windows_complete":True,"controls_exclude_stage3_episode_timestamps":True,"scaling_by_side_band":True,
