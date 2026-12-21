@@ -1,0 +1,20 @@
+name: EXP-0056 Stage 4D syntax validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_exp0056_stage4d_outcomes.py'
+      - '.github/workflows/exp0056-stage4d-syntax.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Stage 4D outcome builder
+        run: python -m py_compile scripts/build_exp0056_stage4d_outcomes.py
