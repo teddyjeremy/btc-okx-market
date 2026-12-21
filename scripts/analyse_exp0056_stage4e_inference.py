@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest
 
 ROOT=Path("artifact/research-output/exp0056-stage4d-outcomes")
 INPUT=ROOT/"event_control_outcomes.csv"
