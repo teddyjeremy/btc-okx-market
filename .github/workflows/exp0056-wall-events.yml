@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/audit_exp0056_wall_events.py'
       - 'scripts/audit_exp0056_stage4_quote_coverage.py'
+      - 'scripts/inspect_exp0056_trade_archive.py'
       - '.github/workflows/exp0056-wall-events.yml'
   workflow_dispatch:
 permissions:
@@ -35,6 +36,12 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/audit_exp0056_stage4_quote_coverage.py
+      - name: Compile source-0 trade archive schema probe
+        run: python -m py_compile scripts/inspect_exp0056_trade_archive.py
+      - name: Inspect October source-0 trade archive schema (no outcomes)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/inspect_exp0056_trade_archive.py
       - name: Upload event feasibility outputs
         uses: actions/upload-artifact@v4
         with:
