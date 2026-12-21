@@ -1,0 +1,37 @@
+name: EXP-0056 Stage 4B source-0 flow feature build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_exp0056_source0_flow.py'
+      - '.github/workflows/exp0056-stage4b-flow.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exp0056-stage4b-flow
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install 'duckdb>=1.2.0' 'huggingface_hub>=0.28.0'
+      - name: Compile source-0 flow builder
+        run: python -m py_compile scripts/build_exp0056_source0_flow.py
+      - name: Build causal source-0 one-second flow features
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0056_source0_flow.py
+      - name: Upload flow features for Stage 4B matching
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0056-stage4b-source0-flow-${{ github.run_id }}
+          path: research-output/exp0056-stage4b-flow/
+          if-no-files-found: error
+          retention-days: 30
