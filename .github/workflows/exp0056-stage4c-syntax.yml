@@ -1,0 +1,19 @@
+name: EXP-0056 Stage 4C syntax validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_exp0056_stage4c_matching.py'
+      - '.github/workflows/exp0056-stage4c-syntax.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Stage 4C script
+        run: python -m py_compile scripts/build_exp0056_stage4c_matching.py
