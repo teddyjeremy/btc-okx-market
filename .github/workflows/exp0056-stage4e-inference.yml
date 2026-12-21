@@ -1,0 +1,40 @@
+name: EXP-0056 Stage 4E paired date-cluster inference
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyse_exp0056_stage4e_inference.py'
+      - '.github/workflows/exp0056-stage4e-inference.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install analysis dependencies
+        run: pip install 'numpy>=2.0.0' 'pandas>=2.2.0'
+      - name: Download frozen Stage 4D artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: exp0056-wall-events-50853157193
+          run-id: 50853157193
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: teddyjeremy/btc-okx-market
+          path: artifact
+      - name: Compile inference script
+        run: python -m py_compile scripts/analyse_exp0056_stage4e_inference.py
+      - name: Run paired date-cluster bootstrap and BH correction
+        run: python scripts/analyse_exp0056_stage4e_inference.py
+      - name: Upload Stage 4E inference outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp0056-stage4e-inference-${{ github.run_id }}
+          path: research-output/exp0056-stage4e-inference/
+          if-no-files-found: error
+          retention-days: 30
