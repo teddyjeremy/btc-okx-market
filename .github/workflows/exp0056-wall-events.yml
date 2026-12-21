@@ -8,6 +8,7 @@ on:
       - 'scripts/inspect_exp0056_trade_archive.py'
       - 'scripts/build_exp0056_source0_flow.py'
       - 'scripts/build_exp0056_stage4c_matching.py'
+      - 'scripts/build_exp0056_stage4d_outcomes.py'
       - '.github/workflows/exp0056-wall-events.yml'
   workflow_dispatch:
 permissions:
@@ -56,6 +57,12 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/build_exp0056_stage4c_matching.py
+      - name: Compile Stage 4D frozen outcome builder
+        run: python -m py_compile scripts/build_exp0056_stage4d_outcomes.py
+      - name: Calculate exact-price touch and midpoint path outcomes
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/build_exp0056_stage4d_outcomes.py
       - name: Upload event feasibility outputs
         uses: actions/upload-artifact@v4
         with:
@@ -65,5 +72,6 @@ jobs:
             research-output/exp0056-stage4-coverage/
             research-output/exp0056-stage4b-flow/
             research-output/exp0056-stage4c-matching/
+            research-output/exp0056-stage4d-outcomes/
           if-no-files-found: error
           retention-days: 30
